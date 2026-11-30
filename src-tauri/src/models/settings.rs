@@ -7,6 +7,8 @@ pub struct SetSettingPayload {
 #[derive(Debug, Clone, Deserialize)]
 pub struct RestorePayload {
     pub backup_filename: String,
+    #[serde(default)]
+    pub pin: String,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct StorageInfo {

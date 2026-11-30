@@ -1,7 +1,7 @@
 {
   "name": "accupro-frontend",
   "private": true,
-  "version": "0.18.0",
+  "version": "0.19.0-dev.2",
   "type": "module",
   "description": "AccuPro — React + Tauri 2 / Termux shared Rust SQLite accounting core",
   "engines": {

@@ -10,9 +10,9 @@ pub fn open_database(path: &Path) -> Result<Connection, AppError> {
     let conn = Connection::open(path)?;
     conn.busy_timeout(Duration::from_secs(5))?;
     conn.execute_batch("PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;")?;
-    // Preserve a consistent snapshot before migrating v1/v2; never overwrite it.
+    // Preserve a consistent snapshot before migrating v1/v2/v3; never overwrite it.
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-    if (1..=2).contains(&version) {
+    if (1..=3).contains(&version) {
         let safety = path.with_extension(format!("v{version}-pre-migration.db"));
         if !safety.exists() {
             let mut dest = Connection::open(&safety)?;

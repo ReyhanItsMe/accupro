@@ -1,6 +1,6 @@
 [package]
 name = "accupro"
-version = "0.18.0"
+version = "0.19.0-dev.2"
 description = "AccuPro portable offline accounting core, Tauri and Termux adapters"
 authors = ["AccuPro contributors"]
 license = "MIT"
@@ -14,7 +14,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 # Cargo run --bin cannot use [dev-dependencies]; keep tiny_http OUT of APKs.
 [features]
 default = []
-native = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-opener", "dep:jni", "dep:ndk-context"]
+native = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-opener", "dep:jni", "dep:ndk-context", "dep:tauri-plugin-biometric"]
 dev-server = ["dep:tiny_http"]
 
 [build-dependencies]
@@ -31,6 +31,7 @@ rand = "0.8"
 base64 = "0.22"
 sha2 = "0.10"
 hex = "0.4"
+argon2 = "0.5"
 tauri = { version = "2.13.0", optional = true }
 tauri-plugin-opener = { version = "2", optional = true }
 tiny_http = { version = "0.12", optional = true }
@@ -38,6 +39,7 @@ tiny_http = { version = "0.12", optional = true }
 [target.'cfg(target_os = "android")'.dependencies]
 jni = { version = "0.21", optional = true }
 ndk-context = { version = "0.1", optional = true }
+tauri-plugin-biometric = { version = "2", optional = true }
 
 [[bin]]
 name = "dev_server"

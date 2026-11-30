@@ -6,19 +6,25 @@ import ConfirmDialog from '../../components/atoms/ConfirmDialog.jsx'
 import SettingsHeader from '../../components/molecules/SettingsHeader.jsx'
 import { resetFinancialData, eraseAllLocalData } from '../../services/backupService.js'
 import { showToast } from '../../hooks/useToast.js'
-import { isRealBackend } from '../../services/tauriBridge.js'
+import { isRealBackend, callBackend } from '../../services/tauriBridge.js'
+import { refreshSecurity, useSecurity } from '../../hooks/useSecurity.js'
 
 export default function DataPage() {
+  const { status: securityStatus } = useSecurity()
+  const pinRequired = securityStatus?.configured === true
   const [action, setAction] = useState(null)
   const [error, setError] = useState('')
-  function confirm() {
+  const [pin, setPin] = useState('')
+  async function confirm() {
     try {
+      if (pinRequired) await callBackend('unlock_pin', { pin })
       if (action === 'reset') resetFinancialData()
       if (action === 'erase') eraseAllLocalData()
       setError('')
       setAction(null)
+      setPin('')
       showToast(action === 'reset' ? 'Data keuangan lokal direset. Muat ulang halaman lain.' : 'Seluruh data aplikasi lokal dihapus. Muat ulang halaman lain.')
-    } catch { setAction(null); setError('Penghapusan gagal sebagian. Periksa izin penyimpanan perangkat.') }
+    } catch (err) { setAction(null); setPin(''); setError(err.message || 'Penghapusan gagal.'); void refreshSecurity().catch(() => {}) }
   }
   return <div className="space-y-4">
     <SettingsHeader title="Kelola Data" subtitle="Tindakan di bawah hanya berlaku untuk penyimpanan browser lokal." />
@@ -41,6 +47,6 @@ export default function DataPage() {
     {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
     {action && <ConfirmDialog title={action === 'reset' ? 'Reset data keuangan?' : 'Hapus semua data lokal?'}
       description={action === 'reset' ? 'Jurnal & catatan yang kamu buat akan hilang dari browser ini. Profil dan preferensi tetap ada. Lanjutkan?' : 'Semua data buatan dan setelan lokal akan dihapus permanen dari browser ini. Pastikan sudah menyimpan backup JSON.'}
-      confirmLabel={action === 'reset' ? 'Ya, reset' : 'Ya, hapus semua'} danger onClose={() => setAction(null)} onConfirm={confirm} />}
+      confirmLabel={action === 'reset' ? 'Ya, reset' : 'Ya, hapus semua'} danger onClose={() => { setAction(null); setPin('') }} onConfirm={confirm}>{pinRequired && <label className="mt-3 block text-sm font-semibold text-blue-900">Masukkan ulang PIN untuk menghapus data<input type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={e => setPin(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-200 p-3" /></label>}</ConfirmDialog>}
   </div>
 }

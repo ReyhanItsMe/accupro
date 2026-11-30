@@ -10,11 +10,11 @@ const config = JSON.parse(fromRoot('src-tauri/tauri.conf.json'))
 const capability = JSON.parse(fromRoot('src-tauri/capabilities/default.json'))
 
 test('versi Tauri, paket, dan jalur Vite sinkron; ikon dan permission disiapkan', () => {
-  assert.equal(pkg.version, '0.18.0')
+  assert.equal(pkg.version, '0.19.0-dev.2')
   assert.equal(lock.version, pkg.version)
   assert.equal(lock.packages[''].version, pkg.version)
   assert.equal(config.version, pkg.version)
-  assert.match(fromRoot('src-tauri/Cargo.toml'), /^version = "0\.18\.0"$/m)
+  assert.match(fromRoot('src-tauri/Cargo.toml'), /^version = "0\.19\.0-dev\.2"$/m)
   assert.match(pkg.devDependencies['@tauri-apps/cli'], /^\^2\./)
   assert.equal(config.build.frontendDist, '../dist')
   assert.equal(config.build.devUrl, 'http://localhost:1420')

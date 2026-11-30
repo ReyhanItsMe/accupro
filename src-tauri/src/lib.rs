@@ -13,13 +13,25 @@ pub fn run() {
     use tauri::Manager;
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .on_window_event(|window, event| {
+            if matches!(event, tauri::WindowEvent::Focused(false)) {
+                if let Some(session) =
+                    window.try_state::<services::security_service::SecuritySession>()
+                {
+                    session.lock();
+                }
+            }
+        })
         .setup(|app| {
+            #[cfg(target_os = "android")]
+            app.handle().plugin(tauri_plugin_biometric::init())?;
             let dir = app.path().app_data_dir()?;
             fs::create_dir_all(&dir)?;
             let c = db::open_database(&dir.join("accupro.sqlite3"))?;
             let id = services::license_service::native_device_id(&dir)?;
             app.manage(services::license_service::DeviceIdentity(id));
             app.manage(Mutex::new(c));
+            app.manage(services::security_service::SecuritySession::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -27,6 +39,15 @@ pub fn run() {
             commands::license_cmd::get_license_status,
             commands::license_cmd::activate_license,
             commands::license_cmd::clear_license,
+            commands::security_cmd::get_security_status,
+            commands::security_cmd::setup_pin,
+            commands::security_cmd::unlock_pin,
+            commands::security_cmd::reset_pin,
+            commands::security_cmd::change_pin,
+            commands::security_cmd::disable_pin,
+            commands::security_cmd::lock_app,
+            commands::security_cmd::set_biometric_enabled,
+            commands::security_cmd::unlock_biometric,
             commands::accounting_cmd::get_accounts,
             commands::accounting_cmd::create_account,
             commands::accounting_cmd::create_journal,

@@ -86,6 +86,13 @@ export function patchActivity(input) {
   return `${source.slice(0, source.lastIndexOf('}'))}${method}${source.slice(source.lastIndexOf('}'))}`
 }
 
+export function patchManifest(input) {
+  if (input.includes('android.permission.USE_BIOMETRIC')) return input
+  const start = input.match(/<manifest\b[^>]*>/)
+  if (!start) throw new Error('Template Tauri berubah: AndroidManifest.xml tidak valid.')
+  return input.replace(start[0], `${start[0]}\n  <uses-permission android:name="android.permission.USE_BIOMETRIC" />`)
+}
+
 function findActivity(directory) {
   if (!existsSync(directory)) throw new Error(`Jalankan 'npm run tauri -- android init --ci' dulu: ${directory}`)
   const matches = []
@@ -107,6 +114,10 @@ export function prepareAndroid(root) {
   const before = readFileSync(activity, 'utf8')
   const after = patchActivity(before)
   if (before !== after) writeFileSync(activity, after)
+  const manifest = join(android, 'app/src/main/AndroidManifest.xml')
+  const originalManifest = readFileSync(manifest, 'utf8')
+  const newManifest = patchManifest(originalManifest)
+  if (originalManifest !== newManifest) writeFileSync(manifest, newManifest)
 
   // Tauri icon generates launcher assets in src-tauri/icons/android; explicitly
   // copy them after every init so regenerated APKs use the current AccuPro icon.

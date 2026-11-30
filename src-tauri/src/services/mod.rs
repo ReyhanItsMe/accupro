@@ -4,3 +4,5 @@ pub mod storage_service;
 
 #[cfg(feature = "native")]
 pub mod license_device;
+
+pub mod security_service;

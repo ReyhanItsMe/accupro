@@ -14,15 +14,20 @@ import { updateSettings } from '../../services/settingsService.js'
 import { saveBackupFile, readBackupFile, restoreBackup, storageUsage, formatBytes } from '../../services/backupService.js'
 import { showToast } from '../../hooks/useToast.js'
 import { isRealBackend, callBackend } from '../../services/tauriBridge.js'
+import { refreshSecurity, useSecurity } from '../../hooks/useSecurity.js'
 
 export default function StoragePage() {
   const settings = useSettings()
+  const { status: securityStatus } = useSecurity()
+  const pinRequired = securityStatus?.configured === true
   const usage = useAsyncData(storageUsage)
   const [pending, setPending] = useState(null)
+  const [jsonPin, setJsonPin] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [dbInfo, setDbInfo] = useState(null)
   const [dbPending, setDbPending] = useState(null)
+  const [restorePin, setRestorePin] = useState('')
   const [dbBusy, setDbBusy] = useState(false)
   useEffect(() => {
     if (!isRealBackend()) return undefined
@@ -37,10 +42,10 @@ export default function StoragePage() {
     finally { setDbBusy(false) }
   }
   async function dbRestore() {
-    if (!dbPending) return
+    if (!dbPending || (pinRequired && !restorePin)) return
     setDbBusy(true); setError('')
-    try { await callBackend('restore_database', { backup_filename: dbPending }); setDbInfo(await callBackend('get_storage_info')); showToast('Database dipulihkan; muat ulang aplikasi.'); setDbPending(null) }
-    catch (err) { setError(err.message || 'Restore SQLite gagal.'); setDbPending(null) }
+    try { await callBackend('restore_database', { backup_filename: dbPending, pin: restorePin }); setRestorePin(''); await refreshSecurity(); showToast(pinRequired ? 'Database dipulihkan; buka kembali dengan PIN.' : 'Database dipulihkan.'); setDbPending(null) }
+    catch (err) { setError(err.message || 'Restore SQLite gagal.'); setDbPending(null); setRestorePin(''); void refreshSecurity().catch(() => {}) }
     finally { setDbBusy(false) }
   }
   async function backup() {
@@ -56,10 +61,13 @@ export default function StoragePage() {
     catch (err) { setError(err.message || 'Gagal membaca backup.') }
     finally { setBusy(false) }
   }
-  function confirmRestore() {
+  async function confirmRestore() {
     if (!pending) return
-    try { restoreBackup(pending); setPending(null); usage.refresh(); setError(''); showToast('Data dipulihkan. Buka ulang halaman lain agar datanya segar.') }
-    catch (err) { setError(err.message || 'Gagal memulihkan backup.'); setPending(null) }
+    try {
+      if (pinRequired) await callBackend('unlock_pin', { pin: jsonPin })
+      setJsonPin('')
+      restoreBackup(pending); setPending(null); usage.refresh(); setError(''); showToast('Data dipulihkan. Buka ulang halaman lain agar datanya segar.') }
+    catch (err) { setError(err.message || 'Gagal memulihkan backup.'); setPending(null); setJsonPin(''); void refreshSecurity().catch(() => {}) }
   }
   function setIntervalValue(value) {
     try { updateSettings({ autoBackup: { ...settings.autoBackup, interval: value } }); showToast('Pilihan jadwal disimpan (belum aktif)') }
@@ -85,7 +93,7 @@ export default function StoragePage() {
     </section>
     {isRealBackend() && <section className="space-y-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm">
       <div className="flex items-center gap-2"><FiDatabase className="text-blue-700" aria-hidden /><h2 className="font-semibold">Backup database SQLite (akun & jurnal)</h2></div>
-      <p className="text-xs text-slate-600">Menggunakan SQLite online backup agar konsisten saat mode WAL aktif. Penyimpanan: {dbInfo?.backup_directory ?? 'Memuat…'}. Restore membuat snapshot sebelum mengganti database, tetapi tetap menimpa data aktif. Fitur ini terpisah dari backup JSON browser.</p>
+      <p className="text-xs text-slate-600">Backup SQLite disimpan di folder privat aplikasi: {dbInfo?.backup_directory ?? 'Memuat…'}. Backup lama dari folder Android/data/.../files/custom disalin ke sini tanpa menghapus aslinya (salinan lama tetap tidak terenkripsi). Folder privat tidak terlihat di pengelola berkas dan akan hilang saat aplikasi dihapus; ekspor portabel terenkripsi belum tersedia. Jangan menganggap backup internal sebagai satu-satunya cadangan. Restore membuat snapshot sebelum menimpa database aktif.</p>
       <Button disabled={dbBusy} onClick={dbBackup}>{dbBusy ? 'Memproses…' : 'Buat backup SQLite'}</Button>
       <ul className="space-y-2 text-xs">{(dbInfo?.backups ?? []).map(file => <li key={file} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 p-2"><span className="min-w-0 truncate" title={file}>{file}</span><Button variant="secondary" size="sm" disabled={dbBusy} onClick={() => setDbPending(file)}>Pulihkan</Button></li>)}</ul>
     </section>}
@@ -101,7 +109,7 @@ export default function StoragePage() {
       <FilePicker label={busy ? 'Memeriksa…' : 'Pilih file JSON'} accept=".json,application/json" disabled={busy} onChange={selectFile} />
     </section>
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-    {pending && <ConfirmDialog title="Pulihkan JSON?" description="Hanya data browser yang akan diganti; database SQLite tidak berubah. Pastikan file berasal dari sumber tepercaya." confirmLabel="Pulihkan data" danger onClose={() => setPending(null)} onConfirm={confirmRestore} />}
-    {dbPending && <ConfirmDialog title="Pulihkan database SQLite?" description={`Data akun, jurnal, dan setelan SQLite aktif akan diganti isi ${dbPending}. Status lisensi perangkat tetap dipertahankan; backup keselamatan dibuat lebih dulu. Lanjutkan?`} confirmLabel="Ya, pulihkan SQLite" danger onClose={() => setDbPending(null)} onConfirm={dbRestore} />}
+    {pending && <ConfirmDialog title="Pulihkan JSON?" description="Hanya data browser yang akan diganti; database SQLite tidak berubah. Pastikan file berasal dari sumber tepercaya." confirmLabel="Pulihkan data" danger onClose={() => { setPending(null); setJsonPin('') }} onConfirm={confirmRestore}>{pinRequired && <label className="mt-3 block text-sm font-semibold text-blue-900">PIN untuk restore JSON<input type="password" inputMode="numeric" autoComplete="off" value={jsonPin} onChange={e => setJsonPin(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-200 p-3" /></label>}</ConfirmDialog>}
+    {dbPending && <ConfirmDialog title="Pulihkan database SQLite?" description={`Data akun, jurnal, dan setelan SQLite aktif akan diganti isi ${dbPending}. Status lisensi perangkat tetap dipertahankan; backup keselamatan dibuat lebih dulu. Lanjutkan?`} confirmLabel="Ya, pulihkan SQLite" danger onClose={() => { setDbPending(null); setRestorePin('') }} onConfirm={dbRestore}>{pinRequired && <label className="mt-3 block text-sm font-semibold text-blue-900">PIN untuk restore SQLite<input type="password" inputMode="numeric" autoComplete="off" value={restorePin} onChange={e => setRestorePin(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-200 p-3" /></label>}</ConfirmDialog>}
   </div>
 }

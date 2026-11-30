@@ -4,7 +4,8 @@ use accupro_lib::{
     error::AppError,
     models::*,
     services::{
-        accounting_service as accounting, license_service as license, storage_service as storage,
+        accounting_service as accounting, license_service as license, security_service as security,
+        storage_service as storage,
     },
 };
 use rusqlite::Connection;
@@ -56,6 +57,7 @@ fn dispatch(
     c: &mut Connection,
     path: &PathBuf,
     device: &str,
+    session: &security::SecuritySession,
 ) -> Result<Value, (u16, String, String)> {
     let p = args.get("payload").unwrap_or(args);
     if !matches!(
@@ -63,16 +65,89 @@ fn dispatch(
         "get_device_id" | "get_license_status" | "activate_license" | "clear_license"
     ) {
         convert(license::require_active(c, device))?;
+        if !matches!(
+            cmd,
+            "get_security_status"
+                | "setup_pin"
+                | "unlock_pin"
+                | "reset_pin"
+                | "change_pin"
+                | "disable_pin"
+                | "lock_app"
+                | "set_biometric_enabled"
+                | "unlock_biometric"
+        ) {
+            convert(security::require_unlocked(c, session))?;
+        }
     }
     match cmd {
         "get_device_id" => Ok(json!({"device_id":device})),
         "get_license_status" => convert(license::get_status(c, device)),
-        "activate_license" => convert(license::activate(
+        "activate_license" => {
+            let status = license::activate(
+                c,
+                device,
+                &from_json::<ActivateLicensePayload>(p)?.license_token,
+            );
+            if status.is_ok() {
+                session.lock();
+            }
+            convert(status)
+        }
+        "clear_license" => {
+            session.lock();
+            convert(license::clear(c, device))
+        }
+        "get_security_status" => {
+            convert(security::status(c, session, chrono::Utc::now().timestamp()))
+        }
+        "setup_pin" => convert(security::setup(
             c,
-            device,
-            &from_json::<ActivateLicensePayload>(p)?.license_token,
+            session,
+            &from_json::<PinPayload>(p)?.pin,
+            chrono::Utc::now().timestamp(),
         )),
-        "clear_license" => convert(license::clear(c, device)),
+        "unlock_pin" => convert(security::unlock_pin(
+            c,
+            session,
+            &from_json::<PinPayload>(p)?.pin,
+            chrono::Utc::now().timestamp(),
+        )),
+        "reset_pin" => {
+            let p = from_json::<PinRecoveryPayload>(p)?;
+            convert(security::reset_pin(
+                c,
+                session,
+                &p.recovery_code,
+                &p.new_pin,
+                chrono::Utc::now().timestamp(),
+            ))
+        }
+        "change_pin" => {
+            let p = from_json::<PinChangePayload>(p)?;
+            convert(security::change_pin(
+                c,
+                session,
+                &p.old_pin,
+                &p.new_pin,
+                chrono::Utc::now().timestamp(),
+            ))
+        }
+        "disable_pin" => convert(security::disable_pin(
+            c,
+            session,
+            &from_json::<PinPayload>(p)?.pin,
+            chrono::Utc::now().timestamp(),
+        )),
+        "lock_app" => {
+            session.lock();
+            convert(security::status(c, session, chrono::Utc::now().timestamp()))
+        }
+        "set_biometric_enabled" | "unlock_biometric" => Err((
+            400,
+            "BIOMETRIC_UNAVAILABLE".into(),
+            "Biometrik hanya tersedia pada Android.".into(),
+        )),
         "get_accounts" => convert(accounting::get_accounts(c)),
         "create_account" => convert(accounting::create_account(
             c,
@@ -101,7 +176,17 @@ fn dispatch(
         "backup_database" => convert(storage::backup_database(c, path)),
         "restore_database" => {
             let p = from_json::<RestorePayload>(p)?;
-            convert(storage::restore_database(c, path, &p.backup_filename))
+            convert(security::confirm_sensitive_pin(
+                c,
+                session,
+                &p.pin,
+                chrono::Utc::now().timestamp(),
+            ))?;
+            let result = convert(storage::restore_database(c, path, &p.backup_filename));
+            if result.is_ok() {
+                session.lock();
+            }
+            result
         }
         _ => Err((
             404,
@@ -110,7 +195,13 @@ fn dispatch(
         )),
     }
 }
-fn handle(mut req: Request, c: &mut Connection, path: &PathBuf, device: &str) {
+fn handle(
+    mut req: Request,
+    c: &mut Connection,
+    path: &PathBuf,
+    device: &str,
+    session: &security::SecuritySession,
+) {
     let origin = req
         .headers()
         .iter()
@@ -192,7 +283,7 @@ fn handle(mut req: Request, c: &mut Connection, path: &PathBuf, device: &str) {
             return;
         }
     };
-    match dispatch(&url[5..], &args, c, path, device) {
+    match dispatch(&url[5..], &args, c, path, device, session) {
         Ok(value) => respond(req, 200, value),
         Err((status, code, error)) => respond(req, status, json!({"code":code,"error":error})),
     }
@@ -203,9 +294,10 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .unwrap_or_else(|| PathBuf::from("."));
     let device = license::dev_device_id(&root)?;
     let db_path = root.join("dev_local.db");
-    let storage = root.join("dev_custom_storage");
+    let storage = root.join("dev_app_files/backups");
     let mut c = db::open_database(&db_path)?;
-    std::fs::create_dir_all(&storage)?;
+    storage::migrate_legacy_backups(&root.join("dev_custom_storage"), &storage)?;
+    let session = security::SecuritySession::default();
     let server = Server::http(BIND)?;
     println!(
         "AccuPro HTTP dev {BIND}; SQLite: {}; backup: {}",
@@ -213,7 +305,7 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         storage.display()
     );
     for req in server.incoming_requests() {
-        handle(req, &mut c, &storage, &device)
+        handle(req, &mut c, &storage, &device, &session)
     }
     Ok(())
 }

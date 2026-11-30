@@ -1,8 +1,10 @@
 pub mod accounting;
 pub mod license;
 pub mod report;
+pub mod security;
 pub mod settings;
 pub use accounting::*;
 pub use license::*;
 pub use report::*;
+pub use security::*;
 pub use settings::*;

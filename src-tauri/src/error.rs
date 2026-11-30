@@ -34,6 +34,15 @@ impl fmt::Display for AppError {
                     "PUBLIC_KEY_UNCONFIGURED" => "Kunci publik lisensi belum dipasang saat build.",
                     "LICENSE_REQUIRED" =>
                         "Langganan tidak aktif. Aktifkan lisensi untuk membuka data.",
+                    "APP_LOCKED" => "Aplikasi terkunci. Masukkan PIN atau gunakan biometrik.",
+                    "INVALID_PIN" => "PIN salah.",
+                    "PIN_RATE_LIMITED" =>
+                        "Terlalu banyak percobaan PIN. Tunggu sebelum mencoba lagi.",
+                    "INVALID_RECOVERY" => "Kode pemulihan tidak valid.",
+                    "PIN_NOT_SET" => "Buat PIN terlebih dahulu.",
+                    "PIN_ALREADY_SET" => "PIN sudah diatur.",
+                    "BIOMETRIC_DISABLED" => "Biometrik belum diaktifkan atau tidak tersedia.",
+                    "SECURITY_ERROR" => "Verifikasi keamanan gagal.",
                     _ => "Token lisensi tidak valid.",
                 }
             ),

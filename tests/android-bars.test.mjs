@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { patchActivity, prepareAndroid } from '../scripts/prepare-android.mjs'
+import { patchActivity, patchManifest, prepareAndroid } from '../scripts/prepare-android.mjs'
 
 const fixture = `package com.prixmastudio.accupro
 
@@ -39,11 +39,15 @@ test('prepare Android mengubah generated Kotlin dan menyalin ikon launcher', () 
     mkdirSync(java, { recursive: true })
     mkdirSync(iconDir, { recursive: true })
     writeFileSync(join(java, 'MainActivity.kt'), fixture)
+    writeFileSync(join(root, 'src-tauri/gen/android/app/src/main/AndroidManifest.xml'), '<?xml version="1.0"?><manifest xmlns:android="http://schemas.android.com/apk/res/android"><application /></manifest>')
     writeFileSync(join(iconDir, 'ic_launcher.png'), 'icon-accupro')
     const first = prepareAndroid(root)
     assert.equal(first.changed, true)
     assert.equal(first.icons, 1)
     assert.equal(prepareAndroid(root).changed, false)
+    const manifest = readFileSync(join(root, 'src-tauri/gen/android/app/src/main/AndroidManifest.xml'), 'utf8')
+    assert.match(manifest, /android.permission.USE_BIOMETRIC/)
+    assert.equal(patchManifest(manifest), manifest)
     assert.equal(readFileSync(join(root, 'src-tauri/gen/android/app/src/main/res/mipmap-mdpi/ic_launcher.png'), 'utf8'), 'icon-accupro')
     assert.ok(existsSync(join(root, 'src-tauri/gen/android/app/src/main/java/com/prixmastudio/accupro/MainActivity.kt')))
   } finally { rmSync(root, { recursive: true, force: true }) }

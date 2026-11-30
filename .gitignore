@@ -43,6 +43,7 @@ key.properties
 # Termux development database and storage (never package personal financial data)
 src-tauri/dev_local.db*
 src-tauri/dev_custom_storage/
+src-tauri/dev_app_files/
 src-tauri/*.v1-pre-migration.db*
 
 # Offline license operator and development identity (do not ship)

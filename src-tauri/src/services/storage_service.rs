@@ -22,6 +22,87 @@ pub fn set_setting(c: &Connection, key: &str, value: &str) -> Result<(), AppErro
     }
     settings_repo::set(c, key, value)
 }
+/// Copy old external-file backups into private storage without removing the originals.
+/// Validate SQLite integrity before exposing a migrated file to restore UI.
+pub fn migrate_legacy_backups(legacy: &Path, private: &Path) -> Result<usize, AppError> {
+    fs::create_dir_all(private)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(private, fs::Permissions::from_mode(0o700))?;
+    }
+    if !legacy.exists() || legacy == private {
+        return Ok(0);
+    }
+    if !fs::symlink_metadata(legacy)?.file_type().is_dir() {
+        return Ok(0);
+    }
+    let mut migrated = 0;
+    for entry in fs::read_dir(legacy)? {
+        let entry = entry?;
+        if !entry.file_type()?.is_file() {
+            continue;
+        } // symlinks are never followed
+        let name = entry.file_name();
+        let Some(s) = name.to_str() else {
+            continue;
+        };
+        if !s.starts_with("accupro-backup-")
+            || !s.ends_with(".db")
+            || s.len() > 120
+            || !s
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        {
+            continue;
+        }
+        let dest = private.join(s);
+        if dest.exists() {
+            continue;
+        }
+        let Ok(src) = Connection::open_with_flags(entry.path(), OpenFlags::SQLITE_OPEN_READ_ONLY)
+        else {
+            continue;
+        };
+        let Ok(check) = src.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0))
+        else {
+            continue;
+        };
+        if check != "ok" {
+            continue;
+        } // leave damaged original untouched
+        let Ok(version) = src.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)) else {
+            continue;
+        };
+        if !(2..=4).contains(&version) {
+            continue;
+        }
+        let temp = private.join(format!(".import-{}", Uuid::new_v4()));
+        let copied = (|| -> Result<(), AppError> {
+            fs::copy(entry.path(), &temp)?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::set_permissions(&temp, fs::Permissions::from_mode(0o600))?;
+            }
+            let file = fs::OpenOptions::new().read(true).open(&temp)?;
+            file.sync_all()?;
+            let target = Connection::open_with_flags(&temp, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+            let result: String = target.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+            if result != "ok" {
+                return Err(AppError::Validation("Salinan backup rusak.".into()));
+            }
+            fs::rename(&temp, dest)?;
+            Ok(())
+        })();
+        if let Err(e) = copied {
+            let _ = fs::remove_file(temp);
+            return Err(e);
+        }
+        migrated += 1;
+    }
+    Ok(migrated)
+}
 fn db_path(c: &Connection) -> Result<String, AppError> {
     Ok(c.query_row("PRAGMA database_list", [], |r| r.get::<_, String>(2))?)
 }
@@ -65,6 +146,11 @@ pub fn backup_database(c: &Connection, storage: &Path) -> Result<String, AppErro
     let result = (|| -> Result<(), AppError> {
         let mut dest = Connection::open(&target)?;
         Backup::new(c, &mut dest)?.run_to_completion(100, Duration::from_millis(25), None)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&target, fs::Permissions::from_mode(0o600))?;
+        }
         Ok(())
     })();
     if let Err(e) = result {
@@ -103,7 +189,7 @@ pub fn restore_database(
         ));
     }
     let ver: i64 = source.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-    if ver != 2 && ver != 3 {
+    if !(2..=4).contains(&ver) {
         return Err(AppError::Validation(
             "Versi backup tidak cocok dengan skema saat ini.".into(),
         ));
@@ -124,6 +210,10 @@ pub fn restore_database(
     }
     // Preserve local license watermark and clock across financial restore.
     let license_before = crate::repositories::license_repo::get(c)?;
+    let security_before: Option<(String,String,i64,i64,i64)> = c.query_row(
+        "SELECT pin_hash,recovery_hash,failed_attempts,lock_until,biometric_enabled FROM security_state WHERE id=1", [],
+        |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))
+    ).optional()?;
     // Keep a pre-restore snapshot first; online SQLite backup copies WAL-consistent pages.
     backup_database(c, storage)?;
     Backup::new(&source, c)?.run_to_completion(100, Duration::from_millis(25), None)?;
@@ -133,6 +223,11 @@ pub fn restore_database(
     c.execute("DELETE FROM license_state", [])?;
     if let Some(state) = license_before {
         crate::repositories::license_repo::save(c, &state)?;
+    }
+    // A financial restore cannot reset a PIN or import a different device's PIN.
+    c.execute("DELETE FROM security_state", [])?;
+    if let Some((pin, recovery, failed, until, biometric)) = security_before {
+        c.execute("INSERT INTO security_state(id,pin_hash,recovery_hash,failed_attempts,lock_until,biometric_enabled) VALUES(1,?1,?2,?3,?4,?5)", rusqlite::params![pin,recovery,failed,until,biometric])?;
     }
     Ok(())
 }
@@ -145,6 +240,42 @@ mod tests {
         models::{CreateEntryPayload, CreateJournalPayload, JournalFilter},
         services::accounting_service,
     };
+    #[test]
+    fn migrates_legacy_backup_into_private_folder_without_deleting_original() {
+        let root = std::env::temp_dir().join(format!("accupro-internal-backup-{}", Uuid::new_v4()));
+        let old = root.join("custom");
+        let new = root.join("private/backups");
+        let c = db::open_database(&root.join("main.db")).unwrap();
+        let filename = backup_database(&c, &old).unwrap();
+        fs::write(
+            old.join("accupro-backup-corrupt.db"),
+            b"not a SQLite backup",
+        )
+        .unwrap();
+        assert_eq!(migrate_legacy_backups(&old, &new).unwrap(), 1);
+        assert!(new.join(&filename).exists());
+        assert!(old.join(&filename).exists()); // no data loss on interrupted migration
+        assert!(!new.join("accupro-backup-corrupt.db").exists());
+        assert_eq!(migrate_legacy_backups(&old, &new).unwrap(), 0);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                fs::metadata(&new).unwrap().permissions().mode() & 0o777,
+                0o700
+            );
+            assert_eq!(
+                fs::metadata(new.join(&filename))
+                    .unwrap()
+                    .permissions()
+                    .mode()
+                    & 0o777,
+                0o600
+            );
+        }
+        drop(c);
+        fs::remove_dir_all(root).unwrap();
+    }
     #[test]
     fn restore_v2_preserves_license_watermark_and_financial_rows() {
         use crate::{models::LicenseState, repositories::license_repo};
@@ -180,6 +311,10 @@ mod tests {
             let old_c = Connection::open(&old).unwrap();
             old_c.execute_batch("DROP TABLE license_state; CREATE TABLE local_session(id INTEGER); PRAGMA user_version=2;").unwrap();
         }
+        let session = crate::services::security_service::SecuritySession::default();
+        let recovery = crate::services::security_service::setup(&c, &session, "739152", 100)
+            .unwrap()
+            .recovery_code;
         license_repo::save(
             &c,
             &LicenseState {
@@ -194,6 +329,17 @@ mod tests {
         )
         .unwrap();
         restore_database(&mut c, &storage, "accupro-backup-v2.db").unwrap();
+        session.lock();
+        assert!(
+            crate::services::security_service::unlock_pin(&c, &session, "739152", 101)
+                .unwrap()
+                .unlocked
+        );
+        assert!(
+            crate::services::security_service::reset_pin(&c, &session, &recovery, "839152", 101)
+                .unwrap()
+                .unlocked
+        );
         assert_eq!(license_repo::get(&c).unwrap().unwrap().issued_at, 99);
         assert_eq!(license_repo::get(&c).unwrap().unwrap().last_seen_at, 123456);
         assert_eq!(
@@ -213,7 +359,7 @@ mod tests {
         let version: i64 = c
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .unwrap();
-        assert_eq!(version, 3);
+        assert_eq!(version, 4);
         drop(c);
         fs::remove_dir_all(root).unwrap();
     }

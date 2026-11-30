@@ -2,6 +2,7 @@ import { lazy } from 'react'
 import { Routes, Route } from 'react-router'
 import ProtectedRoute from './components/layout/ProtectedRoute.jsx'
 import AppShell from './components/layout/AppShell.jsx'
+import PriceListPage from './pages/license/PriceListPage.jsx'
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage.jsx'))
 const JournalListPage = lazy(() => import('./pages/journal/JournalListPage.jsx'))
 const JournalCreatePage = lazy(() => import('./pages/journal/JournalCreatePage.jsx'))
@@ -33,6 +34,8 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 export default function App() {
   return (
     <Routes>
+      {/* Katalog publik: dapat dibuka sebelum dan sesudah aktivasi. */}
+      <Route path="pricelist" element={<PriceListPage />} />
       {/* Butuh lisensi aktif */}
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>

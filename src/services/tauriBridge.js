@@ -37,4 +37,3 @@ export async function callCommand(command, payload = {}, fallback) {
   if (typeof fallback === 'function') return fallback(payload)
   throw new Error(`Perintah "${command}" membutuhkan Tauri atau backend Termux. Jalankan npm run dev untuk uji HTTP.`)
 }
-
