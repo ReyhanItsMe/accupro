@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
-import { callCommand } from '../src/services/tauriBridge.js'
+import { callCommand, httpCommand } from '../src/services/tauriBridge.js'
 
 const fromRoot = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 const pkg = JSON.parse(fromRoot('package.json'))
@@ -10,32 +10,48 @@ const config = JSON.parse(fromRoot('src-tauri/tauri.conf.json'))
 const capability = JSON.parse(fromRoot('src-tauri/capabilities/default.json'))
 
 test('versi Tauri, paket, dan jalur Vite sinkron; ikon dan permission disiapkan', () => {
-  assert.equal(pkg.version, '0.14.0')
+  assert.equal(pkg.version, '0.18.0')
   assert.equal(lock.version, pkg.version)
   assert.equal(lock.packages[''].version, pkg.version)
   assert.equal(config.version, pkg.version)
-  assert.match(fromRoot('src-tauri/Cargo.toml'), /^version = "0\.14\.0"$/m)
+  assert.match(fromRoot('src-tauri/Cargo.toml'), /^version = "0\.18\.0"$/m)
   assert.match(pkg.devDependencies['@tauri-apps/cli'], /^\^2\./)
   assert.equal(config.build.frontendDist, '../dist')
   assert.equal(config.build.devUrl, 'http://localhost:1420')
-  assert.deepEqual(config.plugins['deep-link'].mobile[0].scheme, ['accupro'])
-  assert.ok(capability.permissions.includes('deep-link:default'))
+  assert.equal(config.build.beforeDevCommand, 'npm run dev:tauri')
+  assert.equal(pkg.scripts.dev, 'vite --mode termux')
+  assert.match(fromRoot('vite.config.js'), /mode === 'termux' \? 5173 : 1420/)
+  assert.equal(config.plugins?.['deep-link'], undefined)
+  assert.ok(!capability.permissions.includes('deep-link:default'))
   assert.ok(capability.permissions.includes('opener:default'))
   assert.ok(existsSync(new URL('../src-tauri/icons/icon.png', import.meta.url)))
   assert.ok(existsSync(new URL('../src-tauri/src/lib.rs', import.meta.url)))
 })
 
-test('jurnal tetap memakai fallback WebView bahkan saat shell Tauri aktif', async () => {
-  const old = globalThis.isTauri
-  try {
-    globalThis.isTauri = true
-    for (const command of ['list_journals', 'list_accounts', 'create_journal']) {
-      assert.equal(await callCommand(command, {}, () => 'fallback lokal'), 'fallback lokal')
-    }
-  } finally {
-    if (old === undefined) delete globalThis.isTauri
-    else globalThis.isTauri = old
-  }
+test('adapter HTTP memetakan command dan error', async () => {
+  assert.equal(await callCommand('list_journals', {}, () => 'demo lokal'), 'demo lokal')
+  const journal = { id: 'JRN-DB-000001', lines: [] }
+  let actualUrl, actualOptions
+  const result = await httpCommand('create_journal', { input: journal }, async (url, options) => {
+    actualUrl = url; actualOptions = options
+    return { ok: true, json: async () => journal }
+  })
+  assert.deepEqual(result, journal)
+  assert.equal(actualUrl, 'http://127.0.0.1:3030/api/create_journal')
+  assert.equal(actualOptions.headers['Content-Type'], 'application/json')
+  assert.deepEqual(JSON.parse(actualOptions.body), { input: journal })
+  await assert.rejects(httpCommand('create_journal', {}, async () => ({ ok: false, json: async () => ({ error: 'Tidak seimbang' }) })), /Tidak seimbang/)
+  await assert.rejects(httpCommand('list_journals', {}, async () => { throw Error('ECONNREFUSED') }), /Backend Termux.*ECONNREFUSED/)
+})
+
+test('core bisnis tidak mengimpor Tauri; fitur HTTP tidak ikut APK native', () => {
+  const cargo = fromRoot('src-tauri/Cargo.toml')
+  const core = ['src-tauri/src/db/mod.rs', 'src-tauri/src/db/schema.rs', 'src-tauri/src/repositories/mod.rs', 'src-tauri/src/repositories/journal_repo.rs', 'src-tauri/src/services/mod.rs', 'src-tauri/src/models/mod.rs']
+  for (const path of core) assert.doesNotMatch(fromRoot(path), /\btauri::|\bAppHandle\b|\bState\b/, path)
+  assert.match(cargo, /dev-server = \["dep:tiny_http"\]/)
+  assert.match(cargo, /required-features = \["dev-server"\]/)
+  assert.match(fromRoot('src-tauri/src/bin/dev_server.rs'), /const BIND:\s*&str\s*=\s*"127\.0\.0\.1:3030"/)
+  assert.match(fromRoot('src/services/tauriBridge.js'), /import\.meta\.env\?\.DEV === true/)
 })
 
 test('CI upstream menjaga release signed, patch sistem bar dan resource tidak ikut arsip', () => {
@@ -45,7 +61,7 @@ test('CI upstream menjaga release signed, patch sistem bar dan resource tidak ik
   assert.match(workflow, /platforms;android-36/)
   assert.match(workflow, /tauri android init --ci/)
   assert.match(workflow, /npm run android:prepare/)
-  assert.match(workflow, /tauri android build --apk --target aarch64/)
+  assert.match(workflow, /tauri android build --apk --target aarch64 --features native/)
   assert.match(workflow, /AccuPro-release-signed\.apk/)
   assert.match(ignore, /src-tauri\/gen\//)
   assert.match(ignore, /\*\*\/target\//)

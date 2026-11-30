@@ -3,14 +3,17 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
 
-  // Tauri: jangan bersihkan terminal & pakai port tetap (harus sama dengan tauri.conf.json > build.devUrl)
+  // Termux Chrome: npm run dev -> 5173; Tauri: npm run dev:tauri -> 1420.
   clearScreen: false,
   server: {
-    port: 1420,
+    host: '127.0.0.1', // Termux test is intentionally accessible only on this device.
+    port: mode === 'termux' ? 5173 : 1420,
     strictPort: true,
+    // Browser preview can render the locked gate; Termux default still binds loopback.
+    allowedHosts: ['.e2b.app'],
     watch: {
       ignored: ['**/src-tauri/**'],
     },
@@ -23,4 +26,4 @@ export default defineConfig({
     minify: !process.env.TAURI_ENV_DEBUG,
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
   },
-})
+}))

@@ -25,10 +25,10 @@ test('preferensi format mengubah tampilan, bukan nilai data', () => {
   assert.equal(formatRupiah(1234.56), 'Rp 1.235')
 })
 
-test('backup v2 mencakup data & preferensi, tetapi tidak membawa sesi login', () => {
+test('backup v2 mencakup data & preferensi, tetapi tidak membawa kunci di luar data backup', () => {
   localStorage.setItem(JOURNALS_KEY, JSON.stringify([entry]))
   localStorage.setItem('accupro.records.invoice', JSON.stringify([record]))
-  localStorage.setItem('accupro.session', JSON.stringify({ access_token: 'SECRET' }))
+  localStorage.setItem('thirdparty.unrelated', 'SECRET')
   const snapshot = createBackup()
   assert.equal(snapshot.version, 2)
   assert.equal(snapshot.data[JOURNALS_KEY][0].id, 'J-1')
@@ -38,7 +38,7 @@ test('backup v2 mencakup data & preferensi, tetapi tidak membawa sesi login', ()
   assert.equal(validateBackup(snapshot)[JOURNALS_KEY].length, 1)
 })
 
-test('restore, reset keuangan, dan hapus semua data lokal tidak menghapus sesi demo', () => {
+test('restore, reset keuangan, dan hapus semua data lokal tidak mengubah kunci browser lain', () => {
   const backup = validateBackup(createBackup())
   eraseAllLocalData()
   assert.equal(localStorage.getItem(JOURNALS_KEY), null)
@@ -50,7 +50,7 @@ test('restore, reset keuangan, dan hapus semua data lokal tidak menghapus sesi d
   assert.ok(localStorage.getItem(SETTINGS_KEY))
   eraseAllLocalData()
   assert.equal(localStorage.getItem(SETTINGS_KEY), null)
-  assert.ok(localStorage.getItem('accupro.session'))
+  assert.ok(localStorage.getItem('thirdparty.unrelated'))
 })
 
 test('backup lama v1 tetap bisa diimpor, JSON tidak valid ditolak', () => {

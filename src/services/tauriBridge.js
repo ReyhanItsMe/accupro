@@ -1,41 +1,40 @@
-/**
- * Pintu tunggal pemanggilan invoke() Rust + fallback browser.
- *
- * Aturan: SEMUA akses ke Tauri (perintah Rust, plugin, event) wajib lewat modul ini,
- * agar bagian UI tidak bergantung langsung pada @tauri-apps/* dan tetap bisa dites
- * di browser biasa dan pada tiga command jurnal yang belum punya backend native lewat `fallback`.
- */
-import { invoke, isTauri } from '@tauri-apps/api/core'
-import { onOpenUrl } from '@tauri-apps/plugin-deep-link'
+/** One command contract, two transports: native invoke or Termux-only HTTP dev bridge. */
+import { invoke } from '@tauri-apps/api/core'
 
-export { isTauri }
+// Keep detection explicit: no Tauri globals are present in Android Chrome.
+export const isTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+const termuxMode = import.meta.env?.DEV === true && import.meta.env?.VITE_ACCUPRO_BACKEND === 'http'
+export const isRealBackend = () => isTauri() || termuxMode
+const DEV_URL = 'http://127.0.0.1:3030'
 
-// Shell 0.13 belum punya backend jurnal native. Bahkan saat berjalan di Android,
-// tiga operasi ini harus tetap memakai fallback localStorage, bukan invoke Rust yang
-// belum terdaftar. Hapus satu per satu hanya ketika command Rust + migrasi data siap.
-const WEBVIEW_LOCAL_COMMANDS = new Set(['list_journals', 'list_accounts', 'create_journal'])
-
-/**
- * Memanggil perintah Rust (`#[tauri::command]`).
- *
- * @param {string} command  nama perintah, mis. "list_journals"
- * @param {object} args     argumen untuk Rust
- * @param {(args: object) => any} [fallback]  browser atau command yang sementara berjalan di WebView
- */
-export async function callCommand(command, args = {}, fallback) {
-  if (isTauri() && !WEBVIEW_LOCAL_COMMANDS.has(command)) return invoke(command, args)
-  if (typeof fallback === 'function') return fallback(args)
-  throw new Error(
-    `Perintah "${command}" hanya tersedia di aplikasi Tauri (backend Rust tidak berjalan di browser).`,
-  )
+export async function httpCommand(command, payload = {}, fetcher = fetch) {
+  let response
+  try {
+    response = await fetcher(`${DEV_URL}/api/${encodeURIComponent(command)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+  } catch (error) {
+    throw new Error(`Backend Termux di ${DEV_URL} tidak dapat dihubungi. Jalankan cargo run --no-default-features --features dev-server --bin dev_server. ${error.message}`, { cause: error })
+  }
+  const body = await response.json().catch(() => null)
+  if (!response.ok) {
+    const error = new Error(body?.error ?? `Backend Termux mengembalikan HTTP ${response.status}.`)
+    error.code = body?.code ?? `HTTP_${response.status}`
+    throw error
+  }
+  return body
 }
 
-/**
- * Listener deep link (mis. callback OAuth Google dari browser sistem).
- * @param {(url: string) => void} handler
- * @returns {Promise<() => void>} fungsi untuk berhenti mendengarkan.
- */
-export async function listenDeepLink(handler) {
-  if (!isTauri()) return () => {}
-  return onOpenUrl((urls) => urls.forEach((url) => handler(url)))
+/** Shared adapter contract: payload object for both invoke and POST /api/<command>. */
+export const callBackend = (command, payload = {}) => callCommand(command, { payload })
+
+/** Tauri: real Rust/SQLite; Termux Vite: real Rust/SQLite; browser without Rust backend: fail closed. */
+export async function callCommand(command, payload = {}, fallback) {
+  if (isTauri()) return invoke(command, payload)
+  if (termuxMode) return httpCommand(command, payload)
+  if (typeof fallback === 'function') return fallback(payload)
+  throw new Error(`Perintah "${command}" membutuhkan Tauri atau backend Termux. Jalankan npm run dev untuk uji HTTP.`)
 }
+

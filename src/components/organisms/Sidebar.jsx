@@ -6,16 +6,14 @@
  */
 import { useEffect } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
-import { FiX, FiLogOut, FiSettings } from 'react-icons/fi'
+import { FiX, FiSettings } from 'react-icons/fi'
 import { PRIMARY_ACTION as PRIMARY, SIDEBAR_SECTIONS } from '../../config/navItems.js'
 import { useNetworkStatus } from '../../hooks/useNetworkStatus.js'
-import { useAuth } from '../../hooks/useAuth.js'
 import { showToast } from '../../hooks/useToast.js'
 import logoStacked from '../../assets/logo/accupro-logo-stacked.png'
 import banner from '../../assets/banner/sidebar-banner.png'
 
 const STAGGER_MS = 30
-const METHOD_LABEL = { google: 'Google', email: 'Email', otp: 'OTP No. HP' }
 
 function staggerStyle(open, index) {
   return { transitionDelay: open ? `${80 + index * STAGGER_MS}ms` : '0ms' }
@@ -44,7 +42,6 @@ function RowContent({ icon: Icon, label, comingSoon }) {
 
 export default function Sidebar({ open, onClose }) {
   const { isOnline } = useNetworkStatus()
-  const { user, signOut } = useAuth()
   const { pathname } = useLocation()
 
   // Tutup dengan tombol Escape saat sidebar terbuka.
@@ -57,19 +54,14 @@ export default function Sidebar({ open, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [open, onClose])
 
-  function handleSignOut() {
-    signOut()
-    onClose()
-  }
-
   function handleComingSoon(label) {
     onClose()
     showToast(`${label} segera hadir`)
   }
 
-  const displayName = user?.name ?? 'Tamu'
+  const displayName = 'AccuPro'
   const initial = displayName.charAt(0).toUpperCase()
-  const methodLabel = METHOD_LABEL[user?.method] ?? ''
+  const methodLabel = 'Lisensi lokal'
 
   // Nomor urut global untuk stagger antar seksi
   let rowIndex = 0
@@ -209,15 +201,6 @@ export default function Sidebar({ open, onClose }) {
             </div>
           </div>
 
-          {/* TODO: ganti dengan authService.signOut() */}
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 active:bg-red-100"
-          >
-            <FiLogOut className="h-4 w-4" aria-hidden />
-            Keluar
-          </button>
         </div>
       </aside>
     </>

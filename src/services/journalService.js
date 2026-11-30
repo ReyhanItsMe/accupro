@@ -1,82 +1,39 @@
-/**
- * Satu-satunya tempat UI mengambil/mengubah data jurnal.
- * Selama v0.13: browser dan shell Tauri sama-sama memakai mockData + jurnal pengguna
- * di localStorage WebView. Perintah Rust/SQLite belum terimplementasi. Setelah backend
- * persistent siap, migrasikan data lebih dulu lalu aktifkan command native di tauriBridge.
- * Delay simulasi mempertahankan loading skeleton.
- */
-import { callCommand } from './tauriBridge.js'
+/** Accounting bridge: UUID/SQL models to the existing journal UI shape. */
+import { callBackend, isRealBackend } from './tauriBridge.js'
 import { mockAccounts, mockJournals } from './mockData.js'
 
 export const SIMULATED_DELAY_MS = 400
 const LOCAL_KEY = 'accupro.journals.local'
-
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-
-/** Jurnal yang dibuat pengguna di browser (tidak ada di Rust). */
-function readLocalJournals() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '[]')
-    return Array.isArray(raw) ? raw : []
-  } catch {
-    return []
-  }
-}
-
-function writeLocalJournals(list) {
-  // Jangan laporkan sukses saat penyimpanan gagal (kuota browser penuh / private mode).
-  localStorage.setItem(LOCAL_KEY, JSON.stringify(list))
-}
-
-const newestFirst = (a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)
-
-function createId(date) {
-  const stamp = date.replace(/-/g, '')
-  return `JRN-${stamp}-${Date.now().toString(36).toUpperCase()}`
-}
+const legacy = { '1-1000':'1101','1-1100':'1102','1-1200':'1201','1-1300':'1301','2-1000':'2101','3-1000':'3101','4-1000':'4101','5-1000':'5101','5-2000':'5103','5-3000':'5104' }
+const categories = { ASSET:'Aset', LIABILITY:'Kewajiban', EQUITY:'Ekuitas', REVENUE:'Pendapatan', EXPENSE:'Beban' }
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
+function localJournals() { try { const result=JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '[]');return Array.isArray(result)?result:[] } catch { return [] } }
+const toAccount = row => ({ id:row.id,code:row.code,name:row.name,type:categories[row.category] ?? row.category,normalBalance:row.normal_balance.toLowerCase() })
+const toJournal = row => ({ id:row.reference_no,date:row.transaction_date,description:row.description,lines:row.entries.map(e => ({ accountCode:e.account_code,accountName:e.account_name,debit:e.debit,credit:e.credit })) })
 
 export const journalService = {
-  /** @returns {Promise<Array>} daftar jurnal, terbaru dulu. */
-  listJournals() {
-    return callCommand(
-      'list_journals',
-      {},
-      async () => {
-        await wait(SIMULATED_DELAY_MS)
-        return [...mockJournals, ...readLocalJournals()].sort(newestFirst)
-      },
-    )
+  async listAccounts() {
+    if (!isRealBackend()) return mockAccounts
+    return (await callBackend('get_accounts')).map(toAccount)
   },
-
-  /** @returns {Promise<Array>} daftar akun (chart of accounts). */
-  listAccounts() {
-    return callCommand('list_accounts', {}, async () => mockAccounts)
+  async listJournals() {
+    if (!isRealBackend()) { await wait(SIMULATED_DELAY_MS);return [...mockJournals,...localJournals()].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)) }
+    return (await callBackend('get_journals',{ limit:500,offset:0 })).map(toJournal)
   },
-
-  /**
-   * Simpan jurnal baru. `input` = { date, description, lines: [{ accountCode, accountName, debit, credit }] }.
-   * Di browser: disimpan ke localStorage dan digabung dengan mockData oleh listJournals().
-   */
-  createJournal(input) {
-    return callCommand(
-      'create_journal',
-      { input },
-      async () => {
-        await wait(SIMULATED_DELAY_MS)
-        const journal = {
-          id: createId(input.date),
-          date: input.date,
-          description: input.description.trim(),
-          lines: input.lines.map(({ accountCode, accountName, debit, credit }) => ({
-            accountCode,
-            accountName,
-            debit: Math.round(debit || 0),
-            credit: Math.round(credit || 0),
-          })),
-        }
-        writeLocalJournals([journal, ...readLocalJournals()])
-        return journal
-      },
-    )
+  async createJournal(input) {
+    if (!isRealBackend()) {
+      await wait(SIMULATED_DELAY_MS)
+      const journal={id:`JRN-${input.date.replaceAll('-','')}-${Date.now().toString(36).toUpperCase()}`,date:input.date,description:input.description.trim(),lines:input.lines.map(({accountCode,accountName,debit,credit})=>({accountCode,accountName,debit:Math.round(debit||0),credit:Math.round(credit||0)}))}
+      localStorage.setItem(LOCAL_KEY,JSON.stringify([journal,...localJournals()]))
+      return journal
+    }
+    const accounts=await callBackend('get_accounts')
+    const byCode=new Map(accounts.map(account=>[account.code,account.id]))
+    const entries=input.lines.map(line=>{
+      const account_id=byCode.get(legacy[line.accountCode] ?? line.accountCode)
+      if(!account_id) throw new Error(`Akun ${line.accountCode} belum ada di database.`)
+      return {account_id,debit:line.debit,credit:line.credit,memo:null}
+    })
+    return toJournal(await callBackend('create_journal',{ transaction_date:input.date,description:input.description,entries }))
   },
 }

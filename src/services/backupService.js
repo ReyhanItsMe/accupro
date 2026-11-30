@@ -1,4 +1,4 @@
-/** Backup browser: hanya DATA aplikasi (bukan sesi login, token, PIN, atau kredensial).
+/** Backup browser: hanya DATA browser, bukan lisensi atau database SQLite.
  * Rust nanti mengimplementasikan dialog folder, scheduler, backup SQLite/foto dan Drive.
  */
 import { SETTINGS_KEY, refreshSettings, getSettings } from './settingsService.js'
@@ -100,7 +100,7 @@ export function resetFinancialData() {
 export function eraseAllLocalData() {
   for (const key of BACKUP_KEYS) localStorage.removeItem(key)
   refreshSettings()
-  // accupro.session sengaja tidak dihapus di sini: bukan penghapusan akun server.
+  // Lisensi tersimpan di SQLite, bukan di localStorage browser.
 }
 
 export async function storageUsage() {

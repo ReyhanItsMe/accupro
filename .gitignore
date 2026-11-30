@@ -17,6 +17,8 @@ dist-ssr
 .env
 .env.*
 !.env.example
+# Non-secret local HTTP mode switch for Vite/Termux
+!.env.termux
 
 # Rust / Tauri / Gradle (hanya source kerangka yang disimpan)
 **/target/
@@ -37,3 +39,17 @@ key.properties
 *.njsproj
 *.sln
 *.sw?
+
+# Termux development database and storage (never package personal financial data)
+src-tauri/dev_local.db*
+src-tauri/dev_custom_storage/
+src-tauri/*.v1-pre-migration.db*
+
+# Offline license operator and development identity (do not ship)
+src-tauri/.license_private.key
+src-tauri/issued_licenses.csv
+src-tauri/.dev_device_id
+**/*.v2-pre-migration.db*
+**/dev_local.db*
+**/.dev_device_id
+**/issued_licenses.csv

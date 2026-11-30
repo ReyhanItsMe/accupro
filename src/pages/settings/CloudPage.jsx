@@ -10,7 +10,7 @@ export default function CloudPage() {
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-blue-700"><FiCloud className="h-6 w-6" aria-hidden /></span>
       <h2 className="mt-3 font-semibold">Google Drive pribadi</h2>
-      <p className="mt-1 text-sm text-slate-600">Identitas lokal: <strong>{user?.name || 'Tamu'}</strong>. Sesi ini masih demo; belum ada izin Google Drive atau token OAuth.</p>
+      <p className="mt-1 text-sm text-slate-600">Identitas lokal: <strong>{user?.name || 'Tamu'}</strong>. Login AccuPro (termasuk Google) tidak memberikan izin Google Drive. Fitur Drive belum diimplementasikan.</p>
       <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Tidak ada file yang diunggah. Fitur ini baru aktif setelah login Google nyata, izin Drive khusus data aplikasi, penyimpanan token aman, dan implementasi Rust.</p>
     </div>
     <div className="grid gap-3 sm:grid-cols-2">

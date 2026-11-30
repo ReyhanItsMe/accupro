@@ -1,57 +1,76 @@
-/**
- * Mengelola state sesi user (online & offline fallback).
- *
- * STUB: sesi disimpan di localStorage agar alur login / ProtectedRoute bisa dites
- * di browser. Nanti diganti dengan authService (Supabase Auth + sesi di SQLite lokal
- * via tauriBridge) — cukup ubah isi signIn/signOut, kontrak hook tetap sama.
- *
- * Memakai useSyncExternalStore supaya SEMUA pemakai hook (ProtectedRoute, TopHeader,
- * LoginPage) membaca satu sumber state yang sama tanpa perlu Context.
- */
-import { useCallback, useSyncExternalStore } from 'react'
+/** Shared UI identity store: Supabase-verified online session or explicit demo mode. */
+import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { authConfigured, authService, supabase } from '../services/authService.js'
 
-const SESSION_KEY = 'accupro.session'
+const SESSION_KEY = 'accupro.session' // legacy demo key; never stores Supabase credentials.
 const listeners = new Set()
 
-let currentUser = readSession()
-
-function readSession() {
+function readDemo() {
   try {
-    const raw = localStorage.getItem(SESSION_KEY)
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
+    const data = JSON.parse(localStorage.getItem(SESSION_KEY))
+    return data?.mode === 'demo' ? { name: data.name, method: 'demo', mode: 'demo' } : null
+  } catch { return null }
 }
 
-function subscribe(listener) {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
+let state = { user: authConfigured ? null : readDemo(), ready: !authConfigured }
+let starting
+function publish(user, ready = true) {
+  state = { user, ready }
+  for (const listener of listeners) listener()
 }
+function subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) }
+function getSnapshot() { return state }
 
-function getSnapshot() {
-  return currentUser
-}
-
-function writeSession(next) {
-  currentUser = next
-  if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next))
-  else localStorage.removeItem(SESSION_KEY)
-  listeners.forEach((listener) => listener())
+export function initializeAuth() {
+  if (!authConfigured || starting) return starting ?? Promise.resolve()
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') publish(null)
+    // INITIAL_SESSION is cached/unverified; do not trust it as an authenticated user.
+  })
+  starting = authService.getVerifiedProfile()
+    .then(profile => publish(profile))
+    .catch(async error => {
+      const networkFailure = typeof navigator !== 'undefined' && navigator.onLine === false || error?.status === 0 || /fetch|network|offline/i.test(error?.message ?? '')
+      if (!networkFailure) { publish(null); return }
+      try { publish(await authService.getOfflineProfile()) }
+      catch { publish(null) }
+    })
+  return starting
 }
 
 export function useAuth() {
-  const user = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+  const { user, ready } = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+  useEffect(() => { void initializeAuth() }, [])
 
-  /** TODO: terima sesi dari authService (Supabase) dan simpan juga ke SQLite via tauriBridge. */
   const signIn = useCallback((profile = {}) => {
-    writeSession({ ...profile, signedInAt: new Date().toISOString() })
+    if (authConfigured) throw new Error('Login demo tidak tersedia bila Supabase telah dikonfigurasi.')
+    const next = { name: String(profile.name ?? 'Pengguna Demo').slice(0, 60), method: 'demo', mode: 'demo' }
+    localStorage.setItem(SESSION_KEY, JSON.stringify(next))
+    publish(next)
   }, [])
 
-  /** TODO: panggil authService.signOut() lalu hapus sesi lokal. */
-  const signOut = useCallback(() => {
-    writeSession(null)
+  const refresh = useCallback(async () => {
+    if (!authConfigured) return state.user
+    const profile = await authService.getVerifiedProfile()
+    publish(profile)
+    return profile
   }, [])
 
-  return { user, isAuthenticated: user !== null, signIn, signOut }
+  const updateName = useCallback(async (name) => {
+    if (authConfigured) {
+      const profile = await authService.updateName(name)
+      publish(profile)
+    } else signIn({ name })
+  }, [signIn])
+
+  const signOut = useCallback(async () => {
+    if (authConfigured) {
+      try { await authService.signOut() } finally { publish(null) }
+    } else {
+      localStorage.removeItem(SESSION_KEY)
+      publish(null)
+    }
+  }, [])
+
+  return { user, ready, isAuthenticated: Boolean(user), signIn, signOut, refresh, updateName }
 }

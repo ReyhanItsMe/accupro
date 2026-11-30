@@ -1,12 +1,12 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "AccuPro",
-  "version": "0.14.0",
+  "version": "0.18.0",
   "identifier": "com.prixmastudio.accupro",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "npm run dev:tauri",
     "beforeBuildCommand": "npm run build"
   },
   "app": {
@@ -37,23 +37,6 @@
     ],
     "android": {
       "debugApplicationIdSuffix": ".debug"
-    }
-  },
-  "plugins": {
-    "deep-link": {
-      "mobile": [
-        {
-          "scheme": [
-            "accupro"
-          ],
-          "appLink": false
-        }
-      ],
-      "desktop": {
-        "schemes": [
-          "accupro"
-        ]
-      }
     }
   }
 }

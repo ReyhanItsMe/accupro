@@ -1,17 +1,8 @@
-import { Navigate, Outlet, useLocation } from 'react-router'
-import { useAuth } from '../../hooks/useAuth.js'
-
-/**
- * Penjaga rute: cek sesi lokal sebelum masuk ke app.
- * Belum login → dialihkan ke /login sambil menyimpan halaman tujuan agar bisa kembali setelah login.
- */
+import { Outlet } from 'react-router'
+import { useLicense } from '../../hooks/useLicense.js'
+import PaidGate from '../../pages/license/PaidGate.jsx'
 export default function ProtectedRoute() {
-  const { isAuthenticated } = useAuth()
-  const location = useLocation()
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  }
-
-  return <Outlet />
+  const { ready, active } = useLicense()
+  if (!ready) return <div role="status" className="grid min-h-dvh place-items-center bg-[#101b20] text-sm text-white">Memeriksa lisensi offline…</div>
+  return active ? <Outlet /> : <PaidGate />
 }

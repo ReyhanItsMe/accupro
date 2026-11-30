@@ -7,3 +7,10 @@
 *.keystore
 keystore.properties
 key.properties
+/.license_private.key
+/issued_licenses.csv
+/.dev_device_id
+/dev_local.db*
+/dev_custom_storage/
+/*.v1-pre-migration.db*
+/*.v2-pre-migration.db*

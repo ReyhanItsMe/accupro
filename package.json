@@ -1,25 +1,24 @@
 {
   "name": "accupro-frontend",
   "private": true,
-  "version": "0.14.0",
+  "version": "0.18.0",
   "type": "module",
-  "description": "AccuPro — Vite 8 + React 19 + Tailwind v4 + React Router v8 + Tauri 2 skeleton",
+  "description": "AccuPro — React + Tauri 2 / Termux shared Rust SQLite accounting core",
   "engines": {
     "node": ">=22.22.0"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --mode termux",
     "build": "vite build",
     "lint": "eslint .",
     "test": "node --test tests/*.test.mjs",
     "preview": "vite preview",
     "tauri": "tauri",
-    "android:prepare": "node scripts/prepare-android.mjs"
+    "android:prepare": "node scripts/prepare-android.mjs",
+    "dev:tauri": "vite --mode development"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.119.2",
     "@tauri-apps/api": "^2.13.0",
-    "@tauri-apps/plugin-deep-link": "^2.6.3",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "motion": "^14.14.0",
     "react": "^19.3.1",

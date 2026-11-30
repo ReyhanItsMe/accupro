@@ -49,13 +49,13 @@ test('prepare Android mengubah generated Kotlin dan menyalin ikon launcher', () 
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('header, bar bawah, login, dan viewport menjaga safe area; Android tidak menggandakan inset', () => {
+test('header, bar bawah, gate lisensi, dan viewport menjaga safe area; Android tidak menggandakan inset', () => {
   assert.match(source('index.html'), /viewport-fit=cover/)
   assert.match(source('src/index.css'), /--app-safe-top: env\(safe-area-inset-top/)
   assert.match(source('src/index.css'), /:root\.accupro-native-android/)
   assert.match(source('src/main.jsx'), /isTauri\(\).*Android/i)
   assert.match(source('src/components/organisms/TopHeader.jsx'), /pt-\[var\(--app-safe-top\)\]/)
   assert.match(source('src/components/organisms/FloatingBar.jsx'), /--app-safe-bottom/)
-  assert.match(source('src/pages/auth/LoginPage.jsx'), /--app-safe-top/)
+  assert.match(source('src/pages/license/PaidGate.jsx'), /--app-safe-top/)
   assert.match(source('src/components/organisms/Sidebar.jsx'), /--app-safe-top/)
 })

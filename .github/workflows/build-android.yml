@@ -65,8 +65,17 @@ jobs:
       - name: Keep Android content clear of system bars & install AccuPro launcher icon
         run: npm run android:prepare
 
+      - name: Require Ed25519 public key (fail closed)
+        env:
+          ACCU_PUBLIC_KEY_HEX: ${{ vars.ACCU_PUBLIC_KEY_HEX }}
+        run: |
+          [[ "$ACCU_PUBLIC_KEY_HEX" =~ ^[0-9a-fA-F]{64}$ ]] || { echo "Set repository variable ACCU_PUBLIC_KEY_HEX (64 hex)"; exit 1; }
+          echo "ACCU_PUBLIC_KEY_HEX=$ACCU_PUBLIC_KEY_HEX" >> "$GITHUB_ENV"
+
       - name: Build Unsigned Release APK
-        run: npx tauri android build --apk --target aarch64
+        env:
+          VITE_ADMIN_WHATSAPP: ${{ vars.VITE_ADMIN_WHATSAPP }}
+        run: npx tauri android build --apk --target aarch64 --features native
 
       - name: Sign APK dengan Keystore Tetap
         run: |
