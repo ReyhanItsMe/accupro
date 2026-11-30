@@ -37,7 +37,7 @@ npm run build      # build produksi ke folder dist/
 npm run preview    # pratinjau hasil build
 ```
 
-> `node_modules/`, `dist/`, `src-tauri/target/`, `src-tauri/gen/`, dan `.env` **tidak disimpan** di repo/ZIP (lihat `.gitignore`). Di workspace pengembangan ini `node_modules` adalah symlink ke `/tmp/accupro-deps/node_modules`; setelah clone biasa jalankan `npm ci`.
+> `node_modules/`, `dist/`, `src-tauri/target/`, `src-tauri/gen/`, dan `.env` **tidak disimpan** di repo/ZIP (lihat `.gitignore`). Di workspace pengembangan ini `node_modules` adalah symlink ke dependency di luar `/home/user/accupro` (di `/tmp/`); setelah clone biasa jalankan `npm ci`.
 
 ## Struktur folder
 
@@ -77,6 +77,7 @@ src/
 ├── index.css                   # Tailwind, font lokal, reset WebView, reduced-motion
 └── main.jsx                    # Entry point
 src-tauri/                       # Rust shell, konfigurasi, capabilities & ikon AccuPro
+scripts/prepare-android.mjs      # Patch generated MainActivity + salin ikon launcher
 .github/workflows/build-android.yml # CI debug APK Android ARM64
 ```
 
@@ -115,13 +116,24 @@ Semua halaman di bawah memerlukan sesi lokal demo, kecuali `/login`. Data contoh
 - Komponen mengikuti **atomic design**: `atoms` → `molecules` → `organisms` → `layout`.
 - Penamaan file komponen: `PascalCase.jsx`; util/hook/service: `camelCase.js`.
 
-## Status (0.13.0) — kerangka Tauri & Android CI
+## Status (0.14.0) — Android system bars & ikon
 
-- `@tauri-apps/cli` **2.13.0** terpasang; `npm run tauri -- --version` memeriksa CLI. Kerangka `src-tauri/` berisi konfigurasi v0.13.0, `Cargo.toml`, entry point mobile (`lib.rs`), izin minimum, plugin opener/deep-link, serta ikon dari logo AccuPro. Identifier sementara `com.accupro.app` harus dipastikan milik proyek **sebelum** publikasi; jangan ganti setelah aplikasi pengguna dipasang tanpa merencanakan migrasi.
-- `native_status` adalah satu-satunya command Rust saat ini. `list_journals`, `list_accounts`, dan `create_journal` sengaja tetap memakai mock + `localStorage` WebView **bahkan di Tauri**; jangan mengira sudah ada SQLite atau backend native. Deep link `accupro://` terdaftar sebagai kerangka; OAuth tidak diimplementasikan.
-- `.github/workflows/build-android.yml`: jalankan manual via **Actions → Build Android (Tauri) → Run workflow** atau dorong tag `v*`. Runner memasang Node 24, Java 21, Android SDK/NDK dan Rust ARM64, menjalankan tes/lint, `tauri android init --ci`, lalu membuat **debug APK ARM64** dan mengunggahnya sebagai artifact 14 hari. Debug APK memakai kunci debug, **bukan** signed release/AAB Play Store. Konfigurasi signing rilis, keystore dan pengujian perangkat menyusul; jangan menaruh keystore di repo.
-- Untuk build lokal setelah toolchain tersedia: `npm ci`; `npm run tauri -- android init --ci`; `npm run tauri -- android build --debug --apk --target aarch64 --ci`. Untuk desktop (perlu dependensi sistem): `npm run tauri -- dev`. `npm run build` tetap hanya frontend.
-- File hasil seperti `node_modules/`, `dist/`, `src-tauri/target/`, `src-tauri/gen/`, `.gradle/` dan keystore tidak masuk arsip. Di CI Cargo menulis output ke direktori sementara runner (`CARGO_TARGET_DIR`). Pada sistem lokal boleh atur `CARGO_TARGET_DIR` ke path di luar proyek.
+- Berdasar **repo terbaru `ReyhanItsMe/accupro` commit `4f90db9`** (30 November 2026). Perubahan upstream seperti identifier Android `com.prixmastudio.accupro`, penambahan `serde`/`serde_json`, dan workflow signed release dipertahankan.
+- Android Tauri: jalankan `npm run android:prepare` **sesudah** `tauri android init`, **sebelum** `tauri android build` (workflow melakukannya otomatis). Script mengubah `MainActivity.kt` yang dibuat oleh Tauri secara idempoten: root WebView diberi inset sistem & cutout native, jam/baterai tidak bertabrakan dengan header, serta tombol sistem Back/Home/Recents tetap milik Android dengan strip navigasi abu-abu di bawah floating bar. Icon launcher dari logo AccuPro disalin ke generated resources. `src-tauri/gen/` tetap tidak diikutkan repo/ZIP.
+- Browser/iOS menggunakan `viewport-fit=cover` dan CSS `env(safe-area-inset-*)` untuk header, floating bar, sidebar, dialog, toast, login, dan 404. Pada Android Tauri CSS tidak menambahkan inset kedua kali karena sudah ditangani native. Floating bar tetap navigasi utama (`Beranda · Jurnal · Laporan · Statistik`); komponen lama `BottomNav` yang masih menyebut Data telah dibuang.
+- Ikon Tauri, Android, desktop, iOS, serta favicon dihasilkan ulang dari gambar AccuPro yang diberikan pengguna. Sumber asli ada di `src/assets/logo/accupro-logo-full.png`; jangan gunakan ikon bawaan Tauri. Versi `package.json`, lockfile, Cargo dan konfigurasi Tauri: **0.14.0**.
+- Workflow upstream `.github/workflows/build-android.yml` tetap membangun **release APK ARM64 bertanda tangan** dan draft GitHub Release. Butuh tiga GitHub Secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Platform SDK diperbarui ke 36, Java 21, Node 24, dan tes/lint dijalankan sebelum build. Build Android **belum diverifikasi di sandbox ini** karena Rust/SDK Android tidak terpasang; perlu menjalankan workflow dan mengecek APK pada perangkat nyata.
+
+Untuk build Android lokal (setelah Rust/Java/SDK/NDK siap):
+
+```bash
+npm ci
+npm run tauri -- android init --ci
+npm run android:prepare
+npm run tauri -- android build --apk --target aarch64
+```
+
+`npm run build` tetap hanya membangun frontend. `node_modules/`, `dist/`, `src-tauri/target/`, `src-tauri/gen/`, `.gradle/` serta keystore tidak masuk ZIP. **Jangan commit berkas keystore.**
 
 ### Rujukan Tauri
 
@@ -132,6 +144,7 @@ Semua halaman di bawah memerlukan sesi lokal demo, kecuali `/login`. Data contoh
 
 ## Riwayat
 
+- **0.14.0** — Sinkron dengan upstream `4f90db9`; native system-bar insets dan warna navigasi Android, CSS safe-area browser/iOS, ikon dari gambar pengguna, CI patch setelah init, perbaikan tes repo terbaru.
 - **0.13.0** — Instal Tauri CLI 2.13, scaffold Rust/mobile, identitas & ikon AccuPro, plugin dan capability, fallback jurnal aman di WebView, workflow debug APK ARM64; artefak generated dikecualikan.
 - **0.12.0** — Tab Data → Statistik agregat (`/statistics`) dengan filter periode, chart, KPI, administrasi terpisah; semua tombol kembali dipindah ke baris di atas hero dengan label tujuan yang jelas.
 - **0.11.0** — Visual lintas halaman dengan wallpaper baru (PNG asli + WebP optim), hero/kartu insight/chart/SVG tren, scrollbar kustom, Login/404 baru, FAQ offline dan formulir laporan bug lokal yang tidak mengklaim terkirim.

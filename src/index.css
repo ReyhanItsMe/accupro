@@ -103,10 +103,22 @@
 
   /* Scrollbar bermerek: tetap terlihat untuk aksesibilitas, tidak seperti default Chrome. */
   :root {
+    /* Browser/iOS: WebView viewport-fit=cover; Android native menangani insets sendiri. */
+    --app-safe-top: env(safe-area-inset-top, 0px);
+    --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --app-safe-left: env(safe-area-inset-left, 0px);
+    --app-safe-right: env(safe-area-inset-right, 0px);
     scrollbar-color: #9dbce6 #edf4ff;
     scrollbar-width: thin;
     scroll-behavior: smooth;
   }
+  :root.accupro-native-android {
+    --app-safe-top: 0px;
+    --app-safe-bottom: 0px;
+    --app-safe-left: 0px;
+    --app-safe-right: 0px;
+  }
+
   *::-webkit-scrollbar { width: 8px; height: 8px; }
   *::-webkit-scrollbar-track { background: #edf4ff; border-radius: 999px; }
   *::-webkit-scrollbar-thumb { background: #9dbce6; border: 2px solid #edf4ff; border-radius: 999px; }

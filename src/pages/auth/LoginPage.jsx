@@ -16,7 +16,7 @@ export default function LoginPage() {
     signIn({ name: 'Pengguna Demo', method })
     navigate(from, { replace: true })
   }
-  return <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#f3f7ff] px-4 py-8">
+  return <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#f3f7ff] px-4 pt-[calc(2rem+var(--app-safe-top))] pb-[calc(2rem+var(--app-safe-bottom))]">
     <span aria-hidden="true" className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-blue-200/50 blur-3xl" />
     <span aria-hidden="true" className="pointer-events-none absolute -right-32 -bottom-32 h-96 w-96 rounded-full bg-indigo-200/50 blur-3xl" />
     <div className="relative w-full max-w-md overflow-hidden rounded-[2rem] border border-white/80 bg-white shadow-2xl shadow-blue-950/10 animate-fade-up">

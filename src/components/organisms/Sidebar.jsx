@@ -92,7 +92,7 @@ export default function Sidebar({ open, onClose }) {
         aria-label="Menu"
         aria-hidden={!open}
         inert={!open}
-        className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl transition-[translate] duration-300 ease-out ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col bg-white pt-[var(--app-safe-top)] pb-[var(--app-safe-bottom)] shadow-2xl transition-[translate] duration-300 ease-out ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

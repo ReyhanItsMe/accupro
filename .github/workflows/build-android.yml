@@ -19,14 +19,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: "npm"
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
-          java-version: "17"
+          java-version: "21"
 
       - name: Setup Android SDK & NDK
         uses: android-actions/setup-android@v4
@@ -35,7 +35,7 @@ jobs:
 
       - name: Install Android NDK & Build Tools
         run: |
-          yes | sdkmanager --install "ndk;27.2.12479018" "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager --install "ndk;27.2.12479018" "platforms;android-36" "build-tools;36.0.0"
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
 
       - name: Setup Rust & Target Android
@@ -51,11 +51,19 @@ jobs:
       - name: Install Frontend Dependencies
         run: npm ci
 
+      - name: Verify frontend and Android patch
+        run: |
+          npm test
+          npm run lint
+
       - name: Init Tauri Android Project (jika belum ada)
         run: |
           if [ ! -d "src-tauri/gen/android" ]; then
             npx tauri android init --ci
           fi
+
+      - name: Keep Android content clear of system bars & install AccuPro launcher icon
+        run: npm run android:prepare
 
       - name: Build Unsigned Release APK
         run: npx tauri android build --apk --target aarch64

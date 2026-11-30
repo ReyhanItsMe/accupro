@@ -11,7 +11,7 @@ const iconButton =
 
 export default function TopHeader({ isSidebarOpen, onToggleSidebar }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/85 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/90 pt-[var(--app-safe-top)] backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between gap-3 px-4">
         <img
           src={logoHorizontal}

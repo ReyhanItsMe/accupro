@@ -37,7 +37,7 @@ export default function Overlay({ title, onClose, children, initialFocusRef, foo
   }, [initialFocusRef])
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4" role="presentation">
+    <div className="fixed inset-0 z-[100] flex items-end justify-center pb-[var(--app-safe-bottom)] sm:items-center sm:p-4" role="presentation">
       <div className="absolute inset-0 bg-slate-950/55 backdrop-blur-[2px] animate-fade-in" onClick={onClose} aria-hidden="true" />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={headingId}
         className={`relative flex max-h-[min(85dvh,720px)] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl animate-fade-up sm:rounded-2xl ${maxWidth}`}>
@@ -49,7 +49,7 @@ export default function Overlay({ title, onClose, children, initialFocusRef, foo
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
-        {footer && <div className="border-t border-slate-100 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
+        {footer && <div className="border-t border-slate-100 px-4 py-3 pb-3">{footer}</div>}
       </div>
     </div>, document.body,
   )

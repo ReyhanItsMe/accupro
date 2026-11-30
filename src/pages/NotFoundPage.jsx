@@ -5,7 +5,7 @@ import wallpaper from '../assets/backgrounds/finance-wallpaper.webp'
 
 /** Halaman 404 di luar AppShell; tetap selaras dengan visual aplikasi. */
 export default function NotFoundPage() {
-  return <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#f3f7ff] px-4 py-10 text-center">
+  return <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#f3f7ff] px-4 pt-[calc(2.5rem+var(--app-safe-top))] pb-[calc(2.5rem+var(--app-safe-bottom))] text-center">
     <div className="absolute inset-0 bg-cover bg-center opacity-25" style={{ backgroundImage: `url(${wallpaper})` }} aria-hidden="true" />
     <div className="relative w-full max-w-md rounded-[2rem] border border-white/90 bg-white/90 p-8 shadow-2xl shadow-blue-950/10 backdrop-blur animate-fade-up">
       <p className="text-7xl font-extrabold tracking-tighter text-blue-600">404</p>
