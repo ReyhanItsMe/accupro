@@ -11,92 +11,154 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    env:
+      # Public key only. Private seed must NEVER be added to Actions or this repository.
+      ACCU_PUBLIC_KEY_HEX: ${{ vars.ACCU_PUBLIC_KEY_HEX }}
+      VITE_ADMIN_WHATSAPP: ${{ vars.VITE_ADMIN_WHATSAPP }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Compatibility with v0.17 -> v0.18 patches applied by uploading files:
+      # GitHub may retain old tracked files when the upload did not include deletions.
+      # Prefer also committing their deletion permanently (see README).
+      - name: Remove stale online-auth files from checkout
+        shell: bash
+        run: |
+          rm -f \
+            tests/auth.test.mjs \
+            src/services/authService.js \
+            src/hooks/useAuth.js \
+            src/pages/auth/LoginPage.jsx \
+            src/pages/auth/AuthCallbackPage.jsx \
+            src-tauri/src/commands/auth_cmd.rs \
+            src-tauri/src/models/auth.rs \
+            src-tauri/src/repositories/session_repo.rs \
+            src-tauri/src/services/auth_service.rs \
+            AUTH_SETUP.md
+          echo 'Legacy auth files removed from this CI checkout (if present).'
+
+      - name: Validate build configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$ACCU_PUBLIC_KEY_HEX" =~ ^[0-9a-fA-F]{64}$ ]]; then
+            echo 'Set repository variable ACCU_PUBLIC_KEY_HEX to the 64-hex public key printed by Termux keygen.' >&2
+            exit 1
+          fi
+          if [[ -n "$VITE_ADMIN_WHATSAPP" && ! "$VITE_ADMIN_WHATSAPP" =~ ^[0-9]{8,16}$ ]]; then
+            echo 'VITE_ADMIN_WHATSAPP must be an international phone number without + (or left empty).' >&2
+            exit 1
+          fi
+          echo 'Ed25519 public key format valid; private key is not needed for APK build.'
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: "npm"
+          cache: npm
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
-          distribution: "temurin"
-          java-version: "21"
+          distribution: temurin
+          java-version: '21'
 
-      - name: Setup Android SDK & NDK
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: "platform-tools"
+          packages: platform-tools
 
-      - name: Install Android NDK & Build Tools
+      - name: Install Android platform, NDK, and build tools
+        shell: bash
         run: |
+          set -euo pipefail
           sdkmanager --install "ndk;27.2.12479018" "platforms;android-36" "build-tools;36.0.0"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
-      - name: Setup Rust & Target Android
+      - name: Setup Rust and Android target
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+          components: rustfmt
 
       - name: Cache Rust Cargo
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
 
-      - name: Install Frontend Dependencies
+      - name: Install frontend dependencies
         run: npm ci
 
-      - name: Verify frontend and Android patch
+      - name: Verify frontend, license gate, and portable Rust core
+        shell: bash
         run: |
+          set -euo pipefail
           npm test
           npm run lint
+          cargo test --manifest-path src-tauri/Cargo.toml --no-default-features --lib
 
-      - name: Init Tauri Android Project (jika belum ada)
+      - name: Initialize Tauri Android project
+        shell: bash
         run: |
-          if [ ! -d "src-tauri/gen/android" ]; then
+          set -euo pipefail
+          if [[ ! -d src-tauri/gen/android ]]; then
             npx tauri android init --ci
           fi
 
-      - name: Keep Android content clear of system bars & install AccuPro launcher icon
+      - name: Keep Android system bars and AccuPro launcher icon
         run: npm run android:prepare
 
-      - name: Require Ed25519 public key (fail closed)
-        env:
-          ACCU_PUBLIC_KEY_HEX: ${{ vars.ACCU_PUBLIC_KEY_HEX }}
-        run: |
-          [[ "$ACCU_PUBLIC_KEY_HEX" =~ ^[0-9a-fA-F]{64}$ ]] || { echo "Set repository variable ACCU_PUBLIC_KEY_HEX (64 hex)"; exit 1; }
-          echo "ACCU_PUBLIC_KEY_HEX=$ACCU_PUBLIC_KEY_HEX" >> "$GITHUB_ENV"
-
-      - name: Build Unsigned Release APK
-        env:
-          VITE_ADMIN_WHATSAPP: ${{ vars.VITE_ADMIN_WHATSAPP }}
+      - name: Build release APK (native explicitly enabled)
         run: npx tauri android build --apk --target aarch64 --features native
 
-      - name: Sign APK dengan Keystore Tetap
+      - name: Sign APK with permanent keystore
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > release.keystore
-          APKSIGNER=$(find $ANDROID_HOME/build-tools -name "apksigner" | sort -V | tail -n 1)
-          ZIPALIGN=$(find $ANDROID_HOME/build-tools -name "zipalign" | sort -V | tail -n 1)
-          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*release*.apk" | head -n 1)
-
-          $ZIPALIGN -f -v 4 "$RAW_APK" aligned.apk
-          $APKSIGNER sign --ks release.keystore \
-            --ks-key-alias "${{ secrets.ANDROID_KEY_ALIAS }}" \
-            --ks-pass "pass:${{ secrets.ANDROID_KEY_PASSWORD }}" \
+          set -euo pipefail
+          [[ -n "$KEYSTORE_BASE64" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]] || {
+            echo 'Set ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD repository secrets.' >&2
+            exit 1
+          }
+          trap 'rm -f release.keystore aligned.apk' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > release.keystore
+          chmod 600 release.keystore
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -name zipalign -type f | sort -V | tail -n 1)"
+          RAW_APK="$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' -type f -print -quit)"
+          [[ -n "$APKSIGNER" && -n "$ZIPALIGN" && -n "$RAW_APK" ]] || {
+            echo 'APK or Android signing tools not found.' >&2
+            exit 1
+          }
+          "$ZIPALIGN" -f -v 4 "$RAW_APK" aligned.apk
+          "$APKSIGNER" sign \
+            --ks release.keystore \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEY_PASSWORD \
             --out AccuPro-release-signed.apk aligned.apk
+          "$APKSIGNER" verify --verbose AccuPro-release-signed.apk
 
-      - name: Ambil Versi dari tauri.conf.json
+      - name: Upload signed APK as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AccuPro-release-signed
+          path: AccuPro-release-signed.apk
+          if-no-files-found: error
+
+      - name: Read app version
         id: version
+        shell: bash
         run: |
-          APP_VER=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          echo "val=$APP_VER" >> $GITHUB_OUTPUT
+          APP_VER="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          echo "val=$APP_VER" >> "$GITHUB_OUTPUT"
 
-      - name: Buat GitHub Release Draft & Upload APK
+      - name: Create draft GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.val }}-build.${{ github.run_number }}
