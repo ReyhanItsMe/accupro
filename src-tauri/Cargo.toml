@@ -1,6 +1,6 @@
 [package]
 name = "accupro"
-version = "0.19.0-dev.2"
+version = "0.19.0-dev.3"
 description = "AccuPro portable offline accounting core, Tauri and Termux adapters"
 authors = ["AccuPro contributors"]
 license = "MIT"

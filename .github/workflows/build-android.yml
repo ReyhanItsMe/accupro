@@ -123,10 +123,9 @@ jobs:
           APP_VER="$(node -p "require('./src-tauri/tauri.conf.json').version")"
           echo "val=$APP_VER" >> "$GITHUB_OUTPUT"
 
-      # A dev preview must never be signed or published as an official security release.
-      # The unsigned APK is still built above so Android compilation is checked.
+      # Dev previews are signed and uploaded as clearly labeled Actions artifacts.
+      # Only non-dev versions may become draft GitHub Releases.
       - name: Sign APK with permanent keystore
-        if: ${{ !contains(steps.version.outputs.val, '-dev') }}
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -153,15 +152,14 @@ jobs:
             --ks release.keystore \
             --ks-key-alias "$ANDROID_KEY_ALIAS" \
             --ks-pass env:ANDROID_KEY_PASSWORD \
-            --out AccuPro-release-signed.apk aligned.apk
-          "$APKSIGNER" verify --verbose AccuPro-release-signed.apk
+            --out "AccuPro-${{ steps.version.outputs.val }}-signed.apk" aligned.apk
+          "$APKSIGNER" verify --verbose "AccuPro-${{ steps.version.outputs.val }}-signed.apk"
 
       - name: Upload signed APK as workflow artifact
-        if: ${{ !contains(steps.version.outputs.val, '-dev') }}
         uses: actions/upload-artifact@v4
         with:
-          name: AccuPro-release-signed
-          path: AccuPro-release-signed.apk
+          name: AccuPro-${{ steps.version.outputs.val }}-signed
+          path: AccuPro-${{ steps.version.outputs.val }}-signed.apk
           if-no-files-found: error
 
       - name: Create draft GitHub Release
@@ -171,5 +169,5 @@ jobs:
           tag_name: v${{ steps.version.outputs.val }}-build.${{ github.run_number }}
           name: AccuPro v${{ steps.version.outputs.val }} (Build #${{ github.run_number }})
           draft: true
-          files: AccuPro-release-signed.apk
+          files: AccuPro-${{ steps.version.outputs.val }}-signed.apk
           generate_release_notes: true
