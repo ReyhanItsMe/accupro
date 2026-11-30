@@ -1,0 +1,9 @@
+# Hasil Cargo / kode Android/iOS yang dibuat oleh `tauri android init` pada mesin/CI.
+/target/
+/gen/
+
+# Rahasia penandatanganan; JANGAN pernah masukkan ke repo atau ZIP.
+*.jks
+*.keystore
+keystore.properties
+key.properties

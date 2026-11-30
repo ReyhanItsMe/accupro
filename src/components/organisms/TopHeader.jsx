@@ -1,0 +1,61 @@
+/**
+ * Header atas: logo AccuPro (versi horizontal) di kiri;
+ * di kanan: ikon lonceng notifikasi + tombol ☰ untuk membuka sidebar.
+ */
+import { FiBell, FiMenu, FiX } from 'react-icons/fi'
+import { Link } from 'react-router'
+import logoHorizontal from '../../assets/logo/accupro-logo-horizontal.png'
+
+const iconButton =
+  'grid h-10 w-10 cursor-pointer place-items-center rounded-full text-slate-700 transition-[background-color,color,scale] duration-200 hover:bg-slate-100 hover:text-slate-900 active:scale-95'
+
+export default function TopHeader({ isSidebarOpen, onToggleSidebar }) {
+  return (
+    <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/85 backdrop-blur">
+      <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between gap-3 px-4">
+        <img
+          src={logoHorizontal}
+          alt="AccuPro"
+          width={640}
+          height={141}
+          draggable={false}
+          className="h-9 w-auto select-none"
+        />
+
+        <div className="flex items-center gap-1">
+          <Link
+            to="/notifications"
+            aria-label="Notifikasi"
+            className={`group ${iconButton}`}
+          >
+            {/* Micro-animation: lonceng bergetar saat hover */}
+            <FiBell className="h-5 w-5 group-hover:animate-ring" aria-hidden />
+          </Link>
+
+          {/* Tombol sidebar — ikon berubah ☰ → ✕ (micro-animation) */}
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            aria-label={isSidebarOpen ? 'Tutup menu' : 'Buka menu'}
+            aria-controls="app-sidebar"
+            aria-expanded={isSidebarOpen}
+            className={`relative ${iconButton}`}
+          >
+            <FiMenu
+              className={`absolute h-5 w-5 transition-[opacity,rotate] duration-300 ${
+                isSidebarOpen ? 'rotate-90 opacity-0' : 'rotate-0 opacity-100'
+              }`}
+              aria-hidden
+            />
+            <FiX
+              className={`absolute h-5 w-5 transition-[opacity,rotate] duration-300 ${
+                isSidebarOpen ? 'rotate-0 opacity-100' : '-rotate-90 opacity-0'
+              }`}
+              aria-hidden
+            />
+          </button>
+        </div>
+      </div>
+    </header>
+  )
+}

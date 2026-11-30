@@ -1,0 +1,20 @@
+[package]
+name = "accupro"
+version = "0.13.0"
+description = "AccuPro native shell (backend keuangan menyusul)"
+authors = ["AccuPro contributors"]
+license = "MIT"
+edition = "2024"
+rust-version = "1.94"
+
+[lib]
+name = "accupro_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8.0" }
+
+[dependencies]
+tauri = { version = "2.13.0" }
+tauri-plugin-deep-link = "2"
+tauri-plugin-opener = "2"

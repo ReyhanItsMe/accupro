@@ -1,0 +1,171 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Font lokal (.woff2) agar tampil 100% offline.
+   Inter Variable — SIL Open Font License 1.1
+   (lihat assets/fonts/Inter-OFL-LICENSE.txt).
+   Ganti file & nama family di bawah bila memakai font lain.
+------------------------------------------------------------------- */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./assets/fonts/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0,
+    U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./assets/fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Token tema Tailwind v4 */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Noto Sans", sans-serif;
+
+  /* Micro-animations — dipakai lewat utility animate-* */
+  --animate-fade-up: fade-up 0.3s ease-out both;
+  --animate-fade-in: fade-in 0.2s ease-out both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-ring: ring 0.6s ease-in-out;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateX(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  @keyframes ring {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    15% {
+      transform: rotate(12deg);
+    }
+    30% {
+      transform: rotate(-10deg);
+    }
+    45% {
+      transform: rotate(8deg);
+    }
+    60% {
+      transform: rotate(-6deg);
+    }
+    75% {
+      transform: rotate(3deg);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+
+  /* Scrollbar bermerek: tetap terlihat untuk aksesibilitas, tidak seperti default Chrome. */
+  :root {
+    scrollbar-color: #9dbce6 #edf4ff;
+    scrollbar-width: thin;
+    scroll-behavior: smooth;
+  }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-track { background: #edf4ff; border-radius: 999px; }
+  *::-webkit-scrollbar-thumb { background: #9dbce6; border: 2px solid #edf4ff; border-radius: 999px; }
+  *::-webkit-scrollbar-thumb:hover { background: #558bdd; }
+  *::-webkit-scrollbar-corner { background: #edf4ff; }
+
+  /* Permukaan kontrol konsisten di Android System WebView / iOS WKWebView.
+     Picker sistem berkas/kamera dan papan ketik tetap dikelola OS. */
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
+
+  input[type="text"],
+  input[type="search"],
+  textarea {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  input::-webkit-search-decoration,
+  input::-webkit-search-cancel-button,
+  input::-webkit-search-results-button {
+    display: none;
+  }
+
+  ::selection {
+    background: #bfdbfe;
+    color: #0f172a;
+  }
+
+  :focus-visible {
+    scroll-margin: 6rem;
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+
+  /* Recharts: jangan tampilkan outline fokus (kotak hitam) saat chart diklik */
+  .recharts-wrapper,
+  .recharts-surface,
+  .recharts-wrapper *:focus,
+  .recharts-wrapper *:focus-visible {
+    outline: none;
+  }
+
+  /* Hormati pengaturan sistem pengguna yang meminimalkan gerakan */
+  @media (prefers-reduced-motion: reduce) {
+    :root { scroll-behavior: auto; }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

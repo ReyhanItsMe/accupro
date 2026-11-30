@@ -1,0 +1,87 @@
+/**
+ * Definisi item navigasi — satu sumber untuk FloatingBar & Sidebar.
+ */
+import {
+  FiHome,
+  FiBookOpen,
+  FiBook,
+  FiFilePlus,
+  FiLayers,
+  FiBarChart2,
+  FiPieChart,
+  FiTrendingUp,
+  FiActivity,
+  FiCalendar,
+  FiDatabase,
+  FiPercent,
+  FiDollarSign,
+  FiTag,
+  FiPlus,
+  FiHelpCircle,
+  FiMessageSquare,
+} from 'react-icons/fi'
+import { MdCalculate } from 'react-icons/md'
+
+/** Item navigasi utama (FloatingBar). `end: true` membuat "/" hanya aktif di beranda. */
+export const NAV_ITEMS = [
+  { to: '/', label: 'Beranda', icon: FiHome, end: true },
+  { to: '/journal', label: 'Jurnal', icon: FiBookOpen },
+  { to: '/reports', label: 'Laporan', icon: FiBarChart2 },
+  { to: '/statistics', label: 'Statistik', icon: FiActivity },
+]
+
+/** Tujuan tombol utama (+) di floating bar. */
+export const PRIMARY_ACTION = { to: '/journal/new', label: 'Jurnal Baru', icon: FiPlus }
+
+/**
+ * Navigasi Sidebar — dikelompokkan per label seksi (tanpa sub-kategori/accordion).
+ * - `to`        : rute internal (klik → navigasi). Aktif = pencocokan persis dengan rute saat ini.
+ * - Semua item kini punya halaman.
+ */
+export const SIDEBAR_SECTIONS = [
+  {
+    id: 'menu',
+    label: 'Menu',
+    items: [
+      { id: 'beranda', label: 'Beranda', icon: FiHome, to: '/' },
+      { id: 'statistik', label: 'Statistik', icon: FiActivity, to: '/statistics' },
+      { id: 'data', label: 'Backup & Restore', icon: FiDatabase, to: '/storage' },
+      { id: 'kalender', label: 'Kalender', icon: FiCalendar, to: '/calendar' },
+    ],
+  },
+  {
+    id: 'jurnal',
+    label: 'Jurnal',
+    items: [
+      { id: 'jurnal-daftar', label: 'Daftar Jurnal', icon: FiBook, to: '/journal' },
+      { id: 'jurnal-buat', label: 'Buat Jurnal', icon: FiFilePlus, to: '/journal/new' },
+      { id: 'jurnal-buku-besar', label: 'Buku Besar', icon: FiLayers, to: '/journal/ledger' },
+    ],
+  },
+  {
+    id: 'laporan',
+    label: 'Laporan',
+    items: [
+      { id: 'laporan-neraca', label: 'Neraca', icon: FiPieChart, to: '/reports/balance-sheet' },
+      { id: 'laporan-laba-rugi', label: 'Laba Rugi', icon: FiTrendingUp, to: '/reports/income-statement' },
+      { id: 'laporan-arus-kas', label: 'Arus Kas', icon: FiActivity, to: '/reports/cash-flow' },
+      { id: 'laporan-semua', label: 'Semua Laporan', icon: FiBarChart2, to: '/reports' },
+    ],
+  },
+  {
+    id: 'kalkulator',
+    label: 'Kalkulator',
+    items: [
+      { id: 'kalkulator-biasa', label: 'Kalkulator Biasa', icon: MdCalculate, to: '/calculator' },
+      { id: 'kalkulator-ppn', label: 'Kalkulator PPN', icon: FiPercent, to: '/calculator/ppn' },
+      { id: 'kalkulator-diskon', label: 'Kalkulator Diskon & Margin', icon: FiTag, to: '/calculator/discount' },
+      { id: 'konversi-mata-uang', label: 'Konversi USD / IDR', icon: FiDollarSign, to: '/tools/currency' },
+    ],
+  },
+  {
+    id: 'bantuan', label: 'Bantuan', items: [
+      { id: 'faq', label: 'Pusat Bantuan & FAQ', icon: FiHelpCircle, to: '/help' },
+      { id: 'lapor-bug', label: 'Lapor Bug', icon: FiMessageSquare, to: '/help/bug' },
+    ],
+  },
+]

@@ -1,0 +1,87 @@
+name: Build Android APK (Tauri v2)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # Wajib agar workflow bisa membuat Release Draft di repo
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK & Build Tools
+        run: |
+          sdkmanager --install "ndk;27.2.12479018" "platforms;android-34" "build-tools;34.0.0"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
+
+      - name: Setup Rust & Target Android
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Cache Rust Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install Frontend Dependencies
+        run: npm ci
+
+      - name: Init Tauri Android Project (jika belum ada)
+        run: |
+          if [ ! -d "src-tauri/gen/android" ]; then
+            npx tauri android init --ci
+          fi
+
+      - name: Build Unsigned Release APK
+        run: npx tauri android build --apk --target aarch64
+
+      - name: Sign APK dengan Keystore Tetap
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > release.keystore
+          APKSIGNER=$(find $ANDROID_HOME/build-tools -name "apksigner" | sort -V | tail -n 1)
+          ZIPALIGN=$(find $ANDROID_HOME/build-tools -name "zipalign" | sort -V | tail -n 1)
+          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*release*.apk" | head -n 1)
+
+          $ZIPALIGN -f -v 4 "$RAW_APK" aligned.apk
+          $APKSIGNER sign --ks release.keystore \
+            --ks-key-alias "${{ secrets.ANDROID_KEY_ALIAS }}" \
+            --ks-pass "pass:${{ secrets.ANDROID_KEY_PASSWORD }}" \
+            --out AccuPro-release-signed.apk aligned.apk
+
+      - name: Ambil Versi dari tauri.conf.json
+        id: version
+        run: |
+          APP_VER=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "val=$APP_VER" >> $GITHUB_OUTPUT
+
+      - name: Buat GitHub Release Draft & Upload APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.val }}-build.${{ github.run_number }}
+          name: AccuPro v${{ steps.version.outputs.val }} (Build #${{ github.run_number }})
+          draft: true
+          files: AccuPro-release-signed.apk
+          generate_release_notes: true
