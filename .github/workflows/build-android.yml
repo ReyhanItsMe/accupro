@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Public key only. Private seed must NEVER be added to Actions or this repository.
-      ACCU_PUBLIC_KEY_HEX: ${{ vars.ACCU_PUBLIC_KEY_HEX }}
-      VITE_ADMIN_WHATSAPP: ${{ vars.VITE_ADMIN_WHATSAPP }}
+      ACCU_PUBLIC_KEY_HEX: ${{ vars.ACCU_PUBLIC_KEY_HEX || secrets.ACCU_PUBLIC_KEY_HEX }}
+      VITE_ADMIN_WHATSAPP: ${{ vars.VITE_ADMIN_WHATSAPP || secrets.VITE_ADMIN_WHATSAPP }}
 
     steps:
       - name: Checkout repository
