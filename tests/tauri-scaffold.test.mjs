@@ -27,6 +27,9 @@ test('Capacitor + Go preview configured without deleting Rust reference', () => 
   assert.match(apkWorkflow, /mkdir -p android\/app\/src\/main\/assets/)
   assert.match(apkWorkflow, /mkdir -p android\/app\/libs/)
   assert.match(apkWorkflow, /\[\[ -f android\/app\/build\.gradle && -f android\/gradlew \]\]/)
+  assert.match(apkWorkflow, /rm -f --/)
+  assert.match(apkWorkflow, /tests\/auth\.test\.mjs/)
+  assert.match(apkWorkflow, /src\/services\/authService\.js/)
 })
 
 test('adapter HTTP forwards existing wrapped arguments and propagates error', async () => {
