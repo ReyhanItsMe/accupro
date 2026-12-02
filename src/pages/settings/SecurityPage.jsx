@@ -8,6 +8,14 @@ import { useSecurity, refreshSecurity, setBiometricSetting } from '../../hooks/u
 import { callBackend, isTauri } from '../../services/tauriBridge.js'
 
 const pinInput = 'mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-blue-500'
+
+function friendlySecurityError(error) {
+  const message = String(error?.message ?? '').toLowerCase()
+  if (message.includes('invalid_pin') || message.includes('pin invalid') || message.includes('pin salah')) return 'PIN yang dimasukkan salah. Periksa kembali lalu coba lagi.'
+  if (message.includes('pin_not_set')) return 'Aktifkan PIN terlebih dahulu, lalu coba lagi.'
+  if (message.includes('biometric') || message.includes('biometrik') || message.includes('keystore')) return 'Biometrik belum bisa digunakan. Pastikan sidik jari atau wajah sudah diatur di Setelan HP. PIN tetap bisa dipakai.'
+  return 'Perubahan belum berhasil. Periksa isian dan coba lagi.'
+}
 export default function SecurityPage() {
   const { status: license } = useLicense()
   const { status, setup, lock } = useSecurity()
@@ -38,15 +46,17 @@ export default function SecurityPage() {
         await setup(newPin)
       }
       setOldPin(''); setNewPin(''); setConfirmPin('')
-    } catch (err) { setError(err.message); void refreshSecurity().catch(() => {}) }
+    } catch (err) { setError(friendlySecurityError(err)); void refreshSecurity().catch(() => {}) }
     finally { setBusy(false) }
   }
   async function toggleBio() {
     setBusy(true); setError(''); setNotice('')
     try {
-      await setBiometricSetting(bioPin, !status?.biometric_enabled)
-      await refreshSecurity(); setBioPin(''); setNotice('Pengaturan biometrik tersimpan.')
-    } catch (err) { setError(err.message); void refreshSecurity().catch(() => {}) }
+      const enabled = !status?.biometric_enabled
+      await setBiometricSetting(bioPin, enabled)
+      await refreshSecurity(); setBioPin('')
+      setNotice(enabled ? 'Sidik jari atau wajah berhasil diaktifkan. PIN tetap bisa digunakan.' : 'Akses sidik jari atau wajah dimatikan. PIN tetap bisa digunakan.')
+    } catch (err) { setError(friendlySecurityError(err)); void refreshSecurity().catch(() => {}) }
     finally { setBusy(false) }
   }
   async function disable() {
@@ -54,16 +64,16 @@ export default function SecurityPage() {
     try {
       await callBackend('disable_pin', { pin: removePin })
       await refreshSecurity()
-      setNotice('PIN dan biometrik dinonaktifkan. Aplikasi tidak meminta PIN saat dibuka.')
-    } catch (err) { setError(err.message); void refreshSecurity().catch(() => {}) }
+      setNotice('PIN dan sidik jari/wajah dinonaktifkan. Aplikasi tidak akan meminta PIN saat dibuka.')
+    } catch (err) { setError(friendlySecurityError(err)); void refreshSecurity().catch(() => {}) }
     finally { setBusy(false); setRemovePin(''); setRemoving(false) }
   }
   return <div className="space-y-4">
     <SettingsHeader title="Keamanan perangkat" subtitle="Opsional: aktifkan PIN dan biometrik hanya jika kamu menginginkannya." />
     <section className="rounded-2xl border border-blue-100 bg-white p-5 text-sm shadow-sm">
-      <h2 className="flex items-center gap-2 font-bold"><FiShield className="text-blue-600" aria-hidden /> Lisensi & perangkat</h2>
-      <p className="mt-3">Device ID: <strong>{license?.device_id || '—'}</strong></p>
-      <p>Status lisensi: <strong>{license?.status || '—'}</strong></p>
+      <h2 className="flex items-center gap-2 font-bold"><FiShield className="text-blue-600" aria-hidden /> Status aplikasi</h2>
+      <p className="mt-3">Kode perangkat: <strong>{license?.device_id || '—'}</strong></p>
+      <p>Status aktivasi: <strong>{license?.status || '—'}</strong></p>
       <p>PIN: <strong>{configured ? 'Aktif' : 'Nonaktif (opsional)'}</strong> · Biometrik: <strong>{status?.biometric_enabled ? 'Aktif' : 'Nonaktif'}</strong></p>
       {!configured && <p className="mt-3 rounded-xl bg-blue-50 p-3 text-xs text-blue-800">Tanpa PIN, lisensi aktif langsung membuka aplikasi. Kamu dapat mengaktifkan keamanan kapan saja di halaman ini.</p>}
     </section>
@@ -77,7 +87,7 @@ export default function SecurityPage() {
     </form>
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
       <h2 className="flex items-center gap-2 font-bold"><MdFingerprint className="text-blue-600" aria-hidden /> Biometrik</h2>
-      <p className="text-xs text-slate-600">Biometrik Android kuat bersifat opsional dan hanya dapat diaktifkan setelah PIN serta verifikasi perangkat berhasil. Prompt memakai operasi kriptografis per-pemakaian pada kunci Android Keystore; PIN tetap tersedia sebagai fallback. Perubahan biometrik yang membatalkan kunci memerlukan masuk dengan PIN lalu mengaktifkan ulang. Saat ini biometrik hanya membuka gate aplikasi, bukan meminta konfirmasi untuk setiap aksi sensitif.</p>
+      <p className="text-xs text-slate-600">Gunakan sidik jari atau pengenal wajah yang sudah diatur di Setelan HP untuk membuka AccuPro. PIN tetap bisa dipakai kapan saja. Jika sidik jari atau wajah di HP berubah, masuk dengan PIN lalu aktifkan lagi. Biometrik hanya membantu membuka aplikasi; tidak dipakai untuk menyetujui transaksi.</p>
       {configured && <><label className="block text-sm">PIN saat ini<input type="password" inputMode="numeric" autoComplete="off" value={bioPin} onChange={e => setBioPin(e.target.value)} className={pinInput} /></label><button type="button" disabled={busy || !bioPin || !isTauri()} onClick={toggleBio} className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 disabled:opacity-50">{status?.biometric_enabled ? 'Nonaktifkan biometrik' : 'Aktifkan biometrik'}</button></>}
       {!configured && <p className="text-xs text-slate-500">Aktifkan PIN terlebih dahulu jika ingin menggunakan biometrik.</p>}
       {!isTauri() && <p className="text-xs text-slate-500">Biometrik tidak tersedia di browser/Termux.</p>}
@@ -91,7 +101,7 @@ export default function SecurityPage() {
     </section>}
     {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-    <p className="text-xs text-amber-800">PIN/biometrik opsional membatasi akses UI, bukan kunci enkripsi database. Di Android, file SQLite dan backup lokal terenkripsi memakai kunci terpisah yang dibungkus Keystore; ekspor portabel .apbak memakai kode pemulihan sendiri. Screenshot, rekaman layar, dan pratinjau recent-app diblokir saat activity Android terlihat. Simpan kode pemulihan di tempat aman—kehilangan kunci perangkat tanpa backup portabel dapat membuat data tidak dapat dipulihkan.</p>
+    <p className="text-xs text-amber-800">PIN dan sidik jari/wajah membatasi siapa yang dapat membuka aplikasi. Untuk memindahkan pembukuan ke HP lain, gunakan file cadangan dan kode pemulihannya; simpan keduanya di tempat terpisah. Jangan hapus aplikasi sebelum memastikan cadangan berhasil dibuat dan dapat dibuka.</p>
     {removing && <ConfirmDialog title="Nonaktifkan keamanan aplikasi?" description="PIN dan biometrik akan dihapus. Setelah itu lisensi aktif dapat langsung membuka aplikasi tanpa PIN. Data pembukuan tidak akan dihapus." confirmLabel="Ya, nonaktifkan" danger busy={busy} onClose={() => setRemoving(false)} onConfirm={disable} />}
   </div>
 }

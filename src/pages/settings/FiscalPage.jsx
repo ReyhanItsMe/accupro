@@ -155,7 +155,7 @@ export default function FiscalPage() {
       } else {
         updateSettings({ fiscal: { ...settings.fiscal, openingDrafts: { ...settings.fiscal.openingDrafts, [year]: { balances: draft, savedAt: new Date().toISOString() } } } })
       }
-      setMessage(`Rancangan saldo awal ${year} tersimpan${ready ? ' di SQLite' : ' lokal'}.`)
+      setMessage(`Rancangan saldo awal ${year} berhasil disimpan${ready ? ' di perangkat' : ' di pratinjau'}.`)
       showToast(`Rancangan saldo awal ${year} disimpan`)
     } catch (saveError) { setError(saveError.message || 'Gagal menyimpan rancangan saldo awal.') }
     finally { setBusy(false) }
@@ -172,7 +172,7 @@ export default function FiscalPage() {
         const debit = Number(amounts?.debit ?? 0)
         const credit = Number(amounts?.credit ?? 0)
         if (debit === 0 && credit === 0) continue
-        if (!account) throw new Error(`Akun lama ${oldCode} tidak ditemukan di Bagan Akun SQLite. Rancangan lokal tetap tersimpan; tambahkan/petakan akun lalu coba lagi.`)
+        if (!account) throw new Error(`Akun lama ${oldCode} tidak ditemukan di Bagan Akun. Rancangan tetap tersimpan; tambahkan akun yang sesuai lalu coba lagi.`)
         if (!account.is_active) throw new Error(`Akun ${oldCode} sudah tidak aktif. Aktifkan dulu atau hapus saldonya sebelum impor.`)
         if (!['ASSET', 'LIABILITY', 'EQUITY'].includes(account.category)) throw new Error(`Akun ${oldCode} adalah akun laba-rugi dan tidak dapat diimpor sebagai saldo awal Neraca.`)
         imported.push({ account_id: account.id, debit, credit })
@@ -181,7 +181,7 @@ export default function FiscalPage() {
       setOpening(result)
       setDraft(Object.fromEntries(result.lines.map(line => [line.account_id, { debit: line.debit, credit: line.credit }])))
       setPreview(null)
-      setMessage('Rancangan lokal disalin ke SQLite. Salinan lama tetap ada di backup browser.')
+      setMessage('Rancangan saldo awal lama berhasil dipindahkan ke pembukuan. Salinan lama tetap ada di cadangan data tambahan.')
     } catch (importError) { setError(importError.message || 'Rancangan lokal tidak dapat diimpor.') }
     finally { setBusy(false) }
   }
@@ -195,14 +195,14 @@ export default function FiscalPage() {
 
   async function post() {
     if (!preview || preview.fiscal_year !== Number(year)) return
-    const confirmed = window.confirm(`Posting saldo awal tahun buku ${year} bertanggal ${preview.posting_date}? Debit dan kredit masing-masing ${formatRupiah(preview.total_debit)}. Jurnal ini hanya dapat diposting satu kali.`)
+    const confirmed = window.confirm(`Catat saldo awal tahun buku ${year} pada ${preview.posting_date}? Total debit dan kredit masing-masing ${formatRupiah(preview.total_debit)}. Pencatatan hanya dapat dilakukan satu kali.`)
     if (!confirmed) return
     setBusy(true); setError(''); setMessage('')
     try {
       const result = await callBackend('post_opening_balance', { fiscal_year: Number(year), fingerprint: preview.fingerprint })
-      setMessage(`Saldo awal tersimpan sebagai jurnal ${result.reference_no} pada ${result.posting_date}.`)
+      setMessage(`Saldo awal berhasil dicatat sebagai jurnal ${result.reference_no} pada ${result.posting_date}.`)
       await load()
-    } catch (postError) { setError(postError.message || 'Posting saldo awal gagal. Hitung pratinjau kembali sebelum mencoba lagi.') }
+    } catch (postError) { setError(postError.message || 'Saldo awal belum berhasil dicatat. Lihat pratinjau terbaru lalu coba lagi.') }
     finally { setBusy(false) }
   }
 
@@ -221,36 +221,36 @@ export default function FiscalPage() {
   }
 
   return <div className="space-y-4">
-    <SettingsHeader title="Tahun Buku" subtitle="Atur awal periode fiskal dan posting saldo awal ke jurnal SQLite." />
+    <SettingsHeader title="Tahun Buku" subtitle="Atur awal tahun pembukuan dan saldo yang dibawa dari tahun sebelumnya." />
     <div className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-relaxed text-blue-900" role="note">
       <FiInfo className="mt-0.5 shrink-0 text-blue-700" aria-hidden />
-      <p>Saldo awal hanya untuk akun Neraca (aset, kewajiban, dan ekuitas). Setelah disimpan, periksa pratinjau; posting membuat satu jurnal pada hari pertama bulan fiskal dan tidak dapat diulang. Akun pendapatan/beban dimulai dari nol dan tidak dibawa sebagai saldo awal.</p>
+      <p>Saldo awal hanya untuk akun Neraca (aset, kewajiban, dan modal). Periksa pratinjau sebelum menyimpan; saldo awal akan menjadi satu jurnal pada hari pertama tahun buku dan hanya dapat dicatat sekali. Pendapatan dan beban dimulai dari nol.</p>
     </div>
     {ready && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <h2 className="text-sm font-semibold">Periode buku</h2>
-      <Select label="Awal tahun fiskal" id="start-month" value={startMonth} disabled={loading || busy || fiscalLocked} onChange={event => setStartMonth(event.target.value)}>
+      <Select label="Awal tahun buku" id="start-month" value={startMonth} disabled={loading || busy || fiscalLocked} onChange={event => setStartMonth(event.target.value)}>
         {Array.from({ length: 12 }, (_, index) => <option key={index} value={String(index + 1)}>{new Intl.DateTimeFormat('id-ID', { month: 'long' }).format(new Date(2026, index, 1))}</option>)}
       </Select>
-      <Button type="button" variant="secondary" size="sm" disabled={busy || loading || fiscalLocked} onClick={saveStartMonth}>Simpan awal tahun fiskal</Button>
-      {opening && Number(startMonth) !== opening.start_month && <p className="text-xs text-slate-500">Simpan perubahan bulan fiskal sebelum membuat pratinjau saldo awal.</p>}
-      {fiscalLocked && (opening?.posted ? <p className="flex items-center gap-1 text-xs text-slate-500"><FiLock aria-hidden />Awal tahun fiskal terkunci setelah saldo awal diposting; jurnal {opening.journal_id?.slice(0, 8)}.</p> : <p className="flex items-center gap-1 text-xs text-slate-500"><FiLock aria-hidden />Awal tahun fiskal terkunci karena saldo awal tahun buku lain sudah diposting.</p>)}
+      <Button type="button" variant="secondary" size="sm" disabled={busy || loading || fiscalLocked} onClick={saveStartMonth}>Simpan awal tahun buku</Button>
+      {opening && Number(startMonth) !== opening.start_month && <p className="text-xs text-slate-500">Simpan perubahan awal tahun buku sebelum melihat pratinjau saldo awal.</p>}
+      {fiscalLocked && (opening?.posted ? <p className="flex items-center gap-1 text-xs text-slate-500"><FiLock aria-hidden />Awal tahun buku terkunci setelah saldo awal dicatat; jurnal {opening.journal_id?.slice(0, 8)}.</p> : <p className="flex items-center gap-1 text-xs text-slate-500"><FiLock aria-hidden />Awal tahun buku terkunci karena saldo awal tahun lain sudah dicatat.</p>)}
       <Input id="opening-year" label="Tahun mulai saldo awal" type="number" inputMode="numeric" step="1" min="1900" max="2199" value={year} disabled={loading || busy} onChange={event => selectYear(event.target.value)} />
-      {loading && <p className="text-xs text-slate-500">Memuat saldo awal dari SQLite…</p>}
+      {loading && <p className="text-xs text-slate-500">Memuat saldo awal…</p>}
     </section>}
-    {!ready && <p className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600" role="note">Mode browser hanya menyimpan rancangan lokal. Hubungkan backend Go untuk membuat pratinjau dan mem-posting saldo awal ke jurnal.</p>}
+    {!ready && <p className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600" role="note">Di pratinjau, kamu hanya bisa menyimpan rancangan. Untuk melihat pratinjau dan mencatat saldo awal ke pembukuan, buka aplikasi AccuPro di Android.</p>}
     {ready && hasLegacyDraft && !opening?.lines?.length && !opening?.posted && <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
-      <p className="text-xs text-slate-600">Ada rancangan saldo awal lama di browser untuk {year}. Rancangan tetap tersimpan di backup JSON; salin ke SQLite setelah akun cocok.</p>
-      <Button type="button" variant="secondary" size="sm" disabled={busy || loading} onClick={importLegacyDraft}>Impor rancangan browser</Button>
+      <p className="text-xs text-slate-600">Ada rancangan saldo awal versi lama di perangkat untuk {year}. Rancangan tetap ada di cadangan data tambahan; pindahkan ke pembukuan setelah akun yang dipakai sesuai.</p>
+      <Button type="button" variant="secondary" size="sm" disabled={busy || loading} onClick={importLegacyDraft}>Pindahkan rancangan lama</Button>
     </section>}
     <form onSubmit={saveDraft} noValidate className="space-y-4">
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold">Saldo awal per akun · {year || '—'}</h2>{opening?.posted && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Sudah diposting</span>}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold">Saldo awal per akun · {year || '—'}</h2>{opening?.posted && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Sudah dicatat</span>}</div>
         {balanceAccounts.map(account => {
           const key = keyFor(account)
           const current = draft[key] ?? { debit: 0, credit: 0 }
           return <div key={key} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
             <p className="mb-2 truncate text-sm font-medium" aria-label={`${account.code} ${account.name}`}>{account.code} · {account.name}</p>
-            {!account.is_active && (Number(current.debit) > 0 || Number(current.credit) > 0) && <p className="mb-2 text-xs text-amber-700">Akun tidak aktif. Hapus saldo pada baris ini sebelum menyimpan atau mem-posting.</p>}
+            {!account.is_active && (Number(current.debit) > 0 || Number(current.credit) > 0) && <p className="mb-2 text-xs text-amber-700">Akun tidak aktif. Hapus saldo pada baris ini sebelum menyimpan.</p>}
             <div className="grid grid-cols-2 gap-2">
               <label className="min-w-0 text-xs text-slate-500">Debit<CurrencyInput aria-label={`Debit ${account.name}`} disabled={loading || busy || opening?.posted || (!account.is_active && !(Number(current.debit) > 0 || Number(current.credit) > 0))} value={current.debit ?? 0} onChange={value => change(account, 'debit', value)} /></label>
               <label className="min-w-0 text-xs text-slate-500">Kredit<CurrencyInput aria-label={`Kredit ${account.name}`} disabled={loading || busy || opening?.posted || (!account.is_active && !(Number(current.debit) > 0 || Number(current.credit) > 0))} value={current.credit ?? 0} onChange={value => change(account, 'credit', value)} /></label>
@@ -267,14 +267,14 @@ export default function FiscalPage() {
       {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy || loading || opening?.posted || !balanced}>Simpan Rancangan</Button>
-        {ready && <Button type="button" variant="secondary" disabled={busy || loading || !opening?.lines?.length || opening?.posted || Number(startMonth) !== opening?.start_month} onClick={prepare}>Pratinjau posting</Button>}
+        {ready && <Button type="button" variant="secondary" disabled={busy || loading || !opening?.lines?.length || opening?.posted || Number(startMonth) !== opening?.start_month} onClick={prepare}>Lihat pratinjau</Button>}
       </div>
     </form>
     {preview && <section className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm">
       <h2 className="font-bold">Pratinjau saldo awal {year}</h2>
       <p>Tanggal jurnal: {preview.posting_date}. Debit {formatRupiah(preview.total_debit)} · Kredit {formatRupiah(preview.total_credit)}.</p>
       <ul className="space-y-1">{preview.lines.map(line => <li key={line.account_id} className="flex justify-between gap-2 border-t border-blue-100 pt-1"><span>{line.code} · {line.name}</span><span className="shrink-0 tabular-nums">{line.debit ? `D ${formatRupiah(line.debit)}` : `K ${formatRupiah(line.credit)}`}</span></li>)}</ul>
-      <Button type="button" disabled={busy} onClick={post}>Konfirmasi & posting saldo awal</Button>
+      <Button type="button" disabled={busy} onClick={post}>Catat saldo awal</Button>
     </section>}
   </div>
 }

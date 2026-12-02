@@ -16,11 +16,11 @@ export async function httpCommand(command, args = {}, fetcher = fetch) {
       body: JSON.stringify({ cmd: command, args }),
     })
   } catch (error) {
-    throw new Error(`Backend Go di ${DEV_URL} tidak dapat dihubungi. Jalankan backend-go/cmd/dev_server. ${error.message}`, { cause: error })
+    throw new Error('Layanan pembukuan belum terhubung. Coba lagi atau buka aplikasi AccuPro di Android.', { cause: error })
   }
   const body = await response.json().catch(() => null)
   if (!response.ok) {
-    const error = new Error(body?.error ?? `Backend Go HTTP ${response.status}`)
+    const error = new Error(body?.error ?? 'Permintaan belum berhasil. Periksa data lalu coba lagi.')
     error.code = body?.code ?? `HTTP_${response.status}`
     throw error
   }
@@ -36,5 +36,5 @@ export async function callCommand(command, args = {}, fallback) {
   }
   if (devServerEnabled) return httpCommand(command, args)
   if (typeof fallback === 'function') return fallback(args)
-  throw new Error(`Perintah "${command}" membutuhkan Capacitor atau backend Go. Jalankan npm run dev dan Go dev_server.`)
+  throw new Error('Fitur ini belum tersedia di pratinjau. Buka aplikasi AccuPro di Android untuk melanjutkan.')
 }

@@ -38,6 +38,6 @@ export default function ReportsPage() {
         {cards.map(({to,label,caption,icon:Icon,tone})=><Link key={to} to={to} className="group flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]"><span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${tone==='emerald'?'bg-emerald-50 text-emerald-700':tone==='violet'?'bg-violet-50 text-violet-700':'bg-blue-50 text-blue-700'}`}><Icon className="h-5 w-5" aria-hidden /></span><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{label}</strong><span className="text-xs text-slate-500">{caption}</span></span><FiArrowRight className="h-4 w-4 shrink-0 text-blue-600 transition-transform group-hover:translate-x-1" aria-hidden /></Link>)}
       </section>
     </>}
-    <p className="text-xs leading-relaxed text-slate-500">Neraca bersifat kumulatif. Laba Rugi dan Arus Kas bisa disaring menurut bulan di halamannya. Angka berasal dari jurnal, bukan catatan tagihan yang belum diposting.</p>
+    <p className="text-xs leading-relaxed text-slate-500">Neraca menghitung saldo dari awal pembukuan. Laba Rugi dan Arus Kas bisa disaring per bulan. Angka berasal dari jurnal, bukan dari tagihan yang belum dicatat.</p>
   </div>
 }

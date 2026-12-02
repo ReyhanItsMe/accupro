@@ -70,7 +70,7 @@ test('restore, reset keuangan, dan hapus semua data lokal tidak mengubah kunci b
 test('backup lama v1 tetap bisa diimpor, JSON tidak valid ditolak', () => {
   const data = Object.fromEntries([JOURNALS_KEY, ...['invoice', 'bills', 'receivable', 'payable'].map(k => `accupro.records.${k}`)].map(k => [k, []]))
   assert.deepEqual(validateBackup({ format: 'accupro-browser-backup', version: 1, data })[JOURNALS_KEY], [])
-  assert.throws(() => validateBackup({ format: 'accupro-browser-backup', version: 2, data }), /preferensi|Preferensi/i)
+  assert.throws(() => validateBackup({ format: 'accupro-browser-backup', version: 2, data }), /pengaturan/i)
 })
 
 test('kurs USD-IDR hanya diterima dari respons valid dan disimpan sebagai cache', async () => {

@@ -79,7 +79,7 @@ function DiscountCalculator() {
   return <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
     <Input id="calc-price" label="Harga awal (Rp)" type="number" min="0" value={price} onChange={e => setPrice(e.target.value)} />
     <Input id="calc-discount" label="Diskon (%)" type="number" min="0" max="100" value={discount} onChange={e => setDiscount(e.target.value)} />
-    <Input id="calc-cost" label="Modal / HPP (Rp)" type="number" min="0" value={cost} onChange={e => setCost(e.target.value)} />
+    <Input id="calc-cost" label="Modal atau biaya barang (Rp)" type="number" min="0" value={cost} onChange={e => setCost(e.target.value)} />
     <ResultRows rows={[["Potongan",p-sell],["Harga setelah diskon",sell],["Laba / rugi",profit]]} />
     <p className="text-sm text-slate-600">Margin: <strong>{sell ? (profit / sell * 100).toFixed(1) : '0.0'}%</strong> · Markup: <strong>{c ? (profit / c * 100).toFixed(1) : '0.0'}%</strong></p>
   </div>

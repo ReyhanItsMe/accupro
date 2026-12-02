@@ -16,26 +16,25 @@ const today = () => {
 const modes = {
   invoice: {
     title: 'Invoice & Piutang', eyebrow: 'Penjualan kredit', item: 'Invoice',
-    subtitle: 'Invoice kredit, piutang, penerimaan kas/bank, dan laporan memakai jurnal SQLite yang sama.',
+    subtitle: 'Invoice, piutang, penerimaan uang, dan laporan memakai catatan pembukuan yang sama.',
   },
   bill: {
     title: 'Tagihan & Utang', eyebrow: 'Pembelian kredit', item: 'Tagihan',
-    subtitle: 'Tagihan pemasok, utang, pembayaran kas/bank, dan laporan memakai jurnal SQLite yang sama.',
+    subtitle: 'Tagihan pemasok, utang, pembayaran, dan laporan memakai catatan pembukuan yang sama.',
   },
   receivable: {
-    title: 'Piutang', eyebrow: 'Subledger terhubung', item: 'Piutang',
-    subtitle: 'Saldo dan aging piutang bersumber dari item yang juga diposting ke jurnal SQLite.',
+    title: 'Piutang', eyebrow: 'Tagihan pelanggan', item: 'Piutang',
+    subtitle: 'Lihat sisa piutang dan berapa lama tagihan pelanggan terlambat dibayar.',
   },
   payable: {
-    title: 'Utang', eyebrow: 'Subledger terhubung', item: 'Utang',
-    subtitle: 'Saldo dan aging utang bersumber dari item yang juga diposting ke jurnal SQLite.',
+    title: 'Utang', eyebrow: 'Tagihan pemasok', item: 'Utang',
+    subtitle: 'Lihat sisa utang dan berapa lama tagihan pemasok belum dibayar.',
   },
 }
 
 export default function OpenItemsPage({ kind, mode }) {
   const isReceivable = kind === 'AR'
   const page = modes[mode] ?? modes[isReceivable ? 'receivable' : 'payable']
-  const controlCode = isReceivable ? '1201' : '2101'
   const [asOf, setAsOf] = useState(today)
   const [date, setDate] = useState(today)
   const [due, setDue] = useState(today)
@@ -58,8 +57,8 @@ export default function OpenItemsPage({ kind, mode }) {
   const partyLabel = isReceivable ? 'Pelanggan' : 'Pemasok'
   const recognizedLabel = isReceivable ? 'Akun pendapatan' : 'Akun beban'
   const postingDescription = isReceivable
-    ? `Jurnal mendebit akun pengendali ${controlCode} dan mengkredit akun pendapatan.`
-    : `Jurnal mendebit akun beban dan mengkredit akun pengendali ${controlCode}.`
+    ? 'Transaksi ini menambah piutang pelanggan dan pendapatan.'
+    : 'Transaksi ini menambah utang pemasok dan beban.'
   const legacyRoute = mode === 'invoice' ? '/tools/legacy/invoice' : mode === 'bill' ? '/tools/legacy/bills' : isReceivable ? '/tools/legacy/receivable' : '/tools/legacy/payable'
 
   const load = useCallback(async () => {
@@ -167,10 +166,10 @@ export default function OpenItemsPage({ kind, mode }) {
       <Link to="/bills" aria-current={mode === 'bill' ? 'page' : undefined} className={`rounded-xl border px-3 py-2.5 text-center text-xs font-semibold transition-colors ${mode === 'bill' ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-blue-50'}`}>Tagihan / Utang</Link>
     </nav>
 
-    {!ready ? <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Modul terhubung ini memerlukan backend Go aktif. Jalankan aplikasi Capacitor atau backend Go lokal.</p> : <>
+    {!ready ? <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Untuk mencatat transaksi baru, buka aplikasi AccuPro di Android.</p> : <>
       <div className="rounded-2xl bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-end gap-3">
-          <Input id="aging-date" type="date" label="Aging per tanggal" value={asOf} onChange={event => { setAsOf(event.target.value); setLoading(true); setError('') }} />
+          <Input id="aging-date" type="date" label="Hitung keterlambatan hingga tanggal" value={asOf} onChange={event => { setAsOf(event.target.value); setLoading(true); setError('') }} />
           <Button type="button" onClick={load} disabled={loading}>Hitung ulang</Button>
         </div>
       </div>
@@ -188,7 +187,7 @@ export default function OpenItemsPage({ kind, mode }) {
             {accounts.filter(row => row.category === (isReceivable ? 'REVENUE' : 'EXPENSE')).map(row => <option key={row.id} value={row.id}>{row.code} · {row.name}</option>)}
           </Select>
         </div>
-        <Button type="submit" disabled={loading || !account}>Posting {page.item.toLowerCase()} ke jurnal</Button>
+        <Button type="submit" disabled={loading || !account}>Simpan {page.item.toLowerCase()}</Button>
         <p className="text-xs text-slate-500">{postingDescription} Pembayaran berikutnya memakai akun kas/bank dan memperbarui saldo item yang sama.</p>
       </form>
     </>}
@@ -205,8 +204,8 @@ export default function OpenItemsPage({ kind, mode }) {
 
     {data && <section className="space-y-2">
       <h2 className="font-bold">Daftar {title}</h2>
-      {data.unlinked_difference !== 0 && <p role="status" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Selisih buku besar dan daftar terbuka: {formatRupiah(data.unlinked_difference)}. Jurnal manual/legacy ke akun pengendali atau beda waktu pencatatan tidak otomatis menjadi item aging.</p>}
-      {visibleItems.length === 0 ? <p className="text-sm text-slate-500">Belum ada {title} yang diposting.</p> : visibleItems.map(item => <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      {data.unlinked_difference !== 0 && <p role="status" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Ada selisih antara total piutang/utang di jurnal dan daftar tagihan sebesar {formatRupiah(data.unlinked_difference)}. Catatan lama atau jurnal yang dibuat manual mungkin belum masuk ke daftar ini.</p>}
+      {visibleItems.length === 0 ? <p className="text-sm text-slate-500">Belum ada {title} yang tercatat.</p> : visibleItems.map(item => <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex justify-between gap-3"><strong className="text-sm">{item.party}</strong><strong className="text-sm tabular-nums">{formatRupiah(item.outstanding)}</strong></div>
         <p className="text-xs text-slate-500">Jatuh tempo {item.due_date} · Total {formatRupiah(item.amount)} · Dibayar {formatRupiah(item.settled)} · {item.age_days > 0 ? `${item.age_days} hari lewat jatuh tempo` : 'Belum jatuh tempo'}</p>
         {item.outstanding > 0 && <button type="button" onClick={() => startPayment(item)} className="mt-2 rounded-xl bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">Catat pembayaran</button>}
@@ -222,12 +221,12 @@ export default function OpenItemsPage({ kind, mode }) {
         {accounts.filter(row => ['1101', '1102'].includes(row.code)).map(row => <option key={row.id} value={row.id}>{row.code} · {row.name}</option>)}
       </Select>
       <div className="flex gap-2">
-        <Button type="submit" disabled={loading || !cash}>Posting pembayaran</Button>
+        <Button type="submit" disabled={loading || !cash}>Simpan pembayaran</Button>
         <Button type="button" variant="secondary" onClick={() => setSelected('')}>Batal</Button>
       </div>
     </form>}
 
-    <p className="text-xs text-slate-500">Catatan browser pra-SQLite tidak diposting otomatis. <Link to={legacyRoute} className="font-semibold text-blue-700 underline">Lihat arsip lama</Link>; transaksi baru gunakan modul terhubung di atas.
+    <p className="text-xs text-slate-500">Catatan dari versi lama tidak dimasukkan otomatis ke jurnal. <Link to={legacyRoute} className="font-semibold text-blue-700 underline">Lihat arsip lama</Link>; transaksi baru dicatat melalui formulir di atas.
     </p>
   </div>
 }

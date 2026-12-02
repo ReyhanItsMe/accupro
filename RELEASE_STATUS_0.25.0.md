@@ -27,9 +27,10 @@
 - Auto-backup, scheduler latar, dan cloud belum aktif. Penghapusan/uninstall tanpa ekspor portabel yang dapat dipulihkan berisiko menghilangkan akses ke data.
 
 ### Biometrik dan keamanan Android
-- Android memakai `BiometricPrompt` dengan authenticator `BIOMETRIC_STRONG` dan cipher AES/GCM per-pemakaian yang terikat kunci Android Keystore. PIN diwajibkan saat mengaktifkan biometrik dan tetap tersedia sebagai fallback. Kunci biometrik adalah bukti autentikasi untuk gate aplikasi, **bukan** kunci database.
-- Perubahan enrolment yang membatalkan kunci meminta masuk dengan PIN dan aktivasi ulang. Reset PIN menerbitkan kode pemulihan baru dan mematikan biometrik; reset/nonaktif PIN menghapus alias kunci biometrik sebaik mungkin.
-- `FLAG_SECURE` mencegah screenshot, screen recording, dan pratinjau recent-app saat activity Android terlihat. Biometrik aksi sensitif/konfirmasi transaksi belum tersedia. Proteksi ini belum diuji pada perangkat/emulator.
+- Android memakai `BiometricPrompt` dengan authenticator `BIOMETRIC_STRONG` dan cipher AES/GCM per-pemakaian yang terikat kunci Android Keystore. PIN diwajibkan saat mengaktifkan biometrik dan tetap tersedia sebagai cara masuk lain. Kunci biometrik adalah bukti autentikasi untuk membuka aplikasi, **bukan** kunci pembukuan.
+- Perubahan sidik jari/wajah yang membatalkan kunci meminta masuk dengan PIN dan aktivasi ulang. Reset PIN menerbitkan kode pemulihan baru dan mematikan biometrik; penghapusan kunci biometrik dilakukan sebaik mungkin.
+- Pemeriksaan terbaru menolak menampilkan layar biometrik jika layar AccuPro sedang ditutup, serta menangani kegagalan kesiapan HP, kunci, dan layar verifikasi dengan pesan yang meminta pengguna mencoba PIN. Ini langkah pencegahan; penyebab aplikasi sebelumnya tertutup sendiri belum terkonfirmasi karena belum ada catatan kerusakan Android.
+- `FLAG_SECURE` mencegah tangkapan layar dan pratinjau AccuPro di daftar aplikasi terbaru. Biometrik untuk menyetujui transaksi belum tersedia. Perlindungan ini belum diuji pada perangkat/emulator.
 
 ## Perubahan penyimpanan dan kompatibilitas
 
@@ -46,19 +47,19 @@
 
 Pemeriksaan ini menjadi dasar untuk **petunjuk dan batas produk**, bukan pendapat hukum atau pengesahan kalkulasi pajak. Kondisi wajib pajak khusus dan perubahan regulasi perlu diverifikasi dengan DJP/konsultan pajak sebelum digunakan.
 
-## Validasi lokal setelah perubahan terbaru
+## Validasi lokal terakhir — 30 November 2026
 
+- `npm test` — lulus, 27/27 tes. Termasuk pemeriksaan alur biometrik dan penjaga tes lama di CI.
 - `npm run lint` — lulus.
-- `npm test` — lulus, 27/27 tes (termasuk kontrak integrasi pajak, recovery code, gate biometrik, dan guard CI untuk menghapus tes legacy Rust/auth yang tertinggal setelah ZIP diunggah ke branch lama).
-- `npm run build` — lulus; Vite memproduksi bundle produksi.
-- `npx cap sync android` — lulus; aset web terbaru disalin ke Android dan plugin Capacitor diperbarui.
+- `npm run build` — lulus; paket web siap disalin ke Android.
+- `npx cap sync android` — lulus; aset terbaru disalin dan plugin Android diperbarui.
 - `git diff --check` — lulus.
-- `go test ./...` **tidak dijalankan**: Go dan `gofmt` tidak terpasang di lingkungan ini. Karena itu perubahan backend Go terbaru belum divalidasi oleh test runner Go di checkpoint ini.
+- Source ZIP berisi 247 file proyek dan diperbarui setelah perubahan ini; isinya bukan APK atau paket siap rilis.
+- `./gradlew :app:assembleDebug` — belum berhasil. Percobaan pertama berhenti saat mengunduh pustaka karena sambungan TLS ke Maven Central gagal; percobaan ulang membuat daemon Gradle berhenti mendadak (penyebabnya belum diketahui). Lingkungan ini hanya menyediakan JDK 11, sedangkan Android Gradle Plugin 8.7.2 memerlukan JDK 17. Android SDK juga belum ditemukan atau dikonfigurasi (`ANDROID_HOME`, `ANDROID_SDK_ROOT`, dan `android/local.properties` tidak tersedia). Belum ada APK.
+- `go test ./...` tidak dijalankan; Go tidak tersedia di lingkungan ini.
 
-Pemeriksaan kontrak JavaScript tidak menggantikan kompilasi Android/Kotlin atau tes perangkat.
-
-GitHub Actions run yang dilaporkan pengguna berhasil menjalankan Capacitor sync tetapi gagal pada `:app:compileReleaseKotlin`: `ByteArray?` tidak mendukung extension `isNullOrEmpty()`. Source kini memeriksa `proof != null && proof.isNotEmpty()` dan kontrak regresinya lulus lokal; **rerun CI belum tersedia**.
+Pemeriksaan JavaScript tidak menggantikan kompilasi Android/Kotlin atau uji di HP. Perbaikan kompilasi sebelumnya kini memeriksa hasil bukti biometrik dengan `proof.isNotEmpty()`; tes kontraknya lulus, tetapi kompilasi Android belum berhasil diulang.
 
 ## Belum diverifikasi
 
-Belum ada build Gradle/APK yang berhasil, tanda tangan rilis, uji perangkat, uji biometric prompt/key invalidation/screenshot, uji upgrade database nyata, atau restore Android SAF. Source ZIP terbaru sudah disiapkan; jangan gunakan checkpoint ini sebagai bukti siap produksi dan jangan hapus aplikasi/data lama sebelum ekspor serta restore perangkat diuji.
+Penyebab aplikasi tertutup saat biometrik diaktifkan belum diketahui dan perbaikannya belum teruji di HP. Belum ada build Gradle/APK yang berhasil, tanda tangan rilis, uji biometrik, uji perubahan sidik jari/wajah, uji privasi tangkapan layar, uji pemulihan data, atau log kerusakan Android yang dapat dianalisis. Jangan anggap checkpoint ini siap rilis atau menghapus data aplikasi sebelum file cadangan benar-benar dapat dipulihkan.

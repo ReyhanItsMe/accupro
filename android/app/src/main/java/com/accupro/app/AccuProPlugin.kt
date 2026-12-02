@@ -78,33 +78,85 @@ class AccuProPlugin: Plugin() {
     }
     private fun prompt(call: PluginCall, enable: Boolean, pin: String) {
         if (!ready(call)) return
-        val allowed = BiometricManager.from(context).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-        if (allowed != BiometricManager.BIOMETRIC_SUCCESS) { call.reject("Biometrik kuat tidak tersedia; gunakan PIN"); return }
+        val host = activity as? androidx.fragment.app.FragmentActivity
+        if (host == null) {
+            call.reject("AccuPro belum siap menampilkan verifikasi. Buka kembali aplikasi atau gunakan PIN.")
+            return
+        }
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG
+        val allowed = try {
+            BiometricManager.from(host).canAuthenticate(authenticators)
+        } catch (e: Exception) {
+            Log.w("AccuPro", "Could not check biometric availability", e)
+            call.reject("Biometrik sedang tidak tersedia. Kamu tetap bisa masuk dengan PIN.")
+            return
+        }
+        if (allowed != BiometricManager.BIOMETRIC_SUCCESS) {
+            val message = when (allowed) {
+                BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> "HP ini belum mendukung biometrik untuk AccuPro. Gunakan PIN."
+                BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> "Tambahkan sidik jari atau wajah di Setelan HP, lalu coba lagi. PIN tetap bisa digunakan."
+                else -> "Biometrik sedang tidak siap. Coba lagi nanti atau gunakan PIN."
+            }
+            call.reject(message)
+            return
+        }
         val cipher = try {
             AccuProBiometricKey.cipherForPrompt(allowCreateOrRotate = enable)
         } catch (e: Exception) {
-            call.reject(e.message ?: "Kunci biometrik tidak tersedia; masuk dengan PIN.")
+            Log.w("AccuPro", "Could not prepare biometric verification", e)
+            call.reject("Biometrik belum bisa disiapkan. Coba lagi atau gunakan PIN.")
             return
         }
-        val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(if(enable) "Aktifkan biometrik AccuPro" else "Buka AccuPro")
-            .setSubtitle("Verifikasi biometrik kuat pada perangkat")
-            .setNegativeButtonText(if(enable) "Batal" else "Gunakan PIN")
-            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-            .build()
-        val prompt = BiometricPrompt(activity as androidx.fragment.app.FragmentActivity,
-            ContextCompat.getMainExecutor(context), object: BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    try {
-                        val proof = result.cryptoObject?.cipher?.doFinal("AccuPro biometric gate v1".toByteArray(Charsets.UTF_8))
-                        check(proof != null && proof.isNotEmpty()) { "Verifikasi kriptografis biometrik gagal" }
-                        val response = if (enable) Mobile.biometricSet(pin, true) else Mobile.biometricUnlock()
-                        ok(call, response)
-                    } catch (e: Exception) { call.reject(e.message ?: "Biometrik ditolak oleh backend") }
-                }
-                override fun onAuthenticationError(code:Int, message:CharSequence) { call.reject("Biometrik dibatalkan/gagal: $message") }
-            })
-        prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
+        val info = try {
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle(if (enable) "Aktifkan sidik jari atau wajah" else "Buka AccuPro")
+                .setSubtitle("Ikuti petunjuk di layar HP")
+                .setNegativeButtonText(if (enable) "Batal" else "Gunakan PIN")
+                .setAllowedAuthenticators(authenticators)
+                .build()
+        } catch (e: Exception) {
+            Log.w("AccuPro", "Could not prepare biometric screen", e)
+            call.reject("Layar biometrik belum bisa dibuka. Coba lagi atau gunakan PIN.")
+            return
+        }
+        host.runOnUiThread {
+            if (host.isFinishing || host.isDestroyed) {
+                call.reject("Layar AccuPro sedang ditutup. Buka kembali aplikasi, lalu coba lagi.")
+                return@runOnUiThread
+            }
+            try {
+                val prompt = BiometricPrompt(host, ContextCompat.getMainExecutor(host), object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        try {
+                            val authenticatedCipher = result.cryptoObject?.cipher
+                                ?: error("Verifikasi belum selesai")
+                            val proof = authenticatedCipher.doFinal("AccuPro biometric gate v1".toByteArray(Charsets.UTF_8))
+                            check(proof.isNotEmpty()) { "Verifikasi belum selesai" }
+                            val response = if (enable) Mobile.biometricSet(pin, true) else Mobile.biometricUnlock()
+                            ok(call, response)
+                        } catch (e: Exception) {
+                            Log.w("AccuPro", "Biometric verification did not complete", e)
+                            val detail = e.message?.uppercase().orEmpty()
+                            val message = when {
+                                detail.contains("RATE_LIMITED") -> "Terlalu banyak percobaan PIN. Tunggu sebentar, lalu coba lagi."
+                                detail.contains("INVALID_PIN") || detail.contains("PIN INVALID") -> "PIN salah. Periksa kembali dan coba lagi."
+                                enable -> "Biometrik belum berhasil diaktifkan. Periksa PIN lalu coba lagi."
+                                else -> "Tidak berhasil membuka dengan biometrik. Silakan gunakan PIN."
+                            }
+                            call.reject(message)
+                        }
+                    }
+
+                    override fun onAuthenticationError(code: Int, message: CharSequence) {
+                        call.reject("Proses biometrik tidak selesai. Kamu tetap bisa masuk dengan PIN atau coba lagi.")
+                    }
+                })
+                prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
+            } catch (e: Exception) {
+                Log.e("AccuPro", "Could not show biometric screen", e)
+                call.reject("Biometrik tidak bisa dibuka saat ini. Coba lagi atau gunakan PIN.")
+            }
+        }
     }
     @PluginMethod fun pickSave(call: PluginCall) {
         val file = call.getString("defaultFileName") ?: "backup.apbak"

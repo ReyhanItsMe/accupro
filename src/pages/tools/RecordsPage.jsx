@@ -30,9 +30,9 @@ export default function RecordsPage({ kind, archive = false }) {
   const paid = total - outstanding
 
   return <div className="space-y-4">
-    <PageHeader art eyebrow="Arsip browser lama" title={`${config.title} · Arsip`} subtitle={config.subtitle} />
+    <PageHeader art eyebrow="Arsip catatan lama" title={`${config.title} · Arsip`} subtitle={config.subtitle} />
     <div role="note" className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
-      <p>Catatan ini disimpan sebelum modul SQLite terhubung. Data tidak mengubah jurnal atau laporan, dan tidak diimpor otomatis karena tanggal transaksi serta akun lawannya mungkin belum diketahui.</p>
+      <p>Catatan ini berasal dari versi lama dan belum masuk ke jurnal atau laporan. Catatan tidak dipindahkan otomatis karena tanggal transaksi atau rincian akun mungkin belum lengkap.</p>
       <Link to={connectedRoutes[kind]} className="font-bold text-blue-800 underline">Untuk transaksi baru, buka {routeLabels[kind]} terhubung →</Link>
     </div>
     <div className="grid grid-cols-2 gap-3">
@@ -47,6 +47,6 @@ export default function RecordsPage({ kind, archive = false }) {
       <div className="flex min-w-0 items-start justify-between gap-2"><div className="min-w-0"><p className="truncate font-semibold">{record.party}</p><p className="truncate text-sm text-slate-600">{record.note}</p><p className="text-xs text-slate-500">Jatuh tempo: {record.due}</p></div><strong className="shrink-0 text-sm tabular-nums">{formatRupiah(record.amount)}</strong></div>
       <div className="mt-2 flex items-center gap-2"><span className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${record.paid ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}><FiCheckCircle aria-hidden />{record.paid ? 'Lunas (arsip)' : 'Belum lunas (arsip)'}</span></div>
     </li>)}</ul> : <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">{records.length ? 'Belum ada arsip lama.' : 'Arsip browser ini kosong.'}</div>}
-    {!archive && <p className="text-sm text-slate-500">Transaksi baru dikelola melalui modul SQLite terhubung.</p>}
+    {!archive && <p className="text-sm text-slate-500">Transaksi baru dicatat di halaman pembukuan utama.</p>}
   </div>
 }

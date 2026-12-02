@@ -66,14 +66,14 @@ export default function NotificationsPage() {
   const totalOutstanding = items.reduce((sum, item) => sum + (item.outstanding ?? item.amount ?? 0), 0)
 
   return <div className="space-y-4">
-    <PageHeader art eyebrow="Pengingat lokal" title="Notifikasi" subtitle="Jatuh tempo dalam 7 hari ke depan atau sudah lewat." />
-    {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-700"><span><FiAlertCircle className="mr-1 inline" aria-hidden />Gagal memuat pengingat: {error.message}</span><Button size="sm" variant="secondary" onClick={refresh}>Coba lagi</Button></div>}
+    <PageHeader art eyebrow="Pengingat pembayaran" title="Jatuh tempo" subtitle="Tagihan yang jatuh tempo dalam 7 hari atau sudah lewat." />
+    {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-700"><span><FiAlertCircle className="mr-1 inline" aria-hidden />Pengingat belum bisa dimuat. Coba lagi.</span><Button size="sm" variant="secondary" onClick={refresh}>Coba lagi</Button></div>}
     {isLoading ? <div aria-busy="true" className="grid grid-cols-2 gap-3"><Skeleton className="h-28 rounded-2xl" /><Skeleton className="h-28 rounded-2xl" /></div> : <>
       <div className="grid grid-cols-2 gap-3">
         <InsightCard icon={FiBell} label="Perlu diperhatikan" value={items.length} detail="Jatuh tempo ≤ 7 hari" tone="amber" />
-        <InsightCard icon={FiCalendar} label="Total nominal" value={formatRupiah(totalOutstanding)} detail={connected ? 'Sisa saldo SQLite' : 'Arsip browser'} tone="blue" />
+        <InsightCard icon={FiCalendar} label="Total nominal" value={formatRupiah(totalOutstanding)} detail={connected ? 'Sisa tagihan pembukuan' : 'Catatan lama'} tone="blue" />
       </div>
-      <p className="text-xs text-slate-500">{connected ? 'Pengingat dibaca dari subledger piutang/utang SQLite yang sama dengan jurnal dan laporan.' : 'Mode browser demo membaca catatan administratif lama; transaksi akuntansi utama memakai backend Go SQLite.'} Belum ada notifikasi push.</p>
+      <p className="text-xs text-slate-500">{connected ? 'Pengingat berasal dari invoice dan tagihan yang juga dipakai pada jurnal serta laporan.' : 'Pratinjau ini hanya menampilkan catatan lama; transaksi baru dicatat di aplikasi pembukuan.'} Pengingat otomatis ke layar HP belum tersedia.</p>
       {items.length ? <ul className="space-y-2">{items.map(item => <li key={`${item.kind}-${item.id}`} className="rounded-xl border border-slate-200 bg-white p-3">
         <div className="flex justify-between gap-2"><p className="min-w-0 truncate text-sm font-semibold">{item.label} · {item.party}</p><span className="shrink-0 text-sm tabular-nums">{formatRupiah(item.outstanding ?? item.amount)}</span></div>
         <p className="text-xs text-slate-500">{item.note || item.description || ''}{item.note || item.description ? ' · ' : ''}{item.due}</p>

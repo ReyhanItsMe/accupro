@@ -35,12 +35,12 @@ const encode = bytes => {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 const decode = text => {
-  if (!/^[A-Za-z0-9_-]+$/.test(text)) throw new Error('Kode atau file backup tidak valid.')
+  if (!/^[A-Za-z0-9_-]+$/.test(text)) throw new Error('Kode pemulihan atau file cadangan tidak valid.')
   const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'))
   return Uint8Array.from(binary, ch => ch.charCodeAt(0))
 }
 const backupCrypto = () => {
-  if (!globalThis.crypto?.subtle || !globalThis.crypto?.getRandomValues) throw new Error('Enkripsi backup memerlukan browser dengan WebCrypto pada konteks aman (HTTPS/localhost).')
+  if (!globalThis.crypto?.subtle || !globalThis.crypto?.getRandomValues) throw new Error('File cadangan hanya bisa dibuat dari aplikasi AccuPro atau halaman yang aman (HTTPS).')
   return globalThis.crypto
 }
 async function backupKey(code, salt) {
@@ -54,18 +54,18 @@ export async function encryptBrowserBackup(plain = createBackup()) {
   const salt = crypto.getRandomValues(new Uint8Array(16))
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const plaintext = new TextEncoder().encode(JSON.stringify(plain))
-  if (plaintext.length > 15_000_000) throw new Error('Backup JSON terlalu besar untuk format ini (maksimal 15 MB).')
+  if (plaintext.length > 15_000_000) throw new Error('File cadangan terlalu besar (maksimal 15 MB).')
   const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(ENCRYPTED_FORMAT) }, await backupKey(code, salt), plaintext)
   return { recoveryCode: code, envelope: { format: ENCRYPTED_FORMAT, version: 1, salt: encode(salt), iv: encode(iv), ciphertext: encode(new Uint8Array(encrypted)) } }
 }
 export async function decryptBrowserBackup(envelope, code) {
-  if (!envelope || envelope.format !== ENCRYPTED_FORMAT || envelope.version !== 1 || typeof code !== 'string' || code.length < 20) throw new Error('Kode pemulihan atau format backup tidak valid.')
+  if (!envelope || envelope.format !== ENCRYPTED_FORMAT || envelope.version !== 1 || typeof code !== 'string' || code.length < 20) throw new Error('Kode pemulihan atau jenis file cadangan tidak valid.')
   const salt = decode(envelope.salt); const iv = decode(envelope.iv); const ciphertext = decode(envelope.ciphertext)
-  if (salt.length !== 16 || iv.length !== 12 || ciphertext.length > 16_000_000) throw new Error('Ukuran atau format backup terenkripsi tidak valid.')
+  if (salt.length !== 16 || iv.length !== 12 || ciphertext.length > 16_000_000) throw new Error('Ukuran atau isi file cadangan tidak sesuai.')
   try {
     const plain = await backupCrypto().subtle.decrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(ENCRYPTED_FORMAT) }, await backupKey(code.trim(), salt), ciphertext)
     return validateBackup(JSON.parse(new TextDecoder().decode(plain)))
-  } catch { throw new Error('Kode pemulihan salah atau backup terenkripsi rusak.') }
+  } catch { throw new Error('Kode pemulihan salah atau file cadangan rusak.') }
 }
 
 /** Save dialog bila didukung; selain itu browser mengunduh ke folder unduhan default. */
@@ -77,11 +77,11 @@ export async function saveBackupFile() {
     const uri = await withAndroidPicker(() => AndroidFs.showSaveFilePicker(filename, 'application/json'))
     if (!uri) throw new DOMException('Simpan dibatalkan', 'AbortError')
     await AndroidFs.writeTextFile(uri, content)
-    if (await AndroidFs.readTextFile(uri) !== content) throw new Error('Verifikasi file JSON gagal; jangan hapus data lokal.')
+    if (await AndroidFs.readTextFile(uri) !== content) throw new Error('File cadangan belum tersimpan dengan benar. Jangan hapus data di HP ini.')
     return { mode: 'folder', recoveryCode }
   }
   if (typeof window.showSaveFilePicker === 'function') {
-    const handle = await window.showSaveFilePicker({ suggestedName: filename, types: [{ description: 'AccuPro backup terenkripsi', accept: { 'application/json': ['.apjson'] } }] })
+    const handle = await window.showSaveFilePicker({ suggestedName: filename, types: [{ description: 'File cadangan data tambahan AccuPro', accept: { 'application/json': ['.apjson'] } }] })
     const stream = await handle.createWritable()
     await stream.write(content)
     await stream.close()
@@ -96,24 +96,24 @@ export async function saveBackupFile() {
 
 /** V1 dari 0.8–0.9 ditransformasikan ke skema V2 tanpa menimpa preferensi yang sudah ada. */
 export function validateBackup(parsed) {
-  if (!parsed || parsed.format !== FORMAT || ![1, 2].includes(parsed.version) || !parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) throw new Error('Bukan backup AccuPro JSON yang valid.')
+  if (!parsed || parsed.format !== FORMAT || ![1, 2].includes(parsed.version) || !parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) throw new Error('File ini bukan cadangan AccuPro yang valid.')
   const data = parsed.data
   for (const key of [JOURNALS_KEY, ...RECORD_KEYS]) {
-    if (!Array.isArray(data[key])) throw new Error('Data jurnal atau catatan dalam backup tidak valid.')
+    if (!Array.isArray(data[key])) throw new Error('Data jurnal atau catatan dalam file cadangan tidak sesuai.')
   }
   for (const item of data[JOURNALS_KEY]) {
-    if (!item || typeof item.id !== 'string' || typeof item.date !== 'string' || typeof item.description !== 'string' || !Array.isArray(item.lines) || item.lines.some(line => !line || typeof line.accountCode !== 'string' || !Number.isFinite(line.debit) || !Number.isFinite(line.credit))) throw new Error('Ada jurnal tidak valid di backup.')
+    if (!item || typeof item.id !== 'string' || typeof item.date !== 'string' || typeof item.description !== 'string' || !Array.isArray(item.lines) || item.lines.some(line => !line || typeof line.accountCode !== 'string' || !Number.isFinite(line.debit) || !Number.isFinite(line.credit))) throw new Error('Ada jurnal yang tidak sesuai di file cadangan.')
   }
   for (const key of RECORD_KEYS) for (const item of data[key]) {
-    if (!item || typeof item.id !== 'string' || typeof item.party !== 'string' || typeof item.note !== 'string' || typeof item.due !== 'string' || !Number.isFinite(item.amount)) throw new Error('Ada catatan tidak valid di backup.')
+    if (!item || typeof item.id !== 'string' || typeof item.party !== 'string' || typeof item.note !== 'string' || typeof item.due !== 'string' || !Number.isFinite(item.amount)) throw new Error('Ada catatan yang tidak sesuai di file cadangan.')
   }
   if (parsed.version === 2) {
     const prefs = data[SETTINGS_KEY]
-    if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs) || !prefs.business || typeof prefs.business !== 'object' || Array.isArray(prefs.business) || !prefs.format || typeof prefs.format !== 'object' || Array.isArray(prefs.format) || !prefs.fiscal || typeof prefs.fiscal !== 'object' || Array.isArray(prefs.fiscal) || !prefs.autoBackup || typeof prefs.autoBackup !== 'object') throw new Error('Preferensi dalam backup tidak valid.')
-    if (['name', 'kind', 'address', 'phone', 'taxId', 'shopName', 'cashierLabel', 'receiptFooter'].some(key => typeof prefs.business[key] !== 'string') || !['Rp', 'IDR', 'none'].includes(prefs.format.symbol) || !['0', '2'].includes(prefs.format.decimals) || !['id-ID', 'en-US'].includes(prefs.format.separators) || !/^(?:[1-9]|1[0-2])$/.test(String(prefs.fiscal.startMonth)) || !prefs.fiscal.openingDrafts || typeof prefs.fiscal.openingDrafts !== 'object' || Array.isArray(prefs.fiscal.openingDrafts) || !['daily', 'weekly', 'monthly'].includes(prefs.autoBackup.interval)) throw new Error('Isi preferensi dalam backup tidak valid.')
-    if (!Array.isArray(data['accupro.dashboard.quickActions']) || data['accupro.dashboard.quickActions'].some(id => typeof id !== 'string')) throw new Error('Urutan menu dalam backup tidak valid.')
+    if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs) || !prefs.business || typeof prefs.business !== 'object' || Array.isArray(prefs.business) || !prefs.format || typeof prefs.format !== 'object' || Array.isArray(prefs.format) || !prefs.fiscal || typeof prefs.fiscal !== 'object' || Array.isArray(prefs.fiscal) || !prefs.autoBackup || typeof prefs.autoBackup !== 'object') throw new Error('Pengaturan dalam file cadangan tidak sesuai.')
+    if (['name', 'kind', 'address', 'phone', 'taxId', 'shopName', 'cashierLabel', 'receiptFooter'].some(key => typeof prefs.business[key] !== 'string') || !['Rp', 'IDR', 'none'].includes(prefs.format.symbol) || !['0', '2'].includes(prefs.format.decimals) || !['id-ID', 'en-US'].includes(prefs.format.separators) || !/^(?:[1-9]|1[0-2])$/.test(String(prefs.fiscal.startMonth)) || !prefs.fiscal.openingDrafts || typeof prefs.fiscal.openingDrafts !== 'object' || Array.isArray(prefs.fiscal.openingDrafts) || !['daily', 'weekly', 'monthly'].includes(prefs.autoBackup.interval)) throw new Error('Isi pengaturan dalam file cadangan tidak sesuai.')
+    if (!Array.isArray(data['accupro.dashboard.quickActions']) || data['accupro.dashboard.quickActions'].some(id => typeof id !== 'string')) throw new Error('Urutan menu dalam file cadangan tidak sesuai.')
     const rate = data[RATE_KEY]
-    if (rate !== null && (!rate || typeof rate !== 'object' || !Number.isFinite(rate.rate) || rate.rate <= 0 || typeof rate.updatedAt !== 'string')) throw new Error('Kurs dalam backup tidak valid.')
+    if (rate !== null && (!rate || typeof rate !== 'object' || !Number.isFinite(rate.rate) || rate.rate <= 0 || typeof rate.updatedAt !== 'string')) throw new Error('Data kurs dalam file cadangan tidak sesuai.')
     return Object.fromEntries(BACKUP_KEYS.map(key => [key, data[key]]))
   }
   // Backup lama hanya memuat 5 jenis catatan; pertahankan setelan, urutan shortcut & kurs saat ini.
@@ -121,11 +121,11 @@ export function validateBackup(parsed) {
 }
 
 export async function readBackupFile(file, recoveryCode = '') {
-  if (!file || file.size > 22_000_000) throw new Error('Pilih file JSON terenkripsi dengan ukuran maksimal 22 MB.')
+  if (!file || file.size > 22_000_000) throw new Error('Pilih file cadangan yang ukurannya tidak lebih dari 22 MB.')
   let parsed
-  try { parsed = JSON.parse(await file.text()) } catch { throw new Error('File bukan JSON yang bisa dibaca.') }
+  try { parsed = JSON.parse(await file.text()) } catch { throw new Error('File cadangan tidak dapat dibuka. Periksa kembali file yang dipilih.') }
   if (parsed?.format === ENCRYPTED_FORMAT) {
-    if (!recoveryCode) throw new Error('Masukkan kode pemulihan backup JSON terenkripsi.')
+    if (!recoveryCode) throw new Error('Masukkan kode pemulihan untuk membuka file ini.')
     return decryptBrowserBackup(parsed, recoveryCode)
   }
   return validateBackup(parsed)

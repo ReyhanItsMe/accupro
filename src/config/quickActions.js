@@ -41,7 +41,7 @@ export const QUICK_ACTIONS = [
   { id: 'calendar', label: 'Kalender', icon: FiCalendar, to: '/calendar' },
   { id: 'calculator', label: 'Kalkulator', icon: MdCalculate, to: '/calculator' },
   { id: 'export', label: 'Ekspor', icon: FiDownload, to: '/export' },
-  { id: 'backup', label: 'Backup', icon: FiHardDrive, to: '/storage' },
+  { id: 'backup', label: 'Cadangan', icon: FiHardDrive, to: '/storage' },
   { id: 'settings', label: 'Pengaturan', icon: FiSettings, to: '/settings' },
 ]
 

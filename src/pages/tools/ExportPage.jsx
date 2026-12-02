@@ -19,14 +19,14 @@ export default function ExportPage() {
   const aq = useAsyncData(() => journalService.listAccounts())
   const journals = jq.data ?? []; const accounts = aq.data ?? []
   const busy = jq.isLoading || aq.isLoading
-  function exportJournals() { if (!journals.length) { showToast('Belum ada data jurnal'); return } downloadCsv('accupro-jurnal.csv', [['ID','Tanggal','Keterangan','Kode Akun','Nama Akun','Debit','Kredit'],...journals.flatMap(j => j.lines.map(l => [j.id,j.date,j.description,l.accountCode,l.accountName,l.debit,l.credit]))]); showToast('CSV jurnal diunduh') }
-  function exportAccounts() { if (!accounts.length) { showToast('Belum ada data akun'); return } downloadCsv('accupro-akun.csv', [['Kode','Nama','Jenis','Saldo Normal'],...accounts.map(a => [a.code,a.name,a.type,a.normalBalance])]); showToast('CSV akun diunduh') }
-  return <div className="space-y-4"><PageHeader art eyebrow="Portabilitas data" title="Ekspor Data" subtitle="Unduh data pembukuan sebagai CSV." />
+  function exportJournals() { if (!journals.length) { showToast('Belum ada jurnal untuk diunduh.'); return } downloadCsv('accupro-jurnal.csv', [['ID','Tanggal','Keterangan','Kode Akun','Nama Akun','Debit','Kredit'],...journals.flatMap(j => j.lines.map(l => [j.id,j.date,j.description,l.accountCode,l.accountName,l.debit,l.credit]))]); showToast('File tabel jurnal berhasil diunduh.') }
+  function exportAccounts() { if (!accounts.length) { showToast('Belum ada daftar akun untuk diunduh.'); return } downloadCsv('accupro-akun.csv', [['Kode','Nama','Jenis','Saldo Normal'],...accounts.map(a => [a.code,a.name,a.type,a.normalBalance])]); showToast('File tabel akun berhasil diunduh.') }
+  return <div className="space-y-4"><PageHeader art eyebrow="Simpan data" title="Unduh Data" subtitle="Unduh jurnal atau daftar akun sebagai file tabel (.csv) untuk dibuka di Excel atau aplikasi sejenis." />
     {(jq.error || aq.error) && <p role="alert" className="text-sm text-red-600">{jq.error?.message || aq.error?.message}</p>}
     {busy ? <Skeleton className="h-44 w-full rounded-2xl" /> : <div className="grid gap-3 sm:grid-cols-2">
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h2 className="font-semibold">Jurnal</h2><p className="text-sm text-slate-500">{journals.length} jurnal, setiap baris akun diekspor terpisah.</p><Button onClick={exportJournals}><FiDownload aria-hidden /> Unduh CSV</Button></div>
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h2 className="font-semibold">Daftar Akun</h2><p className="text-sm text-slate-500">{accounts.length} akun beserta kode dan saldo normal.</p><Button onClick={exportAccounts}><FiDownload aria-hidden /> Unduh CSV</Button></div>
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h2 className="font-semibold">Jurnal</h2><p className="text-sm text-slate-500">{journals.length} jurnal. Setiap akun dalam jurnal menjadi satu baris.</p><Button onClick={exportJournals}><FiDownload aria-hidden /> Unduh file tabel</Button></div>
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h2 className="font-semibold">Daftar Akun</h2><p className="text-sm text-slate-500">{accounts.length} akun beserta kode dan jenisnya.</p><Button onClick={exportAccounts}><FiDownload aria-hidden /> Unduh file tabel</Button></div>
     </div>}
-    <p className="text-xs text-slate-500">Jurnal dari modul terhubung mencakup posting invoice/tagihan, pembayaran, stok, aset, pajak, dan payroll. Detail subledger/aging serta preferensi ikut dalam backup SQLite/.apbak; CSV di sini hanya mengekspor jurnal dan akun. Arsip browser lama terpisah.</p>
+    <p className="text-xs text-slate-500">File cadangan pembukuan juga menyimpan invoice, tagihan, piutang, utang, transaksi stok/aset, pajak, gaji, dan pengaturan. File tabel di halaman ini hanya berisi jurnal atau daftar akun. Catatan dari versi lama disimpan terpisah.</p>
   </div>
 }

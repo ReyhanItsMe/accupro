@@ -129,11 +129,11 @@ export default function PayrollPage() {
         ? `pengembalian ${formatRupiah(-calculation.tax)}`
         : `pemotongan ${formatRupiah(calculation.tax)}`
       const periodLabel = calculation.final_period ? ' · masa pajak terakhir' : ''
-      if (!window.confirm(`Pratinjau PPh 21 ${taxLabel}${periodLabel}. Posting gaji ${month}, bersih ${formatRupiah(net)}?`)) return
+      if (!window.confirm(`Pratinjau PPh 21 ${taxLabel}${periodLabel}. Simpan gaji bulan ${month} sebesar ${formatRupiah(net)} bersih?`)) return
       await callBackend(auto ? 'post_payroll_auto' : 'post_payroll', payload)
       setKey(crypto.randomUUID())
       setPreview(null)
-      setMessage('Payroll berhasil diposting.')
+      setMessage('Gaji berhasil dicatat.')
       await load()
     } catch (postError) { setError(postError.message) }
     finally { setBusy(false) }
@@ -153,7 +153,7 @@ export default function PayrollPage() {
         end_month: Number(employmentEnd),
         tax_subject_full_year: taxSubjectFullYear,
       })
-      setMessage(`Profil PPh 21 tahun ${taxYear} tersimpan di SQLite.`)
+      setMessage(`Pengaturan pajak karyawan untuk tahun ${taxYear} berhasil disimpan.`)
       await load()
     } catch (saveError) { setError(saveError.message) }
     finally { setBusy(false) }
@@ -166,14 +166,14 @@ export default function PayrollPage() {
   const finalPeriodLocked = profileLocked && (!selectedProfile || lastPayrollMonth >= selectedProfile.end_month)
   const profileMatches = profilesYear === taxYear && selectedProfile?.ptkp === ptkp && selectedProfile?.start_month === Number(employmentStart) && selectedProfile?.end_month === Number(employmentEnd) && selectedProfile?.tax_subject_full_year === taxSubjectFullYear
   return <div className="space-y-5">
-    <PageHeader art eyebrow="Operasional" title="Payroll sederhana" subtitle="Gaji diposting ke jurnal; PPh 21 otomatis mengikuti masa kerja yang disimpan per tahun." />
+    <PageHeader art eyebrow="Operasional" title="Gaji Karyawan" subtitle="Catat gaji dan hitung PPh 21 berdasarkan masa kerja karyawan." />
 
     <details className="rounded-2xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-950" role="note">
       <summary className="cursor-pointer font-semibold text-blue-800">Panduan cakupan PPh 21 otomatis, pegawai masuk/keluar, dan pengembalian</summary>
-      <p className="mt-2 leading-relaxed">Otomatisasi ini hanya untuk pegawai tetap yang kewajiban pajak subjektifnya mencakup satu tahun kalender; masa kerja di pemberi kerja ini boleh lebih singkat. Atur PTKP, bulan mulai, dan bulan akhir, lalu posting berurutan sejak bulan mulai. TER PP 58/2023 dipakai sebelum masa terakhir; masa terakhir memakai rekonsiliasi Pasal 17 sesuai PMK 168/2023, dengan biaya jabatan paling banyak Rp500.000 per bulan kerja. Untuk pemotongan biasa (bukan DTP), selisih negatif dicatat sebagai refund kepada pegawai melalui akun aset piutang/lebih bayar. Pemotong tetap wajib mengembalikan kelebihan dan memberi bukti potong paling lambat akhir bulan berikutnya setelah masa pajak terakhir; aplikasi hanya membuat jurnal, tidak mentransfer uang, menerbitkan bukti potong, menyetor, atau melapor. Aturan DTP berbeda: PMK 105/2025 hanya mencakup pemberi kerja/pegawai dan sektor yang memenuhi syarat; kelebihan DTP tidak dikembalikan kepada pegawai dan kelebihan DTP pemberi kerja tidak dapat direstitusi atau dikompensasikan. PMK 6/2026 adalah skema khusus peserta magang lulusan perguruan tinggi, bukan perubahan umum PPh 21. Aplikasi belum menghitung atau melaporkan skema DTP tersebut. Penghasilan dari pemberi kerja lain tidak digabung; kewajiban pajak subjektif yang hanya mencakup sebagian tahun, perubahan PTKP tahun berjalan, dan koreksi setelah masa final perlu ditangani manual serta ditinjau ahli. Siapkan akun kewajiban PPh 21 dan potongan lain di <Link className="font-semibold underline" to="/journal/accounts">Bagan Akun</Link>.</p>
+      <p className="mt-2 leading-relaxed">Hitung otomatis hanya untuk pegawai tetap dengan status pajak yang berlaku sepanjang satu tahun kalender; masa kerja di usaha ini boleh lebih pendek. Atur PTKP (Penghasilan Tidak Kena Pajak), bulan mulai, dan bulan terakhir bekerja, lalu catat gaji secara berurutan. Tarif Efektif Rata-rata (TER) menurut PP 58/2023 dipakai sebelum bulan terakhir; pada bulan terakhir, pajak dihitung ulang sesuai Pasal 17 dan PMK 168/2023. Biaya jabatan paling banyak Rp500.000 per bulan kerja. Untuk PPh 21 biasa (bukan insentif pajak pemerintah/DTP), jika potongan berlebih, pemberi kerja wajib mengembalikan kelebihan dan memberikan bukti potong paling lambat akhir bulan berikutnya setelah masa pajak terakhir. AccuPro hanya mencatat jurnal; aplikasi tidak membayar, menerbitkan bukti potong, menyetor, atau melapor. Aturan DTP berbeda: PMK 105/2025 hanya berlaku bagi pemberi kerja, pegawai, dan bidang usaha yang memenuhi syarat. Pada aturan DTP, kelebihan DTP tidak dikembalikan kepada pegawai; kelebihan yang ditanggung pemberi kerja tidak dapat diminta kembali atau dipakai untuk mengurangi pajak. PMK 6/2026 adalah skema khusus peserta magang lulusan perguruan tinggi, bukan aturan umum PPh 21. Aplikasi belum menghitung atau melaporkan DTP. Penghasilan dari pemberi kerja lain tidak digabung. Jika status pajak hanya berlaku sebagian tahun, PTKP berubah di tahun berjalan, atau perlu koreksi setelah bulan terakhir, hitung secara manual dan minta ahli pajak memeriksanya. Siapkan akun utang PPh 21 dan potongan lain di <Link className="font-semibold underline" to="/journal/accounts">Bagan Akun</Link>.</p>
     </details>
 
-    {!ready ? <p className="text-sm text-slate-600">Payroll memerlukan backend Go aktif.</p> : <>
+    {!ready ? <p className="text-sm text-slate-600">Untuk mengelola gaji, buka aplikasi AccuPro di Android.</p> : <>
       <form onSubmit={add} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="font-bold">Karyawan baru</h2>
         <Input id="employee-name" label="Nama" value={newName} onChange={event => setNewName(event.target.value)} />
@@ -181,7 +181,7 @@ export default function PayrollPage() {
       </form>
 
       <form onSubmit={post} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="font-bold">Posting gaji</h2>
+        <h2 className="font-bold">Catat gaji</h2>
         <Select id="payroll-employee" label="Karyawan" value={employee} onChange={event => setEmployee(event.target.value)}>
           <option value="">Pilih karyawan</option>
           {employees.filter(row => row.is_active).map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
@@ -206,10 +206,10 @@ export default function PayrollPage() {
           </div>
           <Button type="button" disabled={!employee || busy || profileLoading || finalPeriodLocked} onClick={saveProfile}>Simpan profil tahun {taxYear}</Button>
           {auto && employee && !taxSubjectFullYear && <p className="text-xs text-amber-800">Hitung otomatis hanya untuk status pajak subjektif satu tahun penuh. Jika status Anda parsial, kosongkan otomatis dan masukkan PPh 21 manual.</p>}
-          {auto && employee && taxSubjectFullYear && !profileMatches && <p className="text-xs text-amber-800">Simpan profil PPh 21 tahun {taxYear} sebelum mem-posting otomatis.</p>}
+          {auto && employee && taxSubjectFullYear && !profileMatches && <p className="text-xs text-amber-800">Simpan pengaturan PPh 21 tahun {taxYear} sebelum menghitung dan mencatat gaji otomatis.</p>}
         </div>
 
-        <label className="flex gap-2 text-sm"><input type="checkbox" checked={auto} onChange={event => setAuto(event.target.checked)} />Hitung PPh 21 otomatis (TER dan rekonsiliasi masa terakhir)</label>
+        <label className="flex gap-2 text-sm"><input type="checkbox" checked={auto} onChange={event => setAuto(event.target.checked)} />Hitung PPh 21 otomatis (tarif bulanan dan hitung ulang di bulan terakhir)</label>
         <div className="grid gap-3 sm:grid-cols-2">
           <Input id="payroll-month" type="month" label="Periode" value={month} onChange={event => { setMonth(event.target.value); setPreview(null) }} />
           <Input id="payroll-date" type="date" label="Tanggal dibayar" value={date} onChange={event => setDate(event.target.value)} />
@@ -218,7 +218,7 @@ export default function PayrollPage() {
           <Input id="payroll-deduct" type="number" min="0" step="1" label="Potongan lain (Rp)" value={deduction} onChange={event => setDeduction(event.target.value)} />
           {auto
             ? <Input id="payroll-pension" type="number" min="0" step="1" label="Iuran pensiun karyawan yang memenuhi syarat (Rp)" value={pension} onChange={event => setPension(event.target.value)} />
-            : <Input id="payroll-tax" type="number" min="0" step="1" label="PPh 21 manual (tidak direkonsiliasi otomatis)" value={tax} onChange={event => setTax(event.target.value)} />}
+            : <Input id="payroll-tax" type="number" min="0" step="1" label="PPh 21 yang dimasukkan sendiri" value={tax} onChange={event => setTax(event.target.value)} />}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -238,7 +238,7 @@ export default function PayrollPage() {
             <option value="">Pilih</option>{accounts.filter(account => account.category === 'LIABILITY').map(account => <option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}
           </Select>}
         </div>
-        <Button type="submit" disabled={busy || !employee || !expense || !cash || (Number(deduction) > 0 && !deductionAccount) || (auto && (!taxSubjectFullYear || !selectedProfile?.tax_subject_full_year || !profileMatches || profileLoading))}>Konfirmasi & posting gaji</Button>
+        <Button type="submit" disabled={busy || !employee || !expense || !cash || (Number(deduction) > 0 && !deductionAccount) || (auto && (!taxSubjectFullYear || !selectedProfile?.tax_subject_full_year || !profileMatches || profileLoading))}>Simpan gaji</Button>
       </form>
     </>}
 

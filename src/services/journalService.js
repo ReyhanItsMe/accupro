@@ -37,7 +37,7 @@ export const journalService = {
     const byCode=new Map(accounts.map(account=>[account.code,account.id]))
     const entries=input.lines.map(line=>{
       const account_id=byCode.get(legacy[line.accountCode] ?? line.accountCode)
-      if(!account_id) throw new Error(`Akun ${line.accountCode} belum ada di database.`)
+      if(!account_id) throw new Error(`Akun ${line.accountCode} belum ditemukan. Tambahkan akun tersebut terlebih dahulu.`)
       return {account_id,debit:line.debit,credit:line.credit,memo:null}
     })
     return toJournal(await callBackend('create_journal',{ transaction_date:input.date,description:input.description,entries }))

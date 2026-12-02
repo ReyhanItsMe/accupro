@@ -6,6 +6,15 @@ import wallpaper from '../../assets/backgrounds/finance-wallpaper.webp'
 import { useSecurity } from '../../hooks/useSecurity.js'
 import { isTauri } from '../../services/tauriBridge.js'
 
+function friendlyGateError(error) {
+  const message = String(error?.message ?? '').toUpperCase()
+  if (message.includes('INVALID_RECOVERY')) return 'Kode pemulihan tidak cocok. Periksa kembali lalu coba lagi.'
+  if (message.includes('INVALID_PIN') || message.includes('PIN INVALID')) return 'PIN salah. Periksa kembali lalu coba lagi.'
+  if (message.includes('RATE_LIMITED')) return 'Terlalu banyak percobaan. Tunggu sebentar atau gunakan kode pemulihan.'
+  if (message.includes('BIOMETRIC') || message.includes('BIOMETRIK')) return 'Tidak berhasil membuka dengan sidik jari/wajah. Kamu bisa masuk dengan PIN.'
+  return 'AccuPro belum bisa dibuka. Coba lagi atau pulihkan akses dengan kode pemulihan.'
+}
+
 export default function SecurityGate() {
   const { status, error: backendError, recoveryCode, setup, unlock, recover, biometric, acknowledgeRecovery } = useSecurity()
   const [pin, setPin] = useState('')
@@ -25,12 +34,12 @@ export default function SecurityGate() {
       else if (mode === 'recover') await recover(code.trim(), pin)
       else await unlock(pin)
       setPin(''); setConfirm(''); setCode('')
-    } catch (e) { setError(e.message || 'Gagal membuka aplikasi.') }
+    } catch (e) { setError(friendlyGateError(e)) }
     finally { setBusy(false) }
   }
   async function fingerprint() {
     setError(''); setBusy(true)
-    try { await biometric() } catch (e) { setError(e.message || 'Biometrik gagal. Gunakan PIN.') }
+    try { await biometric() } catch (e) { setError(friendlyGateError(e)) }
     finally { setBusy(false) }
   }
   return <div className="min-h-dvh bg-[#f8faff] text-slate-900">
@@ -50,7 +59,7 @@ export default function SecurityGate() {
           </form>}
         {(error || backendError) && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-700"><FiAlertCircle className="shrink-0" aria-hidden />{error || backendError}</p>}
       </section>
-      <p className="flex justify-center gap-2 text-center text-xs text-slate-500"><FiShield aria-hidden /> PIN/biometrik hanya mengunci akses aplikasi, bukan kunci enkripsi. File SQLite dienkripsi terpisah; di Android, kunci database dibungkus Android Keystore.</p>
+      <p className="flex justify-center gap-2 text-center text-xs text-slate-500"><FiShield aria-hidden /> PIN dan sidik jari/wajah menjaga akses ke aplikasi. Simpan kode pemulihan di tempat aman dan terpisah dari HP.</p>
     </main>
   </div>
 }

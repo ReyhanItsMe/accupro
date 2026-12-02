@@ -45,7 +45,7 @@ export const SIDEBAR_SECTIONS = [
     items: [
       { id: 'beranda', label: 'Beranda', icon: FiHome, to: '/' },
       { id: 'statistik', label: 'Statistik', icon: FiActivity, to: '/statistics' },
-      { id: 'data', label: 'Backup & Restore', icon: FiDatabase, to: '/storage' },
+      { id: 'data', label: 'Cadangkan & Pulihkan', icon: FiDatabase, to: '/storage' },
       { id: 'kalender', label: 'Kalender', icon: FiCalendar, to: '/calendar' },
     ],
   },
@@ -61,7 +61,7 @@ export const SIDEBAR_SECTIONS = [
       { id: 'jurnal-bank', label: 'Bank & Kas Kecil', icon: FiDollarSign, to: '/banking' },
       { id: 'jurnal-tax', label: 'PPh final UMKM', icon: FiPercent, to: '/tax' },
       { id: 'jurnal-payroll', label: 'Payroll', icon: FiDollarSign, to: '/payroll' },
-      { id: 'jurnal-stok', label: 'Stok & HPP', icon: FiLayers, to: '/inventory' },
+      { id: 'jurnal-stok', label: 'Stok Barang', icon: FiLayers, to: '/inventory' },
       { id: 'jurnal-aset', label: 'Aset & Penyusutan', icon: FiLayers, to: '/assets' },
       { id: 'jurnal-tutup', label: 'Tutup Periode', icon: FiCalendar, to: '/journal/closing' },
     ],

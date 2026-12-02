@@ -14,7 +14,7 @@ const groups = [
     { to: '/settings/fiscal', icon: FiCalendar, title: 'Tahun Buku & Saldo Awal', caption: 'Awal tahun fiskal dan jurnal saldo awal per tahun' },
   ] },
   { label: 'Data & keamanan', links: [
-    { to: '/storage', icon: FiHardDrive, title: 'Backup & Restore', caption: 'JSON lokal, rencana otomatis, penggunaan penyimpanan' },
+    { to: '/storage', icon: FiHardDrive, title: 'Cadangkan & Pulihkan', caption: 'Simpan dan pindahkan data pembukuan' },
     { to: '/settings/security', icon: FiShield, title: 'Perangkat & lisensi', caption: 'Identitas perangkat dan keamanan offline' },
     { to: '/settings/data', icon: FiTrash2, title: 'Kelola & Hapus Data', caption: 'Reset atau hapus data lokal dengan konfirmasi' },
   ] },
@@ -28,7 +28,7 @@ export default function SettingsPage() {
     <div className="rounded-2xl bg-linear-to-br from-blue-700 to-indigo-700 p-5 text-white shadow-lg shadow-blue-900/10">
       <p className="text-xs font-medium text-blue-100">Lisensi aktif · {license?.status || 'Belum diperiksa'}</p>
       <p className="mt-1 truncate text-lg font-bold">{business.name || 'Usaha Saya'}</p>
-      <p className="truncate text-sm text-blue-100">Device ID: {license?.device_id || '—'} · {license?.days_remaining ?? '—'} hari tersisa</p>
+      <p className="truncate text-sm text-blue-100">ID perangkat: {license?.device_id || '—'} · {license?.days_remaining ?? '—'} hari tersisa</p>
     </div>
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-blue-900/5"><h2 className="text-lg font-bold text-slate-900">Perpanjang lisensi</h2><p className="mt-1 mb-5 text-sm text-slate-500">Kedaluwarsa: {license?.expires_at ? new Date(license.expires_at * 1000).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '—'} WIB. Perpanjangan bisa dilakukan sebelum jatuh tempo.</p><Link to="/pricelist" className="mb-5 flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm font-semibold text-blue-700 hover:bg-blue-100"><FiTag aria-hidden /> Lihat harga & pilihan paket <FiChevronRight className="ml-auto" aria-hidden /></Link><LicenseActivation renewal /><button type="button" className="mt-6 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-red-600" onClick={() => { if (window.confirm('Hapus aktivasi dari perangkat ini? Data keuangan tetap disimpan.')) void clear().catch(() => {}) }}>Hapus aktivasi perangkat</button></section>
     {groups.map(group => <section key={group.label}>
@@ -41,7 +41,7 @@ export default function SettingsPage() {
       </Link>)}</div>
     </section>)}
     <div className="grid grid-cols-2 gap-2"><Link to="/help" className="flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs font-semibold text-blue-800 hover:bg-blue-100"><FiHelpCircle aria-hidden /> Bantuan & FAQ</Link><Link to="/help/bug" className="flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs font-semibold text-blue-800 hover:bg-blue-100"><FiMessageSquare aria-hidden /> Lapor Bug</Link></div>
-    <div className="flex flex-wrap gap-3 px-1 text-xs"><Link className="text-blue-700 hover:underline" to="/notifications"><FiBell className="inline" aria-hidden /> Notifikasi</Link><Link className="text-blue-700 hover:underline" to="/export">Ekspor CSV</Link></div>
-    <p className="flex items-center gap-2 px-1 text-xs text-slate-500"><FiInfo aria-hidden /> AccuPro v{pkg.version} · Lisensi Ed25519 diverifikasi offline oleh backend Go</p>
+    <div className="flex flex-wrap gap-3 px-1 text-xs"><Link className="text-blue-700 hover:underline" to="/notifications"><FiBell className="inline" aria-hidden /> Notifikasi</Link><Link className="text-blue-700 hover:underline" to="/export">Unduh Data</Link></div>
+    <p className="flex items-center gap-2 px-1 text-xs text-slate-500"><FiInfo aria-hidden /> AccuPro v{pkg.version} · Aktivasi diperiksa di perangkat, tanpa perlu koneksi internet</p>
   </div>
 }
