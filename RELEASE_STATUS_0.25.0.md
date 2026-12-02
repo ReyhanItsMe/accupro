@@ -29,6 +29,7 @@
 ### Biometrik dan keamanan Android
 - Android memakai `BiometricPrompt` dengan authenticator `BIOMETRIC_STRONG` dan cipher AES/GCM per-pemakaian yang terikat kunci Android Keystore. PIN diwajibkan saat mengaktifkan biometrik dan tetap tersedia sebagai cara masuk lain. Kunci biometrik adalah bukti autentikasi untuk membuka aplikasi, **bukan** kunci pembukuan.
 - Perubahan sidik jari/wajah yang membatalkan kunci meminta masuk dengan PIN dan aktivasi ulang. Reset PIN menerbitkan kode pemulihan baru dan mematikan biometrik; penghapusan kunci biometrik dilakukan sebaik mungkin.
+- Jika biometrik aktif, layar kunci otomatis meminta sidik jari/wajah saat AccuPro dibuka kembali atau kembali ke depan setelah terkunci. Memilih “Gunakan PIN” pada prompt beralih ke formulir PIN dan tidak memunculkan prompt otomatis lagi sampai kunci berhasil dibuka lalu terkunci kembali; tombol biometrik manual tetap tersedia untuk mencoba lagi.
 - Pemeriksaan terbaru menolak menampilkan layar biometrik jika layar AccuPro sedang ditutup, serta menangani kegagalan kesiapan HP, kunci, dan layar verifikasi dengan pesan yang meminta pengguna mencoba PIN. Ini langkah pencegahan; penyebab aplikasi sebelumnya tertutup sendiri belum terkonfirmasi karena belum ada catatan kerusakan Android.
 - `FLAG_SECURE` mencegah tangkapan layar dan pratinjau AccuPro di daftar aplikasi terbaru. Biometrik untuk menyetujui transaksi belum tersedia. Perlindungan ini belum diuji pada perangkat/emulator.
 
@@ -49,12 +50,13 @@ Pemeriksaan ini menjadi dasar untuk **petunjuk dan batas produk**, bukan pendapa
 
 ## Validasi lokal terakhir — 30 November 2026
 
-- `npm test` — lulus, 27/27 tes. Termasuk pemeriksaan alur biometrik dan penjaga tes lama di CI.
+- `npm test` — lulus, 28/28 tes. Termasuk kontrak prompt biometrik otomatis saat aplikasi terkunci dan fallback “Gunakan PIN”.
 - `npm run lint` — lulus.
 - `npm run build` — lulus; paket web siap disalin ke Android.
 - `npx cap sync android` — lulus; aset terbaru disalin dan plugin Android diperbarui.
 - `git diff --check` — lulus.
 - Source ZIP berisi 247 file proyek dan diperbarui setelah perubahan ini; isinya bukan APK atau paket siap rilis.
+- `.github/workflows/build-apk.yml` dapat membuat draf APK bertanda tangan setelah berhasil di branch `main`; workflow belum dijalankan dari checkpoint ini dan bergantung pada secret CI yang belum diverifikasi.
 - `./gradlew :app:assembleDebug` — belum berhasil. Percobaan pertama berhenti saat mengunduh pustaka karena sambungan TLS ke Maven Central gagal; percobaan ulang membuat daemon Gradle berhenti mendadak (penyebabnya belum diketahui). Lingkungan ini hanya menyediakan JDK 11, sedangkan Android Gradle Plugin 8.7.2 memerlukan JDK 17. Android SDK juga belum ditemukan atau dikonfigurasi (`ANDROID_HOME`, `ANDROID_SDK_ROOT`, dan `android/local.properties` tidak tersedia). Belum ada APK.
 - `go test ./...` tidak dijalankan; Go tidak tersedia di lingkungan ini.
 

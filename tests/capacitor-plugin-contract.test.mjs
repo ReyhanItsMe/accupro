@@ -57,6 +57,18 @@ test('Kotlin imports agree with the installed Capacitor Android API', () => {
   assert.ok(workflow.indexOf('Create draft release after successful signed APK') > workflow.indexOf('actions/upload-artifact@v4'))
 })
 
+test('a locked Android app opens biometric verification automatically and permits a PIN-only fallback', () => {
+  const gate = read('src/pages/license/SecurityGate.jsx')
+  const plugin = read('android/app/src/main/java/com/accupro/app/AccuProPlugin.kt')
+  assert.match(gate, /configured && status\?\.biometric_enabled && isTauri\(\) && mode === 'pin' && !recoveryCode/)
+  assert.match(gate, /document\.visibilityState !== 'visible'/)
+  assert.match(gate, /autoBiometricAttempted\.current = true/)
+  assert.match(gate, /e\?\.code === 'PIN_FALLBACK_SELECTED'/)
+  assert.match(gate, /Pilih “Gunakan PIN”/)
+  assert.match(plugin, /!enable && code == BiometricPrompt\.ERROR_NEGATIVE_BUTTON/)
+  assert.match(plugin, /call\.reject\("Pengguna memilih PIN untuk membuka AccuPro\.", "PIN_FALLBACK_SELECTED"\)/)
+})
+
 test('Android gates biometric commands through a Keystore-backed prompt and hides recent-app previews', () => {
   const plugin = read('android/app/src/main/java/com/accupro/app/AccuProPlugin.kt')
   const key = read('android/app/src/main/java/com/accupro/app/AccuProBiometricKey.kt')

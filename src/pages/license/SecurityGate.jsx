@@ -1,5 +1,5 @@
 import { MdFingerprint } from 'react-icons/md'
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { FiLock, FiShield, FiCopy, FiAlertCircle } from 'react-icons/fi'
 import logo from '../../assets/logo/accupro-logo-horizontal.png'
 import wallpaper from '../../assets/backgrounds/finance-wallpaper.webp'
@@ -23,6 +23,7 @@ export default function SecurityGate() {
   const [mode, setMode] = useState('pin')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const autoBiometricAttempted = useRef(false)
   const configured = status?.configured
   async function submit(event) {
     event.preventDefault(); setError('')
@@ -37,15 +38,35 @@ export default function SecurityGate() {
     } catch (e) { setError(friendlyGateError(e)) }
     finally { setBusy(false) }
   }
-  async function fingerprint() {
+  const fingerprint = useCallback(async () => {
     setError(''); setBusy(true)
-    try { await biometric() } catch (e) { setError(friendlyGateError(e)) }
-    finally { setBusy(false) }
-  }
+    try { await biometric() }
+    catch (e) {
+      if (e?.code === 'PIN_FALLBACK_SELECTED') { setError(''); return }
+      setError(friendlyGateError(e))
+    } finally { setBusy(false) }
+  }, [biometric])
+  const biometricAutoEnabled = Boolean(configured && status?.biometric_enabled && isTauri() && mode === 'pin' && !recoveryCode)
+  useEffect(() => {
+    if (!biometricAutoEnabled || autoBiometricAttempted.current) return
+    let active = true
+    const attemptWhenVisible = () => {
+      if (!active || autoBiometricAttempted.current || document.visibilityState !== 'visible') return
+      autoBiometricAttempted.current = true
+      document.removeEventListener('visibilitychange', attemptWhenVisible)
+      void fingerprint()
+    }
+    if (document.visibilityState === 'visible') attemptWhenVisible()
+    else document.addEventListener('visibilitychange', attemptWhenVisible)
+    return () => {
+      active = false
+      document.removeEventListener('visibilitychange', attemptWhenVisible)
+    }
+  }, [biometricAutoEnabled, fingerprint])
   return <div className="min-h-dvh bg-[#f8faff] text-slate-900">
     <header className="border-b border-slate-200 bg-white pt-[var(--app-safe-top)]"><div className="mx-auto flex h-16 max-w-3xl items-center px-4"><img src={logo} alt="AccuPro" className="h-9 w-auto" /></div></header>
     <main className="mx-auto max-w-xl space-y-4 px-4 pt-6 pb-[calc(3rem+var(--app-safe-bottom))]">
-      <div className="relative isolate overflow-hidden rounded-[1.6rem] border border-blue-100 p-6 shadow-sm"><img src={wallpaper} alt="" aria-hidden className="absolute inset-0 -z-20 h-full w-full object-cover" /><div className="absolute inset-0 -z-10 bg-white/75" /><span className="inline-flex rounded-full bg-white/80 px-3 py-1 text-xs font-bold text-blue-700">KEAMANAN LOKAL</span><h1 className="mt-5 text-2xl font-bold">{recoveryCode ? 'Simpan kode pemulihan' : !configured ? 'Buat PIN AccuPro' : mode === 'recover' ? 'Pulihkan PIN' : 'Buka AccuPro'}</h1><p className="mt-2 text-sm text-slate-600">{recoveryCode ? 'Kode ini hanya ditampilkan sekali. Simpan di tempat aman, terpisah dari HP.' : !configured ? 'Buat PIN untuk mengunci pembukuan setiap kali aplikasi dibuka.' : 'Lisensi aktif. Verifikasi keamanan untuk membuka pembukuan.'}</p></div>
+      <div className="relative isolate overflow-hidden rounded-[1.6rem] border border-blue-100 p-6 shadow-sm"><img src={wallpaper} alt="" aria-hidden className="absolute inset-0 -z-20 h-full w-full object-cover" /><div className="absolute inset-0 -z-10 bg-white/75" /><span className="inline-flex rounded-full bg-white/80 px-3 py-1 text-xs font-bold text-blue-700">KEAMANAN LOKAL</span><h1 className="mt-5 text-2xl font-bold">{recoveryCode ? 'Simpan kode pemulihan' : !configured ? 'Buat PIN AccuPro' : mode === 'recover' ? 'Pulihkan PIN' : 'Buka AccuPro'}</h1><p className="mt-2 text-sm text-slate-600">{recoveryCode ? 'Kode ini hanya ditampilkan sekali. Simpan di tempat aman, terpisah dari HP.' : !configured ? 'Buat PIN untuk mengunci pembukuan setiap kali aplikasi dibuka.' : biometricAutoEnabled ? 'Saat AccuPro dibuka kembali, verifikasi sidik jari atau wajah akan muncul otomatis. Pilih “Gunakan PIN” pada layar biometrik jika ingin masuk dengan PIN.' : 'Lisensi aktif. Verifikasi keamanan untuk membuka pembukuan.'}</p></div>
       <section className="rounded-[1.6rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
         {recoveryCode ? <div className="space-y-4"><div className="rounded-xl border border-blue-100 bg-blue-50 p-4"><p className="text-xs font-bold text-blue-700">KODE PEMULIHAN — SIMPAN SEKARANG</p><code className="mt-3 block select-all break-all text-lg font-bold tracking-wide text-blue-950">{recoveryCode}</code></div><button type="button" onClick={() => navigator.clipboard.writeText(recoveryCode).catch(() => setError('Salin manual kode di atas.'))} className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700"><FiCopy aria-hidden /> Salin kode</button><p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Kode pemulihan diperlukan saat PIN terlupa. PIN/kode ini tidak menggantikan lisensi. Jangan kirim ke admin.</p><button type="button" onClick={acknowledgeRecovery} className="w-full rounded-xl bg-blue-600 p-3 text-sm font-bold text-white">Saya sudah menyimpan kode →</button></div>
           : <form onSubmit={submit} className="space-y-4"><div className="flex items-center gap-2 text-blue-700"><FiLock aria-hidden /><h2 className="font-bold">{!configured ? 'Atur PIN' : mode === 'recover' ? 'Kode pemulihan' : 'Masukkan PIN'}</h2></div>

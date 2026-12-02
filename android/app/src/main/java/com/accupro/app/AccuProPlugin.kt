@@ -148,6 +148,10 @@ class AccuProPlugin: Plugin() {
                     }
 
                     override fun onAuthenticationError(code: Int, message: CharSequence) {
+                        if (!enable && code == BiometricPrompt.ERROR_NEGATIVE_BUTTON) {
+                            call.reject("Pengguna memilih PIN untuk membuka AccuPro.", "PIN_FALLBACK_SELECTED")
+                            return
+                        }
                         call.reject("Proses biometrik tidak selesai. Kamu tetap bisa masuk dengan PIN atau coba lagi.")
                     }
                 })

@@ -87,7 +87,7 @@ export default function SecurityPage() {
     </form>
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
       <h2 className="flex items-center gap-2 font-bold"><MdFingerprint className="text-blue-600" aria-hidden /> Biometrik</h2>
-      <p className="text-xs text-slate-600">Gunakan sidik jari atau pengenal wajah yang sudah diatur di Setelan HP untuk membuka AccuPro. PIN tetap bisa dipakai kapan saja. Jika sidik jari atau wajah di HP berubah, masuk dengan PIN lalu aktifkan lagi. Biometrik hanya membantu membuka aplikasi; tidak dipakai untuk menyetujui transaksi.</p>
+      <p className="text-xs text-slate-600">Jika diaktifkan, verifikasi sidik jari atau wajah akan muncul otomatis saat AccuPro dibuka kembali setelah terkunci. Pilih “Gunakan PIN” pada layar biometrik jika ingin masuk dengan PIN. Jika sidik jari atau wajah di HP berubah, masuk dengan PIN lalu aktifkan lagi. Biometrik hanya membantu membuka aplikasi; tidak dipakai untuk menyetujui transaksi.</p>
       {configured && <><label className="block text-sm">PIN saat ini<input type="password" inputMode="numeric" autoComplete="off" value={bioPin} onChange={e => setBioPin(e.target.value)} className={pinInput} /></label><button type="button" disabled={busy || !bioPin || !isTauri()} onClick={toggleBio} className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 disabled:opacity-50">{status?.biometric_enabled ? 'Nonaktifkan biometrik' : 'Aktifkan biometrik'}</button></>}
       {!configured && <p className="text-xs text-slate-500">Aktifkan PIN terlebih dahulu jika ingin menggunakan biometrik.</p>}
       {!isTauri() && <p className="text-xs text-slate-500">Biometrik tidak tersedia di browser/Termux.</p>}
