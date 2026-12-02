@@ -5,16 +5,16 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.util.Base64
+import androidx.activity.result.ActivityResult
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
-import com.getcapacitor.annotation.PluginMethod
-import com.getcapacitor.activity.ActivityResult
 import com.accupro.gobackend.mobile.Mobile
 import java.security.MessageDigest
 import java.io.ByteArrayOutputStream
@@ -47,7 +47,8 @@ class AccuProPlugin: Plugin() {
         val cmd = call.getString("cmd") ?: return call.reject("cmd missing")
         val args = call.getString("args") ?: "{}"
         if (cmd == "set_biometric_enabled") {
-            val body = org.json.JSONObject(args).optJSONObject("payload") ?: org.json.JSONObject(args)
+            val body = try { org.json.JSONObject(args).let { it.optJSONObject("payload") ?: it } }
+                       catch (e: Exception) { call.reject("Invalid biometric request"); return }
             val pin = body.optString("pin")
             if (body.optBoolean("enabled")) { prompt(call, true, pin); return }
             try { ok(call, Mobile.biometricSet(pin,false)) } catch(e:Exception){call.reject(e.message ?: "PIN invalid")}
