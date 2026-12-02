@@ -37,5 +37,8 @@ test('Kotlin imports agree with the installed Capacitor Android API', () => {
   const workflow = read('.github/workflows/build-apk.yml')
   assert.match(workflow, /branches: \[main\]/)
   assert.match(workflow, /draft: true/)
+  assert.match(workflow, /gradle\/actions\/setup-gradle@v4/)
+  assert.match(workflow, /for attempt in 1 2 3/)
+  assert.match(workflow, /status code 429\|Too Many Requests/)
   assert.ok(workflow.indexOf('Create draft release after successful signed APK') > workflow.indexOf('actions/upload-artifact@v4'))
 })
