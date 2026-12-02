@@ -32,7 +32,7 @@ class AccuProPlugin: Plugin() {
             val deviceId = "AP-" + digest.take(4).joinToString("") { "%02X".format(it.toInt() and 0xff) }
             val publicKey = context.assets.open("accu_public_key.hex").bufferedReader().use { it.readText().trim() }
             require(publicKey.matches(Regex("[0-9a-fA-F]{64}"))) { "License public key not configured" }
-            Mobile.init(context.filesDir.absolutePath, deviceId, key, publicKey)
+            Mobile.init(context.applicationInfo.dataDir, deviceId, key, publicKey)
         } catch (e: Exception) { initError = e.message ?: "Native backend initialization failed" }
     }
     private fun ready(call: PluginCall): Boolean {

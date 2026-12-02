@@ -1,5 +1,5 @@
 {
-  "appId": "com.accupro.app",
+  "appId": "com.prixmastudio.accupro",
   "appName": "AccuPro",
   "webDir": "dist",
   "server": { "androidScheme": "https" }

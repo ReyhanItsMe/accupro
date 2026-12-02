@@ -1,9 +1,9 @@
 {
   "name": "accupro-frontend",
   "private": true,
-  "version": "0.21.0-dev.1",
+  "version": "0.22.0-dev.1",
   "type": "module",
-  "description": "AccuPro Capacitor + Go migration preview (not a security release)",
+  "description": "AccuPro Capacitor + Go 0.22 migration preview (not a security release)",
   "engines": {
     "node": ">=22.22.0"
   },

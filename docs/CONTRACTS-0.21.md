@@ -5,6 +5,7 @@ All calls use `callBackend(name,payload)` from frozen UI; legacy module `tauriBr
 | command | input payload | result shape |
 |---|---|---|
 | get_device_id | `{}` | `{device_id}` |
+| get_migration_status (v0.22) | `{}` | `{required: boolean}`; true if an old SQLCipher database is detected and portable import is not yet completed |
 | get_license_status | `{}` | `{status,license_id,device_id,expires_at,days_remaining,is_expiring_soon}` |
 | activate_license | `{license_token}` | LicenseStatus |
 | clear_license | `{}` | LicenseStatus |

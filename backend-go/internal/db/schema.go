@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY,code TEXT NOT NULL UNIQU
 CREATE TABLE IF NOT EXISTS journals(id TEXT PRIMARY KEY,reference_no TEXT NOT NULL UNIQUE,transaction_date TEXT NOT NULL,description TEXT NOT NULL,created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS journal_entries(id TEXT PRIMARY KEY,journal_id TEXT NOT NULL REFERENCES journals(id) ON DELETE CASCADE,account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,debit INTEGER NOT NULL DEFAULT 0 CHECK(debit>=0),credit INTEGER NOT NULL DEFAULT 0 CHECK(credit>=0),memo TEXT,CHECK((debit>0 AND credit=0) OR (credit>0 AND debit=0)));
 CREATE TABLE IF NOT EXISTS app_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS migration_state(id INTEGER PRIMARY KEY CHECK(id=1),complete INTEGER NOT NULL CHECK(complete=1));
 CREATE INDEX IF NOT EXISTS idx_journals_date ON journals(transaction_date DESC,created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_entries_journal ON journal_entries(journal_id);
 CREATE INDEX IF NOT EXISTS idx_entries_account ON journal_entries(account_id);

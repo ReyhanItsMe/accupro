@@ -20,6 +20,11 @@ test('rute akuntansi memerlukan PaidGate, tanpa dependensi auth online', () => {
   assert.ok(!pkg.dependencies['@supabase/supabase-js'])
   assert.ok(!pkg.dependencies['@tauri-apps/plugin-deep-link'])
   assert.equal(existsSync(new URL('../src/services/authService.js', import.meta.url)), false)
+  assert.match(route, /get_migration_status/)
+  assert.match(route, /migration\.required\) return <LegacyMigrationGate/)
+  const migration = read('src/pages/license/LegacyMigrationGate.jsx')
+  assert.match(migration, /import_portable_database/)
+  assert.match(migration, /status\.required/)
   assert.match(read('src/pages/license/PaidGate.jsx'), /--app-safe-top/)
 })
 test('gate dan kartu perpanjangan menggunakan tema biru-putih AccuPro', () => {

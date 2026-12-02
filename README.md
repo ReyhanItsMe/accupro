@@ -1,6 +1,6 @@
-# AccuPro v0.21.0-dev.1 — pratinjau migrasi Capacitor + Go (BELUM RILIS)
+# AccuPro v0.22.0-dev.1 — pratinjau Capacitor + Go (BELUM RILIS)
 
-**Perhatian:** bagian README di bawah ini mengarsipkan dokumentasi v0.20 Rust/Tauri. Untuk status sumber v0.21, persyaratan migrasi data, dan keterbatasan build Android, baca [MIGRATION_REPORT.md](MIGRATION_REPORT.md). Jangan update/uninstall aplikasi produksi dengan pratinjau ini.
+**Perhatian:** v0.22 menggunakan applicationId APK lama `com.prixmastudio.accupro`, bukan pembaca database SQLCipher lama. **Ekspor backup portabel `.apbak` dan simpan kode pemulihannya sebelum memasang APK update**; jangan hapus APK/data lama. Baca [MIGRATION_REPORT.md](MIGRATION_REPORT.md) untuk risiko, gerbang migrasi, splash/ikon, CI otomatis dan batasan uji. Dokumentasi v0.20 Rust/Tauri di bawah ini adalah arsip, bukan instruksi membangun APK baru.
 
 ## Arsip v0.20.0-dev.1
 

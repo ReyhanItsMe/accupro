@@ -5,6 +5,9 @@ import (
 	"accupro/backend/internal/handlers"
 	"encoding/hex"
 	"errors"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 )
 
@@ -23,8 +26,49 @@ func Init(directory, deviceID, keyHex, publicKeyHex string) error {
 	if e != nil {
 		return e
 	}
-	engine, e = handlers.New(directory, deviceID, key, publicKeyHex)
+	legacy, e := legacyDatabasePresent(directory)
+	if e != nil {
+		return e
+	}
+	// Separate Go ciphertext from old SQLCipher files; never rename or delete originals.
+	engine, e = handlers.New(filepath.Join(directory, "files", "accupro-go-v22"), deviceID, key, publicKeyHex)
+	if e != nil {
+		return e
+	}
+	if e = engine.RequireLegacyImport(legacy); e != nil {
+		engine.Store.Close()
+		engine = nil
+	}
 	return e
+}
+
+// Scan the app's PRIVATE data root, including nested Tauri app_data_dir paths.
+// A failed scan aborts initialization rather than silently displaying a blank ledger.
+func legacyDatabasePresent(root string) (bool, error) {
+	found := false
+	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, e := filepath.Rel(root, path)
+		if e != nil {
+			return e
+		}
+		if strings.Count(rel, string(os.PathSeparator)) > 8 {
+			if entry.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !entry.IsDir() && (entry.Name() == "accupro.sqlite3" || entry.Name() == "accounting.sqlite3") {
+			found = true
+		}
+		return nil
+	})
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	return found, err
 }
 func Invoke(cmd, args string) (string, error) {
 	mu.Lock()

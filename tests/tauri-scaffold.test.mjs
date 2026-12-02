@@ -7,9 +7,9 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 test('Capacitor + Go preview configured without deleting Rust reference', () => {
   const pkg = JSON.parse(read('package.json'))
   const cap = JSON.parse(read('capacitor.config.json'))
-  assert.equal(pkg.version, '0.21.0-dev.1')
+  assert.equal(pkg.version, '0.22.0-dev.1')
   assert.equal(JSON.parse(read('package-lock.json')).version, pkg.version)
-  assert.equal(cap.appId, 'com.accupro.app')
+  assert.equal(cap.appId, 'com.prixmastudio.accupro')
   assert.equal(cap.webDir, 'dist')
   assert.ok(pkg.dependencies['@capacitor/core'])
   assert.ok(pkg.dependencies['@capacitor/android'])
