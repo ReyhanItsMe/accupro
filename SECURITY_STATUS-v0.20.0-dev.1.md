@@ -1,3 +1,5 @@
+> Arsip historis. Runtime lama dihapus dari 0.23.0; lihat README.md, CHANGELOG.md, dan RELEASE_STATUS_0.25.0.md untuk status terbaru.
+
 # AccuPro 0.20.0-dev.1 — PREVIEW, not a verified Android security release
 
 User report: Android 14–15 biometric prompt succeeds but the app stays locked; PIN works.

@@ -7,23 +7,255 @@ import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import Button from '../../components/atoms/Button.jsx'
 import Skeleton from '../../components/atoms/Skeleton.jsx'
-const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
-export default function PayrollPage(){
- const [employees,setEmployees]=useState([]),[history,setHistory]=useState(null),[accounts,setAccounts]=useState([]),[newName,setNewName]=useState(''),[employee,setEmployee]=useState(''),[month,setMonth]=useState(()=>today().slice(0,7)),[date,setDate]=useState(today),[base,setBase]=useState(''),[allowance,setAllowance]=useState('0'),[deduction,setDeduction]=useState('0'),[tax,setTax]=useState('0'),[expense,setExpense]=useState(''),[cash,setCash]=useState(''),[taxAccount,setTaxAccount]=useState(''),[deductionAccount,setDeductionAccount]=useState(''),[key,setKey]=useState(()=>crypto.randomUUID()),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
- const ready=isRealBackend()
- const load=useCallback(async()=>{if(!ready)return;try{const [a,e,h]=await Promise.all([callBackend('get_accounts'),callBackend('get_employees'),callBackend('get_payroll_history')]);setAccounts(a.filter(x=>x.is_active));setEmployees(e);setHistory(h)}catch(err){setError(err.message)}},[ready])
- useEffect(()=>{void Promise.resolve().then(load)},[load])
- async function add(e){e.preventDefault();setError('');try{await callBackend('add_employee',{name:newName});setNewName('');await load()}catch(err){setError(err.message)}}
- async function post(e){e.preventDefault();setError('');setMessage('');const nums=[base,allowance,deduction,tax].map(Number);if(!nums.every(n=>Number.isSafeInteger(n)&&n>=0)){setError('Nominal harus bilangan rupiah tidak negatif.');return}
-  const net=nums[0]+nums[1]-nums[2]-nums[3];if(net<=0){setError('Gaji bersih harus positif.');return}
-  if(!window.confirm(`Posting gaji ${month} senilai ${formatRupiah(net)} bersih?`))return
-  setBusy(true);try{await callBackend('post_payroll',{employee_id:employee,month,paid_date:date,expense_account_id:expense,cash_account_id:cash,tax_account_id:taxAccount,deduction_account_id:deductionAccount,base_salary:nums[0],allowance:nums[1],other_deduction:nums[2],pph21_manual:nums[3],idempotency_key:key});setKey(crypto.randomUUID());setMessage('Payroll berhasil diposting');await load()}catch(err){setError(err.message)}finally{setBusy(false)}}
- return <div className="space-y-5"><PageHeader art eyebrow="Operasional" title="Payroll sederhana" subtitle="Daftar karyawan dan gaji bulanan diposting sekali per karyawan/periode ke jurnal." />
- <p role="note" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">PPh 21 di sini <strong>diisi manual</strong>, bukan hasil hitung TER/PTKP. Jangan gunakan kolom ini sebagai kalkulator atau bukti kepatuhan pajak. Siapkan akun kewajiban PPh 21 dan potongan lain di <Link className="underline" to="/journal/accounts">Bagan Akun</Link>.</p>
- {!ready?<p className="text-sm text-slate-600">Payroll memerlukan backend Go aktif.</p>:<><form onSubmit={add} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm"><h2 className="font-bold">Karyawan baru</h2><Input id="employee-name" label="Nama" value={newName} onChange={e=>setNewName(e.target.value)}/><Button type="submit" disabled={!newName.trim()}>Tambah karyawan</Button></form>
- <form onSubmit={post} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h2 className="font-bold">Posting gaji</h2><Select id="payroll-employee" label="Karyawan" value={employee} onChange={e=>setEmployee(e.target.value)}><option value="">Pilih karyawan</option>{employees.filter(x=>x.is_active).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</Select><div className="grid gap-3 sm:grid-cols-2"><Input id="payroll-month" type="month" label="Periode" value={month} onChange={e=>setMonth(e.target.value)}/><Input id="payroll-date" type="date" label="Tanggal dibayar" value={date} onChange={e=>setDate(e.target.value)}/><Input id="payroll-base" type="number" min="0" step="1" label="Gaji pokok (Rp)" value={base} onChange={e=>setBase(e.target.value)}/><Input id="payroll-allow" type="number" min="0" step="1" label="Tunjangan (Rp)" value={allowance} onChange={e=>setAllowance(e.target.value)}/><Input id="payroll-deduct" type="number" min="0" step="1" label="Potongan lain (Rp)" value={deduction} onChange={e=>setDeduction(e.target.value)}/><Input id="payroll-tax" type="number" min="0" step="1" label="PPh 21 manual (Rp)" value={tax} onChange={e=>setTax(e.target.value)}/></div>
- <div className="grid gap-3 sm:grid-cols-2"><Select id="payroll-expense" label="Akun beban gaji" value={expense} onChange={e=>setExpense(e.target.value)}><option value="">Pilih</option>{accounts.filter(a=>a.category==='EXPENSE').map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</Select><Select id="payroll-cash" label="Kas/bank pembayaran" value={cash} onChange={e=>setCash(e.target.value)}><option value="">Pilih</option>{accounts.filter(a=>['1101','1102'].includes(a.code)).map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</Select>{Number(tax)>0&&<Select id="payroll-tax-account" label="Utang PPh 21" value={taxAccount} onChange={e=>setTaxAccount(e.target.value)}><option value="">Pilih</option>{accounts.filter(a=>a.category==='LIABILITY').map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</Select>}{Number(deduction)>0&&<Select id="payroll-deduct-account" label="Utang potongan lain" value={deductionAccount} onChange={e=>setDeductionAccount(e.target.value)}><option value="">Pilih</option>{accounts.filter(a=>a.category==='LIABILITY').map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</Select>}</div><Button type="submit" disabled={busy||!employee||!expense||!cash||(Number(tax)>0&&!taxAccount)||(Number(deduction)>0&&!deductionAccount)}>Konfirmasi & posting gaji</Button></form></>}
- {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}{message&&<p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}{busy&&<Skeleton className="h-20 rounded-2xl"/>}
- {history&&<section className="space-y-2"><h2 className="font-bold">Riwayat gaji</h2>{history.map(r=><div key={r.id} className="rounded-xl bg-white p-3 text-sm shadow-sm"><strong>{r.name} · {r.month}</strong><p className="text-xs text-slate-500">Gaji bersih {formatRupiah(r.net_pay)} · PPh 21 manual {formatRupiah(r.pph21_manual)} · jurnal {r.journal_id.slice(0,8)}</p></div>)}</section>}
- </div>
+
+const today = () => {
+  const date = new Date()
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+}
+const monthNames = Array.from({ length: 12 }, (_, index) => new Intl.DateTimeFormat('id-ID', { month: 'long' }).format(new Date(2026, index, 1)))
+
+export default function PayrollPage() {
+  const [employees, setEmployees] = useState([])
+  const [history, setHistory] = useState(null)
+  const [accounts, setAccounts] = useState([])
+  const [newName, setNewName] = useState('')
+  const [employee, setEmployee] = useState('')
+  const [month, setMonth] = useState(() => today().slice(0, 7))
+  const [date, setDate] = useState(today)
+  const [base, setBase] = useState('')
+  const [allowance, setAllowance] = useState('0')
+  const [deduction, setDeduction] = useState('0')
+  const [tax, setTax] = useState('0')
+  const [expense, setExpense] = useState('')
+  const [cash, setCash] = useState('')
+  const [taxAccount, setTaxAccount] = useState('')
+  const [refundAccount, setRefundAccount] = useState('')
+  const [deductionAccount, setDeductionAccount] = useState('')
+  const [key, setKey] = useState(() => crypto.randomUUID())
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [profiles, setProfiles] = useState({})
+  const [profilesYear, setProfilesYear] = useState(null)
+  const [profileLoading, setProfileLoading] = useState(false)
+  const [ptkp, setPTKP] = useState('TK/0')
+  const [employmentStart, setEmploymentStart] = useState('1')
+  const [employmentEnd, setEmploymentEnd] = useState('12')
+  const [taxSubjectFullYear, setTaxSubjectFullYear] = useState(false)
+  const [pension, setPension] = useState('0')
+  const [auto, setAuto] = useState(true)
+  const [preview, setPreview] = useState(null)
+  const ready = isRealBackend()
+  const taxYear = Number(month.slice(0, 4))
+
+  const load = useCallback(async () => {
+    if (!ready) return
+    setProfileLoading(true)
+    setProfiles({})
+    setProfilesYear(null)
+    try {
+      const [accountRows, employeeRows, payrollRows, profileRows] = await Promise.all([
+        callBackend('get_accounts'),
+        callBackend('get_employees'),
+        callBackend('get_payroll_history'),
+        callBackend('get_employee_tax_profiles', { tax_year: taxYear }),
+      ])
+      setAccounts(accountRows.filter(account => account.is_active))
+      setEmployees(employeeRows)
+      setHistory(payrollRows)
+      setProfiles(profileRows)
+      setProfilesYear(taxYear)
+      const currentProfile = profileRows[employee]
+      setPTKP(currentProfile?.ptkp ?? 'TK/0')
+      setEmploymentStart(String(currentProfile?.start_month ?? 1))
+      setEmploymentEnd(String(currentProfile?.end_month ?? 12))
+      setTaxSubjectFullYear(currentProfile?.tax_subject_full_year === true)
+    } catch (loadError) {
+      setError(loadError.message)
+    } finally {
+      setProfileLoading(false)
+    }
+  }, [ready, taxYear, employee])
+
+  useEffect(() => { void Promise.resolve().then(load) }, [load])
+
+  async function add(event) {
+    event.preventDefault()
+    setError('')
+    try {
+      await callBackend('add_employee', { name: newName })
+      setNewName('')
+      await load()
+    } catch (addError) { setError(addError.message) }
+  }
+
+  async function post(event) {
+    event.preventDefault()
+    setError('')
+    setMessage('')
+    setPreview(null)
+    const numbers = [base, allowance, deduction, auto ? pension : tax].map(Number)
+    if (!numbers.every(number => Number.isSafeInteger(number) && number >= 0)) {
+      setError('Nominal harus bilangan rupiah tidak negatif.')
+      return
+    }
+    setBusy(true)
+    try {
+      const payload = {
+        employee_id: employee,
+        month,
+        paid_date: date,
+        expense_account_id: expense,
+        cash_account_id: cash,
+        tax_account_id: taxAccount,
+        refund_account_id: refundAccount,
+        deduction_account_id: deductionAccount,
+        base_salary: numbers[0],
+        allowance: numbers[1],
+        other_deduction: numbers[2],
+        pension: auto ? numbers[3] : 0,
+        pph21_manual: auto ? 0 : numbers[3],
+        idempotency_key: key,
+      }
+      const calculation = auto
+        ? await callBackend('preview_payroll_tax', payload)
+        : { tax: numbers[3], gross: numbers[0] + numbers[1], source: 'Manual; tidak dihitung otomatis', final_period: false }
+      setPreview(calculation)
+      const net = calculation.gross - numbers[2] - calculation.tax
+      if (net <= 0) throw Error('Gaji bersih (termasuk pengembalian bila ada) harus positif.')
+      if (calculation.tax > 0 && !taxAccount) throw Error('Pilih akun utang PPh 21 untuk pajak positif.')
+      if (calculation.tax < 0 && !refundAccount) throw Error('Pilih akun aset piutang/lebih bayar PPh 21 untuk mencatat pengembalian kepada pegawai.')
+      const taxLabel = calculation.tax < 0
+        ? `pengembalian ${formatRupiah(-calculation.tax)}`
+        : `pemotongan ${formatRupiah(calculation.tax)}`
+      const periodLabel = calculation.final_period ? ' · masa pajak terakhir' : ''
+      if (!window.confirm(`Pratinjau PPh 21 ${taxLabel}${periodLabel}. Posting gaji ${month}, bersih ${formatRupiah(net)}?`)) return
+      await callBackend(auto ? 'post_payroll_auto' : 'post_payroll', payload)
+      setKey(crypto.randomUUID())
+      setPreview(null)
+      setMessage('Payroll berhasil diposting.')
+      await load()
+    } catch (postError) { setError(postError.message) }
+    finally { setBusy(false) }
+  }
+
+  async function saveProfile(event) {
+    event.preventDefault()
+    setError('')
+    setMessage('')
+    setBusy(true)
+    try {
+      await callBackend('set_employee_tax_profile', {
+        employee_id: employee,
+        tax_year: taxYear,
+        ptkp,
+        start_month: Number(employmentStart),
+        end_month: Number(employmentEnd),
+        tax_subject_full_year: taxSubjectFullYear,
+      })
+      setMessage(`Profil PPh 21 tahun ${taxYear} tersimpan di SQLite.`)
+      await load()
+    } catch (saveError) { setError(saveError.message) }
+    finally { setBusy(false) }
+  }
+
+  const selectedProfile = profiles[employee]
+  const currentYearRuns = (history ?? []).filter(row => row.employee_id === employee && row.month.startsWith(String(taxYear)))
+  const lastPayrollMonth = currentYearRuns.reduce((last, row) => Math.max(last, Number(row.month.slice(5, 7))), 0)
+  const profileLocked = currentYearRuns.length > 0
+  const finalPeriodLocked = profileLocked && (!selectedProfile || lastPayrollMonth >= selectedProfile.end_month)
+  const profileMatches = profilesYear === taxYear && selectedProfile?.ptkp === ptkp && selectedProfile?.start_month === Number(employmentStart) && selectedProfile?.end_month === Number(employmentEnd) && selectedProfile?.tax_subject_full_year === taxSubjectFullYear
+  return <div className="space-y-5">
+    <PageHeader art eyebrow="Operasional" title="Payroll sederhana" subtitle="Gaji diposting ke jurnal; PPh 21 otomatis mengikuti masa kerja yang disimpan per tahun." />
+
+    <details className="rounded-2xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-950" role="note">
+      <summary className="cursor-pointer font-semibold text-blue-800">Panduan cakupan PPh 21 otomatis, pegawai masuk/keluar, dan pengembalian</summary>
+      <p className="mt-2 leading-relaxed">Otomatisasi ini hanya untuk pegawai tetap yang kewajiban pajak subjektifnya mencakup satu tahun kalender; masa kerja di pemberi kerja ini boleh lebih singkat. Atur PTKP, bulan mulai, dan bulan akhir, lalu posting berurutan sejak bulan mulai. TER PP 58/2023 dipakai sebelum masa terakhir; masa terakhir memakai rekonsiliasi Pasal 17 sesuai PMK 168/2023, dengan biaya jabatan paling banyak Rp500.000 per bulan kerja. Untuk pemotongan biasa (bukan DTP), selisih negatif dicatat sebagai refund kepada pegawai melalui akun aset piutang/lebih bayar. Pemotong tetap wajib mengembalikan kelebihan dan memberi bukti potong paling lambat akhir bulan berikutnya setelah masa pajak terakhir; aplikasi hanya membuat jurnal, tidak mentransfer uang, menerbitkan bukti potong, menyetor, atau melapor. Aturan DTP berbeda: PMK 105/2025 hanya mencakup pemberi kerja/pegawai dan sektor yang memenuhi syarat; kelebihan DTP tidak dikembalikan kepada pegawai dan kelebihan DTP pemberi kerja tidak dapat direstitusi atau dikompensasikan. PMK 6/2026 adalah skema khusus peserta magang lulusan perguruan tinggi, bukan perubahan umum PPh 21. Aplikasi belum menghitung atau melaporkan skema DTP tersebut. Penghasilan dari pemberi kerja lain tidak digabung; kewajiban pajak subjektif yang hanya mencakup sebagian tahun, perubahan PTKP tahun berjalan, dan koreksi setelah masa final perlu ditangani manual serta ditinjau ahli. Siapkan akun kewajiban PPh 21 dan potongan lain di <Link className="font-semibold underline" to="/journal/accounts">Bagan Akun</Link>.</p>
+    </details>
+
+    {!ready ? <p className="text-sm text-slate-600">Payroll memerlukan backend Go aktif.</p> : <>
+      <form onSubmit={add} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
+        <h2 className="font-bold">Karyawan baru</h2>
+        <Input id="employee-name" label="Nama" value={newName} onChange={event => setNewName(event.target.value)} />
+        <Button type="submit" disabled={!newName.trim()}>Tambah karyawan</Button>
+      </form>
+
+      <form onSubmit={post} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <h2 className="font-bold">Posting gaji</h2>
+        <Select id="payroll-employee" label="Karyawan" value={employee} onChange={event => setEmployee(event.target.value)}>
+          <option value="">Pilih karyawan</option>
+          {employees.filter(row => row.is_active).map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+        </Select>
+
+        <div className="space-y-2 rounded-xl bg-blue-50 p-3 text-sm">
+          <p>Profil PPh 21 tahun {taxYear}: <strong>{selectedProfile?.ptkp ?? 'belum diatur'}</strong>{selectedProfile ? ` · bulan kerja ${selectedProfile.start_month}–${selectedProfile.end_month} · status pajak ${selectedProfile.tax_subject_full_year ? 'satu tahun penuh' : 'sebagian tahun'}` : ''}</p>
+          <Select id="payroll-ptkp" label={`PTKP tahun ${taxYear}`} disabled={profileLoading || profileLocked} value={ptkp} onChange={event => setPTKP(event.target.value)}>
+            {['TK/0', 'TK/1', 'TK/2', 'TK/3', 'K/0', 'K/1', 'K/2', 'K/3'].map(value => <option key={value} value={value}>{value}</option>)}
+          </Select>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Select id="payroll-start-month" label="Bulan mulai bekerja pada tahun ini" disabled={profileLoading || profileLocked} value={employmentStart} onChange={event => setEmploymentStart(event.target.value)}>
+              {monthNames.map((name, index) => <option key={name} value={String(index + 1)}>{name}</option>)}
+            </Select>
+            <Select id="payroll-end-month" label="Bulan terakhir bekerja (atau Desember)" disabled={profileLoading || finalPeriodLocked} value={employmentEnd} onChange={event => setEmploymentEnd(event.target.value)}>
+              {monthNames.map((name, index) => index + 1 > lastPayrollMonth || index + 1 === selectedProfile?.end_month ? <option key={name} value={String(index + 1)}>{name}</option> : null)}
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <label className="flex gap-2 text-sm"><input id="payroll-tax-subject-full-year" type="checkbox" disabled={profileLoading || profileLocked} checked={taxSubjectFullYear} onChange={event => setTaxSubjectFullYear(event.target.checked)} />Kewajiban pajak subjektif berlaku satu tahun kalender penuh</label>
+            <p className="text-xs text-slate-600">Ini bukan lama bekerja. Pegawai yang mulai/berhenti kerja di tengah tahun dapat tetap memilih ini bila status subjek pajaknya memang berlaku sepanjang Januari–Desember. Jika status pajak mulai/berakhir di tengah tahun, jangan gunakan hitung otomatis.</p>
+          </div>
+          <Button type="button" disabled={!employee || busy || profileLoading || finalPeriodLocked} onClick={saveProfile}>Simpan profil tahun {taxYear}</Button>
+          {auto && employee && !taxSubjectFullYear && <p className="text-xs text-amber-800">Hitung otomatis hanya untuk status pajak subjektif satu tahun penuh. Jika status Anda parsial, kosongkan otomatis dan masukkan PPh 21 manual.</p>}
+          {auto && employee && taxSubjectFullYear && !profileMatches && <p className="text-xs text-amber-800">Simpan profil PPh 21 tahun {taxYear} sebelum mem-posting otomatis.</p>}
+        </div>
+
+        <label className="flex gap-2 text-sm"><input type="checkbox" checked={auto} onChange={event => setAuto(event.target.checked)} />Hitung PPh 21 otomatis (TER dan rekonsiliasi masa terakhir)</label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Input id="payroll-month" type="month" label="Periode" value={month} onChange={event => { setMonth(event.target.value); setPreview(null) }} />
+          <Input id="payroll-date" type="date" label="Tanggal dibayar" value={date} onChange={event => setDate(event.target.value)} />
+          <Input id="payroll-base" type="number" min="0" step="1" label="Gaji pokok (Rp)" value={base} onChange={event => setBase(event.target.value)} />
+          <Input id="payroll-allow" type="number" min="0" step="1" label="Tunjangan (Rp)" value={allowance} onChange={event => setAllowance(event.target.value)} />
+          <Input id="payroll-deduct" type="number" min="0" step="1" label="Potongan lain (Rp)" value={deduction} onChange={event => setDeduction(event.target.value)} />
+          {auto
+            ? <Input id="payroll-pension" type="number" min="0" step="1" label="Iuran pensiun karyawan yang memenuhi syarat (Rp)" value={pension} onChange={event => setPension(event.target.value)} />
+            : <Input id="payroll-tax" type="number" min="0" step="1" label="PPh 21 manual (tidak direkonsiliasi otomatis)" value={tax} onChange={event => setTax(event.target.value)} />}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Select id="payroll-expense" label="Akun beban gaji" value={expense} onChange={event => setExpense(event.target.value)}>
+            <option value="">Pilih</option>{accounts.filter(account => account.category === 'EXPENSE').map(account => <option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}
+          </Select>
+          <Select id="payroll-cash" label="Kas/bank pembayaran" value={cash} onChange={event => setCash(event.target.value)}>
+            <option value="">Pilih</option>{accounts.filter(account => ['1101', '1102'].includes(account.code)).map(account => <option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}
+          </Select>
+          <Select id="payroll-tax-account" label="Utang PPh 21 (wajib bila pajak positif)" value={taxAccount} onChange={event => setTaxAccount(event.target.value)}>
+            <option value="">Pilih</option>{accounts.filter(account => account.category === 'LIABILITY').map(account => <option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}
+          </Select>
+          <Select id="payroll-refund-account" label="Aset piutang/lebih bayar PPh 21 (wajib bila pajak negatif)" value={refundAccount} onChange={event => setRefundAccount(event.target.value)}>
+            <option value="">Pilih akun aset khusus</option>{accounts.filter(account => account.category === 'ASSET' && !['1101', '1102'].includes(account.code)).map(account => <option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}
+          </Select>
+          {Number(deduction) > 0 && <Select id="payroll-deduct-account" label="Utang potongan lain" value={deductionAccount} onChange={event => setDeductionAccount(event.target.value)}>
+            <option value="">Pilih</option>{accounts.filter(account => account.category === 'LIABILITY').map(account => <option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}
+          </Select>}
+        </div>
+        <Button type="submit" disabled={busy || !employee || !expense || !cash || (Number(deduction) > 0 && !deductionAccount) || (auto && (!taxSubjectFullYear || !selectedProfile?.tax_subject_full_year || !profileMatches || profileLoading))}>Konfirmasi & posting gaji</Button>
+      </form>
+    </>}
+
+    {preview && <section role="status" className="space-y-1 rounded-xl bg-blue-50 p-3 text-sm">
+      <p>Pratinjau PPh 21: {preview.tax < 0 ? `pengembalian ${formatRupiah(-preview.tax)}` : `pemotongan ${formatRupiah(preview.tax)}`} · {preview.source}</p>
+      {preview.final_period && <p>Rekonsiliasi masa terakhir · total pajak periode kerja {formatRupiah(preview.annual_tax)}.</p>}
+    </section>}
+    {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+    {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
+    {busy && <Skeleton className="h-20 rounded-2xl" />}
+
+    {history && <section className="space-y-2">
+      <h2 className="font-bold">Riwayat gaji</h2>
+      {history.map(row => <div key={row.id} className="rounded-xl bg-white p-3 text-sm shadow-sm">
+        <strong>{row.name} · {row.month}</strong>
+        <p className="text-xs text-slate-500">Gaji bersih {formatRupiah(row.net_pay)} · {row.pph21_manual < 0 ? `PPh 21 dikembalikan ${formatRupiah(-row.pph21_manual)}` : `PPh 21 dipotong ${formatRupiah(row.pph21_manual)}`} · jurnal {row.journal_id.slice(0, 8)}</p>
+      </div>)}
+    </section>}
+  </div>
 }

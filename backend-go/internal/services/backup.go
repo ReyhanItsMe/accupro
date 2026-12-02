@@ -20,20 +20,100 @@ import (
 	"time"
 )
 
-const snapshotFormat = "accupro-v20-financial-snapshot"
+const snapshotFormat = "accupro-v25-financial-snapshot"
+const previousSnapshotFormat = "accupro-v24-financial-snapshot"
+const intermediateSnapshotFormat = "accupro-v23-financial-snapshot"
+const legacySnapshotFormat = "accupro-v20-financial-snapshot"
 const portableMagic = "ACCUPORT20!"
 const internalMagic = "ACCUPRO20DB!"
 
 type Snapshot struct {
-	Format   string  `json:"format"`
-	Accounts [][]any `json:"accounts"`
-	Journals [][]any `json:"journals"`
-	Entries  [][]any `json:"entries"`
-	Settings [][]any `json:"settings"`
+	Format   string             `json:"format"`
+	Accounts [][]any            `json:"accounts"`
+	Journals [][]any            `json:"journals"`
+	Entries  [][]any            `json:"entries"`
+	Settings [][]any            `json:"settings"`
+	Modules  map[string][][]any `json:"modules,omitempty"`
 }
 
+// Ordered by foreign-key dependency. This is the complete non-secret financial schema;
+// license/security/migration markers deliberately remain bound to the current device.
+type snapshotModule struct{ name, columns string }
+
+var snapshotModules = []snapshotModule{
+	{"account_groups", "id,name"},
+	{"account_group_links", "account_id,group_id"},
+	{"journal_tags", "journal_id,kind,posting_key"},
+	{"period_closures", "period,journal_id,posting_key"},
+	{"budgets", "account_id,month,amount"},
+	{"open_items", "id,kind,party,due_date,amount,settled,account_id,origin_journal_id,posting_key,created_at"},
+	{"open_item_payments", "id,item_id,journal_id,amount,paid_date,posting_key"},
+	{"bank_clearings", "entry_id,cleared_date"},
+	{"bank_reconciliations", "as_of,statement_balance,book_balance,cleared_balance,posting_key,created_at"},
+	{"petty_cash_events", "id,journal_id,kind,posting_key"},
+	{"employees", "id,name,is_active"},
+	{"employee_tax_profiles", "employee_id,ptkp,full_year"},
+	{"employee_tax_year_profiles", "employee_id,tax_year,ptkp,start_month,end_month,tax_subject_full_year"},
+	{"payroll_runs", "id,employee_id,month,paid_date,base_salary,allowance,other_deduction,pph21_manual,net_pay,journal_id,posting_key"},
+	{"payroll_tax_details", "payroll_id,pension,category,rate_bps,annual_tax,source"},
+	{"payroll_tax_adjustments", "payroll_id,withholding,refund_account_id"},
+	{"inventory_items", "id,sku,name,method,inventory_account_id,cogs_account_id,revenue_account_id,quantity,total_cost"},
+	{"inventory_layers", "id,item_id,remaining_qty,unit_cost,purchased_at"},
+	{"inventory_movements", "id,item_id,kind,quantity,total_cost,sales_amount,journal_id,posting_key,transaction_date"},
+	{"fixed_assets", "id,name,acquired_date,cost,salvage,life_months,method,asset_account_id,accum_account_id,expense_account_id,acquisition_journal_id,posting_key,posted_months,accumulated"},
+	{"depreciation_postings", "asset_id,month,amount,journal_id,posting_key"},
+	{"tax_rules", "id,rate_bps,exempt_amount,turnover_limit,facility_years,berlaku_mulai,sumber"},
+	{"tax_business_profile", "id,taxpayer_type,prior_year_turnover,eligible,first_registered_year,tax_year"},
+	{"umkm_turnover", "id,month,turnover,taxable,tax,journal_id,posting_key,rule_id"},
+}
+
+var snapshotModulesV23 = func() []snapshotModule {
+	modules := make([]snapshotModule, 0, len(snapshotModules)-2)
+	for _, module := range snapshotModules {
+		if module.name != "employee_tax_year_profiles" && module.name != "payroll_tax_adjustments" {
+			modules = append(modules, module)
+		}
+	}
+	return modules
+}()
+
+var snapshotModulesV24 = func() []snapshotModule {
+	modules := append([]snapshotModule(nil), snapshotModules...)
+	for i := range modules {
+		if modules[i].name == "employee_tax_year_profiles" {
+			modules[i].columns = "employee_id,tax_year,ptkp,start_month,end_month"
+		}
+	}
+	return modules
+}()
+
+func snapshotRows(c *sql.DB, query string, count int) ([][]any, error) {
+	rows, e := c.Query(query)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	result := [][]any{}
+	for rows.Next() {
+		vals := make([]any, count)
+		ptrs := make([]any, count)
+		for i := range vals {
+			ptrs[i] = &vals[i]
+		}
+		if e = rows.Scan(ptrs...); e != nil {
+			return nil, e
+		}
+		for i, v := range vals {
+			if b, ok := v.([]byte); ok {
+				vals[i] = string(b)
+			}
+		}
+		result = append(result, vals)
+	}
+	return result, rows.Err()
+}
 func SnapshotData(c *sql.DB) ([]byte, error) {
-	s := Snapshot{Format: snapshotFormat, Accounts: [][]any{}, Journals: [][]any{}, Entries: [][]any{}, Settings: [][]any{}}
+	s := Snapshot{Format: snapshotFormat, Accounts: [][]any{}, Journals: [][]any{}, Entries: [][]any{}, Settings: [][]any{}, Modules: map[string][][]any{}}
 	definitions := []struct {
 		query string
 		cols  int
@@ -67,6 +147,13 @@ func SnapshotData(c *sql.DB) ([]byte, error) {
 			return nil, e
 		}
 	}
+	for _, m := range snapshotModules {
+		rows, err := snapshotRows(c, "SELECT "+m.columns+" FROM "+m.name+" ORDER BY 1", len(strings.Split(m.columns, ",")))
+		if err != nil {
+			return nil, err
+		}
+		s.Modules[m.name] = rows
+	}
 	return json.Marshal(s)
 }
 func applySnapshot(c *sql.DB, content []byte) error {
@@ -77,14 +164,37 @@ func applySnapshot(c *sql.DB, content []byte) error {
 	if e := json.Unmarshal(content, &s); e != nil {
 		return e
 	}
-	if s.Format != snapshotFormat || s.Accounts == nil || s.Journals == nil || s.Entries == nil || s.Settings == nil {
+	if (s.Format != snapshotFormat && s.Format != previousSnapshotFormat && s.Format != intermediateSnapshotFormat && s.Format != legacySnapshotFormat) || s.Accounts == nil || s.Journals == nil || s.Entries == nil || s.Settings == nil {
 		return errors.New("invalid snapshot format")
+	}
+	modules := []snapshotModule(nil)
+	if s.Format == snapshotFormat {
+		modules = snapshotModules
+	} else if s.Format == previousSnapshotFormat {
+		modules = snapshotModulesV24
+	} else if s.Format == intermediateSnapshotFormat {
+		modules = snapshotModulesV23
+	}
+	if modules != nil {
+		if len(s.Modules) != len(modules) {
+			return errors.New("snapshot modul tidak lengkap")
+		}
+		for _, module := range modules {
+			if s.Modules[module.name] == nil {
+				return errors.New("snapshot modul hilang: " + module.name)
+			}
+		}
 	}
 	tx, e := c.Begin()
 	if e != nil {
 		return e
 	}
 	defer tx.Rollback()
+	for i := len(snapshotModules) - 1; i >= 0; i-- {
+		if _, e = tx.Exec("DELETE FROM " + snapshotModules[i].name); e != nil {
+			return e
+		}
+	}
 	if _, e = tx.Exec("DELETE FROM journal_entries;DELETE FROM journals;DELETE FROM accounts;DELETE FROM app_settings;"); e != nil {
 		return e
 	}
@@ -100,6 +210,38 @@ func applySnapshot(c *sql.DB, content []byte) error {
 			if _, e = tx.Exec(item.query, row...); e != nil {
 				return e
 			}
+		}
+	}
+	if modules != nil {
+		for _, module := range modules {
+			cols := strings.Split(module.columns, ",")
+			marks := make([]string, len(cols))
+			for i := range marks {
+				marks[i] = "?"
+			}
+			query := "INSERT INTO " + module.name + "(" + module.columns + ") VALUES(" + strings.Join(marks, ",") + ")"
+			for _, row := range s.Modules[module.name] {
+				if len(row) != len(cols) {
+					return errors.New("snapshot modul row width invalid")
+				}
+				if _, e = tx.Exec(query, row...); e != nil {
+					return fmt.Errorf("restore %s: %w", module.name, e)
+				}
+			}
+		}
+	} else {
+		// Preserve reference configuration when importing a v0.20 portable backup.
+		if _, e = tx.Exec("INSERT OR IGNORE INTO tax_rules VALUES('umkm-pre2026',50,500000000,4800000000,7,'2022-12-20','PP 55/2022 Pasal 56-60'),('umkm-2026',50,500000000,4800000000,0,'2026-04-22','PP 20/2026 Pasal I angka 3-6 dan Pasal II');INSERT OR IGNORE INTO tax_business_profile(id,taxpayer_type) VALUES(1,'orang pribadi')"); e != nil {
+			return e
+		}
+	}
+	if s.Format == intermediateSnapshotFormat {
+		// v0.23 backups stored one PTKP profile per employee. Rebuild the year-scoped
+		// profiles for years that contain automatic payroll rows.
+		if _, e = tx.Exec(`INSERT OR IGNORE INTO employee_tax_year_profiles(employee_id,tax_year,ptkp,start_month,end_month)
+SELECT DISTINCT profile.employee_id,CAST(substr(run.month,1,4) AS INTEGER),profile.ptkp,1,12
+FROM employee_tax_profiles profile JOIN payroll_runs run ON run.employee_id=profile.employee_id JOIN payroll_tax_details detail ON detail.payroll_id=run.id`); e != nil {
+			return e
 		}
 	}
 	return tx.Commit()

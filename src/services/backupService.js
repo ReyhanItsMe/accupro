@@ -1,9 +1,9 @@
 /** Backup browser: hanya DATA browser, bukan lisensi atau database SQLite.
- * Rust nanti mengimplementasikan dialog folder, scheduler, backup SQLite/foto dan Drive.
+ * Cadangan JSON browser terpisah dari SQLite Go; scheduler dan cloud belum tersedia.
  */
 import { SETTINGS_KEY, refreshSettings, getSettings } from './settingsService.js'
 import { isTauri } from './tauriBridge.js'
-import * as AndroidFs from 'tauri-plugin-android-fs-api'
+import * as AndroidFs from './nativeFiles.js'
 import { withAndroidPicker } from '../hooks/useSecurity.js'
 
 const RECORD_KEYS = ['invoice', 'bills', 'receivable', 'payable'].map(kind => `accupro.records.${kind}`)

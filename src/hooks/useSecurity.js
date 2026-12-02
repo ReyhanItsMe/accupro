@@ -61,7 +61,9 @@ export function useSecurity() {
     const next = await callBackend('unlock_pin', { pin }); publish({ status: next, error: '' }); return next
   }, [])
   const recover = useCallback(async (recovery_code, new_pin) => {
-    const next = await callBackend('reset_pin', { recovery_code, new_pin }); publish({ status: next, error: '' }); return next
+    const result = await callBackend('reset_pin', { recovery_code, new_pin })
+    publish({ status: result.status, recoveryCode: result.recovery_code, error: '', ready: true })
+    return result.status
   }, [])
   const biometric = useCallback(async () => {
     if (!isTauri()) throw new Error('Biometrik hanya tersedia pada Android.')

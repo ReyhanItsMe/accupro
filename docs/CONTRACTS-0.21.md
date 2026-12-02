@@ -1,3 +1,5 @@
+> Arsip historis. Runtime lama dihapus dari 0.23.0; lihat README.md, CHANGELOG.md, dan RELEASE_STATUS_0.25.0.md untuk status terbaru.
+
 # Command contract audit (v0.20 Rust → v0.21 Go preview)
 
 All calls use `callBackend(name,payload)` from frozen UI; legacy module `tauriBridge.js` forwards these calls to the new independent `capacitorBridge.js`, which wraps payload as `{payload: ...}`. Go dispatcher unwraps it. Native Capacitor calls `AccuProNative.invoke({cmd,args: JSON.stringify({payload})})`, returning JSON through `{result: string}`. Dev HTTP calls `POST /api/invoke` with `{cmd,args:{payload}}` on loopback `127.0.0.1:8080`. All Rust reference models were inspected in `src-tauri/src/models/*.rs` and both adapters.

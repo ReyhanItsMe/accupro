@@ -1,4 +1,4 @@
-/** Halaman buat jurnal baru: JournalForm + simpan lewat journalService (Rust / fallback lokal). */
+/** Halaman buat jurnal baru: JournalForm + simpan lewat journalService (backend Go / fallback lokal). */
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import Skeleton from '../../components/atoms/Skeleton.jsx'

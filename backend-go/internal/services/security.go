@@ -160,28 +160,40 @@ func ChangePIN(c *sql.DB, s *Session, old, newPIN string) (models.SecurityStatus
 	}
 	return SecurityStatus(c, s)
 }
-func ResetPIN(c *sql.DB, s *Session, code, newPIN string) (models.SecurityStatus, error) {
+func ResetPIN(c *sql.DB, s *Session, code, newPIN string) (any, error) {
 	s.Unlocked = false
 	if !pinPattern.MatchString(newPIN) {
-		return models.SecurityStatus{}, errors.New("PIN invalid")
+		return nil, errors.New("PIN invalid")
 	}
 	v, e := pinState(c)
 	if e != nil {
-		return models.SecurityStatus{}, e
+		return nil, e
 	}
 	if v == nil || !verifySecret(strings.TrimSpace(code), v.recovery) {
-		return models.SecurityStatus{}, errors.New("INVALID_RECOVERY")
+		return nil, errors.New("INVALID_RECOVERY")
 	}
-	h, e := hashSecret(newPIN)
+	pinHash, e := hashSecret(newPIN)
 	if e != nil {
-		return models.SecurityStatus{}, e
+		return nil, e
 	}
-	_, e = c.Exec("UPDATE security_state SET pin_hash=?,failed_attempts=0,lock_until=0,biometric_enabled=0 WHERE id=1", h)
+	codeBytes, e := Random(18)
 	if e != nil {
-		return models.SecurityStatus{}, e
+		return nil, e
+	}
+	nextCode := base64.RawURLEncoding.EncodeToString(codeBytes)
+	recoveryHash, e := hashSecret(nextCode)
+	if e != nil {
+		return nil, e
+	}
+	if _, e = c.Exec("UPDATE security_state SET pin_hash=?,recovery_hash=?,failed_attempts=0,lock_until=0,biometric_enabled=0 WHERE id=1", pinHash, recoveryHash); e != nil {
+		return nil, e
 	}
 	s.Unlocked = true
-	return SecurityStatus(c, s)
+	status, e := SecurityStatus(c, s)
+	if e != nil {
+		return nil, e
+	}
+	return map[string]any{"status": status, "recovery_code": nextCode}, nil
 }
 func DisablePIN(c *sql.DB, s *Session, pin string) (models.SecurityStatus, error) {
 	if e := RequireUnlocked(c, s); e != nil {

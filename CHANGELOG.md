@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to AccuPro are documented here.
+
+## [0.25.0] — 2026-11-30
+
+### Connected
+- Tahun fiskal dan rancangan saldo awal kini tersimpan di Go SQLite. Pengguna dapat mengimpor rancangan browser lama secara eksplisit, memeriksa pratinjau, lalu mem-posting satu jurnal saldo awal per tahun; laporan dan Buku Besar ikut memakai jurnal tersebut.
+- Payroll PPh 21 memakai profil PTKP per tahun dan mendukung pegawai yang mulai/berhenti bekerja di tengah tahun jika status pajak subjektifnya mencakup setahun. Masa terakhir direkonsiliasi dengan Pasal 17; kelebihan pemotongan biasa dapat dijurnal sebagai refund pegawai ke akun aset piutang/lebih bayar.
+- PTKP, bulan mulai, dan cakupan status pajak dikunci setelah posting pada tahun itu; profil tahun lain terpisah. Penghasilan pemberi kerja lain tidak digabung; status pajak parsial, koreksi pasca-masa-final, dan mode manual memerlukan tinjauan manual.
+- Saldo awal dibatasi ke akun Neraca, memakai tanggal pertama bulan fiskal, dilindungi fingerprint dan kunci posting satu kali, serta ikut dalam backup SQLite/.apbak.
+
+### Improved
+- Panduan Payroll/PPh 21 membedakan kewajiban hukum pengembalian pemotongan biasa dari batas produk. DTP 2026 (PMK 105/2025 dan skema khusus PMK 6/2026) belum dihitung/dilaporkan; perlakuan lebih-bayar DTP tidak disamakan dengan refund biasa.
+- Panduan UMKM ditinjau ulang terhadap PP 20/2026: agregasi omzet untuk uji kelayakan, pengecualian, Rp500 juta bagi orang pribadi, transisi 2026, dan tidak adanya integrasi setor/lapor DJP dijelaskan lebih eksplisit.
+- PIN recovery kini menerbitkan kode pemulihan baru dan menonaktifkan biometrik lama. Android memakai `BIOMETRIC_STRONG` melalui `BiometricPrompt` dengan cipher per-pemakaian Android Keystore dan PIN fallback; `FLAG_SECURE` menghalangi screenshot/pratinjau recent-app. Proteksi biometrik khusus untuk aksi sensitif belum tersedia.
+- Halaman Backup & Restore membedakan JSON browser dari database SQLite terenkripsi dan menyediakan tautan langsung ke backup pembukuan. Snapshot portabel memakai format v25, mencakup profil status pajak dan refund payroll, menerima snapshot v24/v23 serta backup v0.20.
+
+## [0.24.0] — 2026-11-30
+
+### Connected
+- Halaman utama Invoice dan Tagihan kini memakai subledger AR/AP Go SQLite yang sama dengan Piutang/Utang; transaksi dan pembayaran mem-post jurnal, sehingga akun, Buku Besar, dan laporan ikut terbarui.
+- Statistik dan pengingat jatuh tempo membaca item Piutang/Utang dari SQLite; data lama hanya ditampilkan sebagai arsip baca-saja dan tidak diimpor tanpa pemetaan akun/tanggal.
+- Bridge web menggunakan URL same-origin `/api/invoke` dengan proxy Vite ke Go, bukan panggilan langsung browser ke localhost.
+
+### Changed
+- Wallpaper operasi hijau/teal diubah ke palet biru agar konsisten dengan tema AccuPro.
+
+## [0.23.1] — 2026-11-30
+
+### Fixed
+- Pemilihan periode bulan kini memakai popup AccuPro dengan pilihan bulan/tahun dan aksi Hapus, Batal, serta Setel; tidak lagi membuka picker native Android yang tampil berbeda.
+- Pilihan pada dialog `Select` tidak lagi memfokuskan kolom pencarian saat popup dibuka. Keyboard hanya muncul setelah pengguna menekan tombol **Cari pilihan**.
+- Animasi item sidebar yang muncul satu per satu dihapus; drawer tetap bergeser sebagai satu panel.
+- Header halaman tidak lagi memakai satu wallpaper yang sama. Tiga wallpaper lokal dibagikan per kelompok modul agar tampil lebih beragam tanpa satu gambar baru untuk setiap kartu.
+
+### Improved
+- Popup dan dialog memakai animasi spring/pop singkat, dengan dukungan preferensi reduced-motion sistem.
+
+## [0.23.0] — 2026-11-30
+
+### Added
+- Backend akuntansi offline Go + SQLite murni-Go, modul pajak dan payroll, migrasi additive, backup, serta integrasi laporan.
+- Pemindahan runtime Android ke Capacitor + Go dan penghapusan backend Rust/Tauri.

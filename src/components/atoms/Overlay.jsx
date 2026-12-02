@@ -40,7 +40,7 @@ export default function Overlay({ title, onClose, children, initialFocusRef, foo
     <div className="fixed inset-0 z-[100] flex items-end justify-center pb-[var(--app-safe-bottom)] sm:items-center sm:p-4" role="presentation">
       <div className="absolute inset-0 bg-slate-950/55 backdrop-blur-[2px] animate-fade-in" onClick={onClose} aria-hidden="true" />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={headingId}
-        className={`relative flex max-h-[min(85dvh,720px)] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl animate-fade-up sm:rounded-2xl ${maxWidth}`}>
+        className={`relative flex max-h-[min(85dvh,720px)] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl animate-pop-spring sm:rounded-2xl ${maxWidth}`}>
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
           <h2 id={headingId} className="min-w-0 truncate text-base font-bold text-slate-900">{title}</h2>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Tutup"

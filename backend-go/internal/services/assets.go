@@ -49,11 +49,17 @@ func CreateFixedAsset(c *sql.DB, name, date, method, assetID, accumID, expenseID
 	if len([]rune(name)) == 0 || len([]rune(name)) > 120 || !validDate(date) || (method != "STRAIGHT_LINE" && method != "DECLINING_200") || cost <= 0 || cost > safe || salvage < 0 || salvage >= cost || life < 1 || life > 600 || !validKey(key) || assetID == accumID {
 		return nil, errors.New("Detail aset tetap tidak valid")
 	}
- var assetCode string;if e:=c.QueryRow("SELECT code FROM accounts WHERE id=?",assetID).Scan(&assetCode);e!=nil||assetCode=="1101"||assetCode=="1102"||assetCode=="1201"{return nil,errors.New("Akun aset tetap harus berbeda dari kas/bank/piutang")}
+	var assetCode string
+	if e := c.QueryRow("SELECT code FROM accounts WHERE id=?", assetID).Scan(&assetCode); e != nil || assetCode == "1101" || assetCode == "1102" || assetCode == "1201" {
+		return nil, errors.New("Akun aset tetap harus berbeda dari kas/bank/piutang")
+	}
 	if e := accountCategory(c, assetID, "ASSET"); e != nil {
 		return nil, e
 	}
- var accumCode string;if e:=c.QueryRow("SELECT code FROM accounts WHERE id=?",accumID).Scan(&accumCode);e!=nil||accumCode=="1101"||accumCode=="1102"||accumCode=="1201"{return nil,errors.New("Akun akumulasi harus aset kontra tersendiri")}
+	var accumCode string
+	if e := c.QueryRow("SELECT code FROM accounts WHERE id=?", accumID).Scan(&accumCode); e != nil || accumCode == "1101" || accumCode == "1102" || accumCode == "1201" {
+		return nil, errors.New("Akun akumulasi harus aset kontra tersendiri")
+	}
 	if e := accountCategory(c, accumID, "ASSET"); e != nil {
 		return nil, e
 	}

@@ -1,3 +1,5 @@
+> Arsip historis. Runtime lama dihapus dari 0.23.0; lihat README.md, CHANGELOG.md, dan RELEASE_STATUS_0.25.0.md untuk status terbaru.
+
 # AccuPro v0.19.0-dev.3 — SECURITY PREVIEW, NOT A RELEASE
 
 **Do not treat this source or any APK built from it as an encrypted security release.**

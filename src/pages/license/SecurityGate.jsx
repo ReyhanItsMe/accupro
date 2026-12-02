@@ -50,7 +50,7 @@ export default function SecurityGate() {
           </form>}
         {(error || backendError) && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-700"><FiAlertCircle className="shrink-0" aria-hidden />{error || backendError}</p>}
       </section>
-      <p className="flex justify-center gap-2 text-center text-xs text-slate-500"><FiShield aria-hidden /> PIN mengunci aplikasi; backup/database belum terenkripsi pada tahap ini.</p>
+      <p className="flex justify-center gap-2 text-center text-xs text-slate-500"><FiShield aria-hidden /> PIN/biometrik hanya mengunci akses aplikasi, bukan kunci enkripsi. File SQLite dienkripsi terpisah; di Android, kunci database dibungkus Android Keystore.</p>
     </main>
   </div>
 }

@@ -2,7 +2,8 @@ import { Capacitor, registerPlugin } from '@capacitor/core'
 
 export const nativePlugin = registerPlugin('AccuProNative')
 const devServerEnabled = import.meta.env?.DEV === true && import.meta.env?.VITE_ACCUPRO_BACKEND === 'http'
-const DEV_URL = 'http://127.0.0.1:8080/api/invoke'
+// Browser calls same-origin; Vite proxies /api to the local Go dev server.
+const DEV_URL = '/api/invoke'
 
 export const isNative = () => Capacitor.isNativePlatform()
 export const isRealBackend = () => isNative() || devServerEnabled

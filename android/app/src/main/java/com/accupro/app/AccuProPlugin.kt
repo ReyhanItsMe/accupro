@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.util.Base64
+import android.util.Log
 import androidx.activity.result.ActivityResult
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -42,6 +43,12 @@ class AccuProPlugin: Plugin() {
     private fun ok(call: PluginCall, value: Any?) {
         val result = JSObject(); result.put("result", value); call.resolve(result)
     }
+    // The Go biometric flag is authoritative. After disabling it, a leftover alias cannot unlock the app.
+    // Keep cleanup best-effort so a committed PIN reset is not reported as a failed operation.
+    private fun deleteBiometricKeyBestEffort() {
+        try { AccuProBiometricKey.delete() }
+        catch (e: Exception) { Log.w("AccuPro", "Biometric Keystore cleanup failed; backend flag is authoritative", e) }
+    }
     @PluginMethod fun invoke(call: PluginCall) {
         if (!ready(call)) return
         val cmd = call.getString("cmd") ?: return call.reject("cmd missing")
@@ -51,31 +58,53 @@ class AccuProPlugin: Plugin() {
                        catch (e: Exception) { call.reject("Invalid biometric request"); return }
             val pin = body.optString("pin")
             if (body.optBoolean("enabled")) { prompt(call, true, pin); return }
-            try { ok(call, Mobile.biometricSet(pin,false)) } catch(e:Exception){call.reject(e.message ?: "PIN invalid")}
+            try {
+                val response = Mobile.biometricSet(pin, false)
+                deleteBiometricKeyBestEffort()
+                ok(call, response)
+            } catch (e: Exception) { call.reject(e.message ?: "PIN invalid") }
             return
         }
-        if (cmd == "unlock_biometric") { prompt(call,false,""); return }
+        if (cmd == "unlock_biometric") { prompt(call, false, ""); return }
+        if (cmd == "reset_pin" || cmd == "disable_pin") {
+            try {
+                val response = Mobile.invoke(cmd, args)
+                deleteBiometricKeyBestEffort()
+                ok(call, response)
+            } catch (e: Exception) { call.reject(e.message ?: "Backend error") }
+            return
+        }
         try { ok(call, Mobile.invoke(cmd,args)) } catch(e:Exception){ call.reject(e.message ?: "Backend error") }
     }
     private fun prompt(call: PluginCall, enable: Boolean, pin: String) {
         if (!ready(call)) return
         val allowed = BiometricManager.from(context).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
         if (allowed != BiometricManager.BIOMETRIC_SUCCESS) { call.reject("Biometrik kuat tidak tersedia; gunakan PIN"); return }
+        val cipher = try {
+            AccuProBiometricKey.cipherForPrompt(allowCreateOrRotate = enable)
+        } catch (e: Exception) {
+            call.reject(e.message ?: "Kunci biometrik tidak tersedia; masuk dengan PIN.")
+            return
+        }
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle(if(enable) "Aktifkan biometrik AccuPro" else "Buka AccuPro")
-            .setSubtitle("Verifikasi biometrik perangkat")
+            .setSubtitle("Verifikasi biometrik kuat pada perangkat")
             .setNegativeButtonText(if(enable) "Batal" else "Gunakan PIN")
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
             .build()
         val prompt = BiometricPrompt(activity as androidx.fragment.app.FragmentActivity,
             ContextCompat.getMainExecutor(context), object: BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    try { ok(call,if(enable) Mobile.biometricSet(pin,true) else Mobile.biometricUnlock()) }
-                    catch(e:Exception){call.reject(e.message ?: "Biometrik ditolak oleh backend")}
+                    try {
+                        val proof = result.cryptoObject?.cipher?.doFinal("AccuPro biometric gate v1".toByteArray(Charsets.UTF_8))
+                        check(!proof.isNullOrEmpty()) { "Verifikasi kriptografis biometrik gagal" }
+                        val response = if (enable) Mobile.biometricSet(pin, true) else Mobile.biometricUnlock()
+                        ok(call, response)
+                    } catch (e: Exception) { call.reject(e.message ?: "Biometrik ditolak oleh backend") }
                 }
                 override fun onAuthenticationError(code:Int, message:CharSequence) { call.reject("Biometrik dibatalkan/gagal: $message") }
             })
-        prompt.authenticate(info)
+        prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
     }
     @PluginMethod fun pickSave(call: PluginCall) {
         val file = call.getString("defaultFileName") ?: "backup.apbak"

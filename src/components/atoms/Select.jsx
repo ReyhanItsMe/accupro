@@ -1,5 +1,5 @@
 import { Children, isValidElement, useId, useRef, useState } from 'react'
-import { FiCheck, FiChevronDown, FiSearch } from 'react-icons/fi'
+import { FiCheck, FiChevronDown, FiSearch, FiX } from 'react-icons/fi'
 import Overlay from './Overlay.jsx'
 
 /** Mengonversi option / optgroup agar API Select lama tetap berlaku tanpa menampilkan native select. */
@@ -12,18 +12,41 @@ function readOptions(children, group = '') {
   })
 }
 
-/** Dropdown AccuPro berbentuk bottom sheet ber-search. Nilai & event onChange kompatibel dengan pemakai lama. */
+/** Pilihan tampil di popup; pencarian hanya membuka keyboard setelah ditekan secara eksplisit. */
 export default function Select({ label, id, name, value, onChange, error, className = '', children, disabled, ...props }) {
   const generatedId = useId()
   const selectId = id ?? name ?? generatedId
   const [open, setOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const [search, setSearch] = useState('')
   const searchRef = useRef(null)
   const options = readOptions(children)
   const selected = options.find((option) => option.value === String(value ?? ''))
   const filtered = options.filter((option) => `${option.label} ${option.group}`.toLocaleLowerCase('id-ID').includes(search.toLocaleLowerCase('id-ID')))
-  function close() { setOpen(false); setSearch('') }
-  function choose(option) { if (!option.disabled) { onChange?.({ target: { value: option.value, name } }); close() } }
+
+  function close() {
+    setOpen(false)
+    setSearchOpen(false)
+    setSearch('')
+  }
+
+  function beginSearch() {
+    setSearchOpen(true)
+    requestAnimationFrame(() => searchRef.current?.focus())
+  }
+
+  function closeSearch() {
+    setSearchOpen(false)
+    setSearch('')
+  }
+
+  function choose(option) {
+    if (!option.disabled) {
+      onChange?.({ target: { value: option.value, name } })
+      close()
+    }
+  }
+
   return (
     <div className={`flex min-w-0 flex-col gap-1 ${className}`}>
       {label && <label id={`${selectId}-label`} className="text-sm font-medium text-slate-700">{label}</label>}
@@ -35,10 +58,17 @@ export default function Select({ label, id, name, value, onChange, error, classN
         <FiChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
       {error && <p className="text-xs text-red-600">{error}</p>}
-      {open && <Overlay title={label ?? props['aria-label'] ?? 'Pilih opsi'} onClose={close} initialFocusRef={searchRef}>
-        <div className="relative mb-3"><FiSearch className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-400" aria-hidden />
-          <input ref={searchRef} type="text" value={search} onChange={event => setSearch(event.target.value)} placeholder="Cari pilihan…" aria-label="Cari pilihan"
-            className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-9 text-base focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none" />
+      {open && <Overlay title={label ?? props['aria-label'] ?? 'Pilih opsi'} onClose={close}>
+        <div className="mb-3">
+          {searchOpen ? <div className="relative flex items-center">
+            <FiSearch className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" aria-hidden />
+            <input ref={searchRef} type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Cari pilihan…" aria-label="Cari pilihan" autoComplete="off" spellCheck="false"
+              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pr-11 pl-9 text-base focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none" />
+            <button type="button" onClick={closeSearch} aria-label="Tutup pencarian" className="absolute right-1 grid h-9 w-9 cursor-pointer place-items-center rounded-lg text-slate-500 hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"><FiX aria-hidden /></button>
+          </div> : <button type="button" onClick={beginSearch} aria-label="Cari pilihan" aria-expanded="false"
+            className="flex h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-left text-sm text-slate-500 transition-colors hover:border-blue-300 hover:bg-blue-50/60 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none">
+            <FiSearch className="h-4 w-4" aria-hidden /><span>Cari pilihan</span>
+          </button>}
         </div>
         <div className="space-y-1" role="group" aria-label="Pilihan">
           {filtered.length === 0 && <p className="py-5 text-center text-sm text-slate-500">Tidak ada pilihan</p>}

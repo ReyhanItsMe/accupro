@@ -1,3 +1,5 @@
+> **ARSIP CHECKPOINT SEBELUM 0.23.0.** Temuan backup tidak lengkap yang disebut di bawah telah diperbaiki untuk snapshot baru v0.23; lihat [RELEASE_STATUS_0.25.0.md](RELEASE_STATUS_0.25.0.md). Ini bukan laporan status terbaru.
+
 # AccuPro — status perluasan akuntansi (checkpoint pengembangan)
 
 **Bukan rilis lengkap dari 11 fitur. Jangan dipakai untuk pelaporan pajak resmi atau upgrade APK produksi.** Keadaan pada 30 November 2026 (Asia/Jakarta). Kode baru belum diverifikasi pada APK/perangkat fisik; hasil GitHub Actions setelah perbaikan HTTP 429 belum diketahui.

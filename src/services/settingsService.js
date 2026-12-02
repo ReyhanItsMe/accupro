@@ -4,7 +4,7 @@ export const DEFAULT_SETTINGS = {
   business: { name: '', kind: 'usaha', address: '', phone: '', taxId: '', shopName: '', cashierLabel: '', receiptFooter: '', cashierMode: false },
   format: { symbol: 'Rp', decimals: '0', separators: 'id-ID' },
   fiscal: { startMonth: '1', openingDrafts: {} },
-  autoBackup: { interval: 'daily' }, // pilihan tersimpan; penjadwalan/folder belum berjalan sebelum Rust
+  autoBackup: { interval: 'daily' }, // pilihan tersimpan; penjadwalan/folder otomatis belum tersedia
 }
 
 function read() {

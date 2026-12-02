@@ -23,7 +23,7 @@ test('new adapter keeps wrapped args and reports backend errors', async () => {
     sent = { url, options }
     return { ok: true, json: async () => ({ configured: true, unlocked: true }) }
   }), { configured: true, unlocked: true })
-  assert.equal(sent.url, 'http://127.0.0.1:8080/api/invoke')
+  assert.equal(sent.url, '/api/invoke')
   assert.deepEqual(JSON.parse(sent.options.body), { cmd: 'unlock_pin', args })
   await assert.rejects(bridge.httpCommand('unlock_pin', args, async () => ({
     ok: false, status: 403, json: async () => ({ code: 'PIN_INVALID', error: 'PIN salah' }),

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -24,6 +25,14 @@ func TestOptionalPINRecoveryAndNoPlaintext(t *testing.T) {
 	token, _ := services.LicenseSign(models.LicensePayload{LicenseID: "id", DeviceID: a.Device, Plan: "MONTHLY", IssuedAt: time.Now().Unix() - 100, ExpiresAt: time.Now().Unix() + 86400}, priv)
 	if _, e = a.Invoke("activate_license", mustJSON(map[string]any{"payload": map[string]any{"license_token": token}})); e != nil {
 		t.Fatal(e)
+	}
+	for _, command := range []struct {
+		name string
+		args []byte
+	}{{"set_biometric_enabled", mustJSON(map[string]any{"payload": map[string]any{"pin": "123456", "enabled": true}})}, {"unlock_biometric", nil}} {
+		if _, err := a.Invoke(command.name, command.args); err == nil || !strings.Contains(err.Error(), "BIOMETRIC_UNAVAILABLE") {
+			t.Fatalf("public Go invoke accepted %s without Android BiometricPrompt: %v", command.name, err)
+		}
 	}
 	st, e := a.Invoke("get_security_status", nil)
 	if e != nil || !bytes.Contains(st, []byte(`"configured":false`)) {
@@ -55,8 +64,18 @@ func TestOptionalPINRecoveryAndNoPlaintext(t *testing.T) {
 	if _, e = a.Invoke("get_accounts", nil); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = a.Invoke("reset_pin", mustJSON(map[string]any{"payload": map[string]string{"recovery_code": setup.Code, "new_pin": "654321"}})); e != nil {
+	resetResult, e := a.Invoke("reset_pin", mustJSON(map[string]any{"payload": map[string]string{"recovery_code": setup.Code, "new_pin": "654321"}}))
+	if e != nil {
 		t.Fatal(e)
+	}
+	var rotated struct {
+		RecoveryCode string `json:"recovery_code"`
+	}
+	if e = json.Unmarshal(resetResult, &rotated); e != nil || len(rotated.RecoveryCode) != 24 || rotated.RecoveryCode == setup.Code {
+		t.Fatalf("recovery code was not rotated: %+v %v", rotated, e)
+	}
+	if _, e = a.Invoke("reset_pin", mustJSON(map[string]any{"payload": map[string]string{"recovery_code": setup.Code, "new_pin": "111222"}})); e == nil {
+		t.Fatal("previous recovery code remained reusable after reset")
 	}
 	b, e := os.ReadFile(filepath.Join(dir, "accupro-go-v21.enc"))
 	if e != nil {

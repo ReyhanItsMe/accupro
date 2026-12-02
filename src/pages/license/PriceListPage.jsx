@@ -1,3 +1,4 @@
+import { Browser } from '@capacitor/browser'
 import { Link } from 'react-router'
 import { FiArrowLeft, FiArrowRight, FiCheck, FiClock, FiMessageCircle, FiShield } from 'react-icons/fi'
 import logoHorizontal from '../../assets/logo/accupro-logo-horizontal.png'
@@ -19,7 +20,7 @@ export default function PriceListPage() {
   async function contact(event, url) {
     if (!isTauri()) return
     event.preventDefault()
-    try { const { openUrl } = await import('@tauri-apps/plugin-opener'); await openUrl(url) }
+    try { await Browser.open({ url }) }
     catch { window.open(url, '_blank', 'noopener,noreferrer') }
   }
 

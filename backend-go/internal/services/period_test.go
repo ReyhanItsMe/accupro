@@ -125,7 +125,7 @@ func TestAdditiveV4UpgradePreservesJournal(t *testing.T) {
 	if e = restored.DB.QueryRow("SELECT count(*) FROM journal_entries WHERE journal_id=?", j.ID).Scan(&n); e != nil || n != 2 {
 		t.Fatalf("lost old entries: %d %v", n, e)
 	}
-	if e = restored.DB.QueryRow("PRAGMA user_version").Scan(&n); e != nil || n != 11 {
+	if e = restored.DB.QueryRow("PRAGMA user_version").Scan(&n); e != nil || n != 14 {
 		t.Fatalf("upgrade version=%d %v", n, e)
 	}
 	if e = restored.DB.QueryRow("SELECT count(*) FROM journal_tags").Scan(&n); e != nil || n != 0 {

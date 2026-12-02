@@ -62,14 +62,24 @@ func accountCategory(c *sql.DB, id, category string) error {
 	return nil
 }
 func PostPayroll(c *sql.DB, employeeID, month, date, expenseID, cashID, taxID, deductionID, key string, base, allowance, deduction, tax int64) (any, error) {
+	return postPayroll(c, employeeID, month, date, expenseID, cashID, taxID, deductionID, "", key, base, allowance, deduction, tax, nil)
+}
+func postPayroll(c *sql.DB, employeeID, month, date, expenseID, cashID, taxID, deductionID, refundAccountID, key string, base, allowance, deduction, tax int64, calculation *TaxCalculation) (any, error) {
 	if e := budgetMonth(month); e != nil {
 		return nil, e
 	}
-	if !validDate(date) || date[:7] < month || !validKey(key) || base < 0 || allowance < 0 || deduction < 0 || tax < 0 || base > safe-allowance {
+	if !validDate(date) || date[:7] < month || !validKey(key) || base < 0 || allowance < 0 || deduction < 0 || tax < -safe || tax > safe || base > safe-allowance {
 		return nil, errors.New("Tanggal/nominal/kunci payroll tidak valid")
 	}
+	if calculation == nil && tax < 0 {
+		return nil, errors.New("Pengembalian PPh 21 hanya dapat diposting dari rekonsiliasi otomatis")
+	}
 	gross := base + allowance
-	if gross > safe || deduction > gross || tax > gross-deduction || gross-deduction-tax <= 0 {
+	if gross > safe || deduction > gross || tax > gross-deduction {
+		return nil, errors.New("Gaji bersih tidak valid")
+	}
+	net := gross - deduction - tax
+	if net <= 0 || net > safe {
 		return nil, errors.New("Gaji bersih tidak valid")
 	}
 	var name string
@@ -89,22 +99,60 @@ func PostPayroll(c *sql.DB, employeeID, month, date, expenseID, cashID, taxID, d
 			return nil, e
 		}
 	}
+	if tax < 0 {
+		if e := accountCategory(c, refundAccountID, "ASSET"); e != nil {
+			return nil, errors.New("Pilih akun aset piutang/lebih bayar PPh 21 untuk mencatat pengembalian")
+		}
+		var refundCode string
+		if e := c.QueryRow("SELECT code FROM accounts WHERE id=?", refundAccountID).Scan(&refundCode); e != nil || refundAccountID == cashID || refundCode == "1101" || refundCode == "1102" {
+			return nil, errors.New("Akun pengembalian PPh 21 harus akun aset non-kas khusus piutang/lebih bayar")
+		}
+	}
 	if deduction > 0 {
 		if e := accountCategory(c, deductionID, "LIABILITY"); e != nil {
 			return nil, e
 		}
 	}
-	net := gross - deduction - tax
-	lines := []models.CreateEntry{{AccountID: expenseID, Debit: gross}, {AccountID: cashID, Credit: net}}
+	lines := make([]models.CreateEntry, 0, 4)
+	if gross > 0 {
+		lines = append(lines, models.CreateEntry{AccountID: expenseID, Debit: gross})
+	}
+	lines = append(lines, models.CreateEntry{AccountID: cashID, Credit: net})
 	if deduction > 0 {
 		lines = append(lines, models.CreateEntry{AccountID: deductionID, Credit: deduction})
 	}
 	if tax > 0 {
 		lines = append(lines, models.CreateEntry{AccountID: taxID, Credit: tax})
+	} else if tax < 0 {
+		lines = append(lines, models.CreateEntry{AccountID: refundAccountID, Debit: -tax})
 	}
 	id := uuid.NewString()
+	journalTax := tax
+	if calculation != nil && tax < 0 {
+		journalTax = 0 // Legacy column has a nonnegative CHECK; the signed amount is stored below.
+	}
 	j, e := createJournalTagged(c, date, "Gaji "+name+" "+month, lines, "", "", func(tx *sql.Tx, j models.Journal) error {
-		_, err := tx.Exec(`INSERT INTO payroll_runs(id,employee_id,month,paid_date,base_salary,allowance,other_deduction,pph21_manual,net_pay,journal_id,posting_key) VALUES(?,?,?,?,?,?,?,?,?,?,?)`, id, employeeID, month, date, base, allowance, deduction, tax, net, j.ID, "payroll:"+key)
+		if calculation != nil {
+			current, checkErr := PreviewPayrollTax(tx, employeeID, month, base, allowance, calculation.Pension)
+			if checkErr != nil {
+				return checkErr
+			}
+			if current != *calculation {
+				return errors.New("Profil atau riwayat payroll berubah setelah pratinjau; hitung ulang sebelum posting")
+			}
+		}
+		_, err := tx.Exec(`INSERT INTO payroll_runs(id,employee_id,month,paid_date,base_salary,allowance,other_deduction,pph21_manual,net_pay,journal_id,posting_key) VALUES(?,?,?,?,?,?,?,?,?,?,?)`, id, employeeID, month, date, base, allowance, deduction, journalTax, net, j.ID, "payroll:"+key)
+		if err != nil || calculation == nil {
+			return err
+		}
+		if _, err = tx.Exec("INSERT INTO payroll_tax_details(payroll_id,pension,category,rate_bps,annual_tax,source) VALUES(?,?,?,?,?,?)", id, calculation.Pension, calculation.Category, calculation.RateBPS, calculation.AnnualTax, calculation.Source); err != nil {
+			return err
+		}
+		var refundAccount any
+		if tax < 0 {
+			refundAccount = refundAccountID
+		}
+		_, err = tx.Exec("INSERT INTO payroll_tax_adjustments(payroll_id,withholding,refund_account_id) VALUES(?,?,?)", id, tax, refundAccount)
 		return err
 	})
 	if e != nil {
@@ -113,7 +161,7 @@ func PostPayroll(c *sql.DB, employeeID, month, date, expenseID, cashID, taxID, d
 	return map[string]any{"id": id, "journal_id": j.ID, "net_pay": net}, nil
 }
 func PayrollHistory(c *sql.DB) ([]PayrollRun, error) {
-	rows, e := c.Query(`SELECT p.id,p.employee_id,e.name,p.month,p.paid_date,p.base_salary,p.allowance,p.other_deduction,p.pph21_manual,p.net_pay,p.journal_id FROM payroll_runs p JOIN employees e ON e.id=p.employee_id ORDER BY p.month DESC,e.name LIMIT 10001`)
+	rows, e := c.Query(`SELECT p.id,p.employee_id,e.name,p.month,p.paid_date,p.base_salary,p.allowance,p.other_deduction,COALESCE(a.withholding,p.pph21_manual),p.net_pay,p.journal_id FROM payroll_runs p JOIN employees e ON e.id=p.employee_id LEFT JOIN payroll_tax_adjustments a ON a.payroll_id=p.id ORDER BY p.month DESC,e.name LIMIT 10001`)
 	if e != nil {
 		return nil, e
 	}

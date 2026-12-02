@@ -1,3 +1,4 @@
+import { Browser } from '@capacitor/browser'
 import { useState } from 'react'
 import { FiArrowRight, FiCheck, FiCopy, FiMessageCircle, FiSmartphone, FiAlertCircle } from 'react-icons/fi'
 import { useLicense } from '../../hooks/useLicense.js'
@@ -36,7 +37,7 @@ export default function LicenseActivation({ renewal = false }) {
   async function contact(event) {
     if (!wa || !isTauri()) return
     event.preventDefault()
-    try { const { openUrl } = await import('@tauri-apps/plugin-opener'); await openUrl(wa) }
+    try { await Browser.open({ url: wa }) }
     catch { window.open(wa, '_blank', 'noopener,noreferrer') }
   }
 

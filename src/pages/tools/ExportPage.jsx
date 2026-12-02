@@ -27,6 +27,6 @@ export default function ExportPage() {
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h2 className="font-semibold">Jurnal</h2><p className="text-sm text-slate-500">{journals.length} jurnal, setiap baris akun diekspor terpisah.</p><Button onClick={exportJournals}><FiDownload aria-hidden /> Unduh CSV</Button></div>
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h2 className="font-semibold">Daftar Akun</h2><p className="text-sm text-slate-500">{accounts.length} akun beserta kode dan saldo normal.</p><Button onClick={exportAccounts}><FiDownload aria-hidden /> Unduh CSV</Button></div>
     </div>}
-    <p className="text-xs text-slate-500">CSV hanya berisi data jurnal & akun. Data administratif Invoice/Tagihan/Piutang/Hutang tersimpan terpisah di browser ini.</p>
+    <p className="text-xs text-slate-500">Jurnal dari modul terhubung mencakup posting invoice/tagihan, pembayaran, stok, aset, pajak, dan payroll. Detail subledger/aging serta preferensi ikut dalam backup SQLite/.apbak; CSV di sini hanya mengekspor jurnal dan akun. Arsip browser lama terpisah.</p>
   </div>
 }

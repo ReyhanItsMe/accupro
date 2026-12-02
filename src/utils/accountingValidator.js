@@ -1,6 +1,6 @@
 /**
  * Validasi awal keseimbangan Debit == Kredit di form.
- * Validasi di sini hanya untuk UX; validasi final tetap dilakukan di Rust (SQLite).
+ * Validasi di sini hanya untuk UX; validasi final tetap dilakukan di backend Go (SQLite).
  */
 
 /** Angka dibulatkan ke satuan Rupiah terdecil agar aman dari selisih desimal. */

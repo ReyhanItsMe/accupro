@@ -1,6 +1,6 @@
 /**
- * Data dummy saat tes tampilan di browser HP / vite dev (tanpa backend Rust).
- * Di app Tauri, data asli datang dari SQLite via tauriBridge.callCommand(...).
+ * Data dummy saat tes tampilan di browser HP / vite dev (tanpa backend Go).
+ * Di aplikasi native, data asli datang dari SQLite Go melalui facade kompatibilitas.
  *
  * Bentuk data di sini sekaligus menjadi "kontrak" sementara antara UI dan backend:
  *  Account : { code, name, type, normalBalance }

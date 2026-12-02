@@ -170,7 +170,51 @@ func (a *Engine) dispatch(cmd string, raw json.RawMessage, c *sql.DB) (any, erro
 	case "set_external_picker_active":
 		return nil, nil
 	case "set_biometric_enabled", "unlock_biometric":
-		return nil, errors.New("BIOMETRIC_UNAVAILABLE: Android biometric integration not verified")
+		return nil, errors.New("BIOMETRIC_UNAVAILABLE: biometric authentication must go through the Android BiometricPrompt")
+	case "get_fiscal_settings":
+		return services.GetFiscalSettings(c)
+	case "set_fiscal_start_month":
+		var p struct {
+			StartMonth int `json:"start_month"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.SetFiscalStartMonth(c, p.StartMonth)
+	case "get_opening_balance":
+		var p struct {
+			FiscalYear int `json:"fiscal_year"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.GetOpeningBalance(c, p.FiscalYear)
+	case "save_opening_balance_draft":
+		var p struct {
+			FiscalYear int                            `json:"fiscal_year"`
+			Lines      []services.OpeningBalanceInput `json:"lines"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.SaveOpeningBalanceDraft(c, p.FiscalYear, p.Lines)
+	case "preview_opening_balance":
+		var p struct {
+			FiscalYear int `json:"fiscal_year"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.PreviewOpeningBalance(c, p.FiscalYear)
+	case "post_opening_balance":
+		var p struct {
+			FiscalYear  int    `json:"fiscal_year"`
+			Fingerprint string `json:"fingerprint"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.PostOpeningBalance(c, p.FiscalYear, p.Fingerprint)
 	case "get_accounts":
 		return services.Accounts(c)
 	case "get_account_groups":
@@ -248,6 +292,80 @@ func (a *Engine) dispatch(cmd string, raw json.RawMessage, c *sql.DB) (any, erro
 			return nil, e
 		}
 		return services.PostInventory(c, p.ID, p.Kind, p.Date, p.CashID, p.Key, p.Qty, p.UnitPrice)
+	case "get_umkm_settings":
+		return services.UMKMSettings(c)
+	case "save_tax_business":
+		var p services.TaxBusiness
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return map[string]bool{"saved": true}, services.SaveTaxBusiness(c, p)
+	case "preview_umkm", "post_umkm":
+		var p struct {
+			Month       string `json:"month"`
+			Turnover    int64  `json:"turnover"`
+			Date        string `json:"transaction_date"`
+			ExpenseID   string `json:"expense_account_id"`
+			LiabilityID string `json:"liability_account_id"`
+			Key         string `json:"idempotency_key"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		if cmd == "preview_umkm" {
+			return services.PreviewUMKM(c, p.Month, p.Turnover)
+		}
+		return services.PostUMKM(c, p.Month, p.Turnover, p.Date, p.ExpenseID, p.LiabilityID, p.Key)
+	case "get_umkm_history":
+		return services.UMKMHistory(c)
+	case "set_employee_tax_profile":
+		var p struct {
+			EmployeeID         string `json:"employee_id"`
+			TaxYear            int    `json:"tax_year"`
+			PTKP               string `json:"ptkp"`
+			StartMonth         int    `json:"start_month"`
+			EndMonth           int    `json:"end_month"`
+			TaxSubjectFullYear *bool  `json:"tax_subject_full_year"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		fullYear := true
+		if p.TaxSubjectFullYear != nil {
+			fullYear = *p.TaxSubjectFullYear
+		}
+		return map[string]bool{"saved": true}, services.SetEmployeeTaxYearProfile(c, p.EmployeeID, p.TaxYear, p.PTKP, p.StartMonth, p.EndMonth, fullYear)
+	case "get_employee_tax_profiles":
+		var p struct {
+			TaxYear int `json:"tax_year"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.EmployeeTaxProfiles(c, p.TaxYear)
+	case "preview_payroll_tax", "post_payroll_auto":
+		var p struct {
+			EmployeeID  string `json:"employee_id"`
+			Month       string `json:"month"`
+			Date        string `json:"paid_date"`
+			ExpenseID   string `json:"expense_account_id"`
+			CashID      string `json:"cash_account_id"`
+			TaxID       string `json:"tax_account_id"`
+			DeductionID string `json:"deduction_account_id"`
+			RefundID    string `json:"refund_account_id"`
+			Key         string `json:"idempotency_key"`
+			Base        int64  `json:"base_salary"`
+			Allowance   int64  `json:"allowance"`
+			Deduction   int64  `json:"other_deduction"`
+			Pension     int64  `json:"pension"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		if cmd == "preview_payroll_tax" {
+			return services.PreviewPayrollTax(c, p.EmployeeID, p.Month, p.Base, p.Allowance, p.Pension)
+		}
+		return services.PostPayrollAutomatic(c, p.EmployeeID, p.Month, p.Date, p.ExpenseID, p.CashID, p.TaxID, p.DeductionID, p.RefundID, p.Key, p.Base, p.Allowance, p.Deduction, p.Pension)
 	case "add_employee":
 		var p struct {
 			Name string `json:"name"`
@@ -488,7 +606,7 @@ func (a *Engine) dispatch(cmd string, raw json.RawMessage, c *sql.DB) (any, erro
 		if e := decode(raw, &p); e != nil {
 			return nil, e
 		}
-		if !regexp.MustCompile(`^[a-zA-Z0-9._-]{1,128}$`).MatchString(p.Key) || len(p.Value) > 65536 {
+		if !regexp.MustCompile(`^[a-zA-Z0-9._-]{1,128}$`).MatchString(p.Key) || strings.HasPrefix(p.Key, "fiscal.") || len(p.Value) > 65536 {
 			return nil, errors.New("invalid settings")
 		}
 		_, e := c.Exec("INSERT INTO app_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", p.Key, p.Value)

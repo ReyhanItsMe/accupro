@@ -77,7 +77,7 @@ export default function SecurityPage() {
     </form>
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
       <h2 className="flex items-center gap-2 font-bold"><MdFingerprint className="text-blue-600" aria-hidden /> Biometrik</h2>
-      <p className="text-xs text-slate-600">Biometrik Android opsional dan hanya bisa diaktifkan setelah PIN. Saat mengaktifkan, verifikasi biometrik perangkat wajib berhasil. PIN selalu tersedia sebagai fallback.</p>
+      <p className="text-xs text-slate-600">Biometrik Android kuat bersifat opsional dan hanya dapat diaktifkan setelah PIN serta verifikasi perangkat berhasil. Prompt memakai operasi kriptografis per-pemakaian pada kunci Android Keystore; PIN tetap tersedia sebagai fallback. Perubahan biometrik yang membatalkan kunci memerlukan masuk dengan PIN lalu mengaktifkan ulang. Saat ini biometrik hanya membuka gate aplikasi, bukan meminta konfirmasi untuk setiap aksi sensitif.</p>
       {configured && <><label className="block text-sm">PIN saat ini<input type="password" inputMode="numeric" autoComplete="off" value={bioPin} onChange={e => setBioPin(e.target.value)} className={pinInput} /></label><button type="button" disabled={busy || !bioPin || !isTauri()} onClick={toggleBio} className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 disabled:opacity-50">{status?.biometric_enabled ? 'Nonaktifkan biometrik' : 'Aktifkan biometrik'}</button></>}
       {!configured && <p className="text-xs text-slate-500">Aktifkan PIN terlebih dahulu jika ingin menggunakan biometrik.</p>}
       {!isTauri() && <p className="text-xs text-slate-500">Biometrik tidak tersedia di browser/Termux.</p>}
@@ -91,7 +91,7 @@ export default function SecurityPage() {
     </section>}
     {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-    <p className="text-xs text-amber-800">PIN opsional melindungi akses dalam aplikasi. Database SQLite dan backup baru terenkripsi secara terpisah; PIN bukan kunci enkripsinya. Simpan kode pemulihan di tempat aman.</p>
+    <p className="text-xs text-amber-800">PIN/biometrik opsional membatasi akses UI, bukan kunci enkripsi database. Di Android, file SQLite dan backup lokal terenkripsi memakai kunci terpisah yang dibungkus Keystore; ekspor portabel .apbak memakai kode pemulihan sendiri. Screenshot, rekaman layar, dan pratinjau recent-app diblokir saat activity Android terlihat. Simpan kode pemulihan di tempat aman—kehilangan kunci perangkat tanpa backup portabel dapat membuat data tidak dapat dipulihkan.</p>
     {removing && <ConfirmDialog title="Nonaktifkan keamanan aplikasi?" description="PIN dan biometrik akan dihapus. Setelah itu lisensi aktif dapat langsung membuka aplikasi tanpa PIN. Data pembukuan tidak akan dihapus." confirmLabel="Ya, nonaktifkan" danger busy={busy} onClose={() => setRemoving(false)} onConfirm={disable} />}
   </div>
 }

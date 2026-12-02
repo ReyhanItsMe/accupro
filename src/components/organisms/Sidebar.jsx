@@ -2,7 +2,7 @@
  * Sidebar yang muncul dari kiri (dikontrol tombol ☰ di TopHeader).
  * Susunan: header (logo + tutup) → banner → navigasi per label seksi (tanpa sub-kategori)
  *          → opsi akun + tombol setelan → keluar.
- * Nama item panjang dipotong satu baris dengan elipsis (…). Item muncul berurutan (stagger) saat dibuka.
+ * Nama item panjang dipotong satu baris dengan elipsis (…). Isi menu tidak memakai animasi berurutan.
  */
 import { useEffect } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
@@ -13,17 +13,6 @@ import { useNetworkStatus } from '../../hooks/useNetworkStatus.js'
 import { showToast } from '../../hooks/useToast.js'
 import logoStacked from '../../assets/logo/accupro-logo-stacked.png'
 import banner from '../../assets/banner/sidebar-banner.png'
-
-const STAGGER_MS = 30
-
-function staggerStyle(open, index) {
-  return { transitionDelay: open ? `${80 + index * STAGGER_MS}ms` : '0ms' }
-}
-
-const itemMotion = (open) =>
-  `transition-[opacity,translate] duration-300 ease-out ${
-    open ? 'translate-x-0 opacity-100' : '-translate-x-3 opacity-0'
-  }`
 
 /** Satu baris: ikon + label (elipsis) + tag "Segera" bila belum ada halaman. */
 const rowClass = (active) =>
@@ -68,9 +57,6 @@ export default function Sidebar({ open, onClose }) {
   const initial = displayName.charAt(0).toUpperCase()
   const methodLabel = 'Lisensi lokal'
 
-  // Nomor urut global untuk stagger antar seksi
-  let rowIndex = 0
-
   return (
     <>
       {/* Latar gelap — klik untuk menutup */}
@@ -107,7 +93,7 @@ export default function Sidebar({ open, onClose }) {
         </div>
 
         {/* Banner */}
-        <div className={itemMotion(open)} style={staggerStyle(open, 0)}>
+        <div>
           <img
             src={banner}
             alt="AccuPro — Accounting Professional"
@@ -127,10 +113,9 @@ export default function Sidebar({ open, onClose }) {
               </p>
               <ul className="space-y-0.5">
                 {section.items.map((item) => {
-                  const index = rowIndex++
                   const active = item.to ? pathname === item.to : false
                   return (
-                    <li key={item.id} className={itemMotion(open)} style={staggerStyle(open, index + 1)}>
+                    <li key={item.id}>
                       {item.to ? (
                         <NavLink to={item.to} end={item.to === '/'} onClick={onClose} aria-label={item.label} className={rowClass(active)}>
                           <RowContent icon={item.icon} label={item.label} />
@@ -152,7 +137,7 @@ export default function Sidebar({ open, onClose }) {
             </section>
           ))}
 
-          <div className={`mt-4 ${itemMotion(open)}`} style={staggerStyle(open, rowIndex + 1)}>
+          <div className="mt-4">
             <Link
               to={PRIMARY.to}
               onClick={onClose}
@@ -166,7 +151,7 @@ export default function Sidebar({ open, onClose }) {
 
         {/* Opsi akun + tombol setelan */}
         <div className="space-y-2 border-t border-slate-100 p-3">
-          <div className={itemMotion(open)} style={staggerStyle(open, rowIndex + 2)}>
+          <div>
             <div className="flex items-center gap-1 rounded-xl bg-slate-50 p-1.5">
               <Link
                 to="/settings"

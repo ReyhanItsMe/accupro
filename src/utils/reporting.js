@@ -1,6 +1,6 @@
 /**
  * Kalkulasi ringkasan dari daftar jurnal (murni, tanpa efek samping).
- * Dipakai Dashboard, Laporan, Buku Besar. Nanti bisa diganti/dilengkapi query SQL di Rust.
+ * Dipakai Dashboard, Laporan, Buku Besar. Nanti bisa diganti/dilengkapi query SQL di backend Go.
  *
  * Kode akun: 1-xxx Aset, 2-xxx Kewajiban, 3-xxx Ekuitas, 4-xxx Pendapatan, 5-xxx Beban.
  */

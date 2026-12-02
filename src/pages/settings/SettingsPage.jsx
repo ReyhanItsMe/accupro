@@ -11,7 +11,7 @@ const groups = [
   { label: 'Usaha & pembukuan', links: [
     { to: '/settings/business', icon: FiBriefcase, title: 'Profil Usaha & Toko Kasir', caption: 'Identitas bisnis, nama toko, dan informasi struk' },
     { to: '/settings/format', icon: FiSliders, title: 'Format & Mata Uang', caption: 'Simbol Rupiah, desimal, dan pemisah angka' },
-    { to: '/settings/fiscal', icon: FiCalendar, title: 'Tahun Buku & Saldo Awal', caption: 'Awal tahun fiskal dan rancangan saldo awal per tahun' },
+    { to: '/settings/fiscal', icon: FiCalendar, title: 'Tahun Buku & Saldo Awal', caption: 'Awal tahun fiskal dan jurnal saldo awal per tahun' },
   ] },
   { label: 'Data & keamanan', links: [
     { to: '/storage', icon: FiHardDrive, title: 'Backup & Restore', caption: 'JSON lokal, rencana otomatis, penggunaan penyimpanan' },
@@ -42,6 +42,6 @@ export default function SettingsPage() {
     </section>)}
     <div className="grid grid-cols-2 gap-2"><Link to="/help" className="flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs font-semibold text-blue-800 hover:bg-blue-100"><FiHelpCircle aria-hidden /> Bantuan & FAQ</Link><Link to="/help/bug" className="flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs font-semibold text-blue-800 hover:bg-blue-100"><FiMessageSquare aria-hidden /> Lapor Bug</Link></div>
     <div className="flex flex-wrap gap-3 px-1 text-xs"><Link className="text-blue-700 hover:underline" to="/notifications"><FiBell className="inline" aria-hidden /> Notifikasi</Link><Link className="text-blue-700 hover:underline" to="/export">Ekspor CSV</Link></div>
-    <p className="flex items-center gap-2 px-1 text-xs text-slate-500"><FiInfo aria-hidden /> AccuPro v{pkg.version} · Lisensi Ed25519 diverifikasi offline oleh Rust</p>
+    <p className="flex items-center gap-2 px-1 text-xs text-slate-500"><FiInfo aria-hidden /> AccuPro v{pkg.version} · Lisensi Ed25519 diverifikasi offline oleh backend Go</p>
   </div>
 }

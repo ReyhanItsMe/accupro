@@ -1,10 +1,14 @@
 import DateField from './DateField.jsx'
+import MonthField from './MonthField.jsx'
 
-/** Input teks/numerik bermerek. Tanggal dirender lewat kalender AccuPro, bukan picker Chrome. */
+/** Input teks/numerik bermerek; pemilih tanggal dan bulan memakai dialog AccuPro, bukan picker WebView. */
 export default function Input({ label, id, name, error, hint, className = '', type = 'text', min, max, step, onChange, ...props }) {
   const inputId = id ?? name
   if (type === 'date') {
     return <DateField label={label} id={id} name={name} error={error} min={min} max={max} onChange={onChange} {...props} />
+  }
+  if (type === 'month') {
+    return <MonthField label={label} id={id} name={name} error={error} hint={hint} min={min} max={max} className={className} onChange={onChange} {...props} />
   }
   // Jangan pakai type=number: spinner & validasi bubble WebView tidak bisa distyling konsisten.
   const numeric = type === 'number'

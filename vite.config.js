@@ -6,24 +6,27 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
 
-  // Termux Chrome: npm run dev -> 5173; Tauri: npm run dev:tauri -> 1420.
+  // Termux Chrome: npm run dev -> 5173.
   clearScreen: false,
   server: {
     host: '127.0.0.1', // Termux test is intentionally accessible only on this device.
-    port: mode === 'termux' ? 5173 : 1420,
+    port: mode === 'termux' ? 5173 : 5173,
     strictPort: true,
     // Browser preview can render the locked gate; Termux default still binds loopback.
     allowedHosts: ['.e2b.app'],
-    watch: {
-      ignored: ['**/src-tauri/**'],
+    // Keep the browser on a same-origin URL; only Vite (not the browser) reaches Go localhost.
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+        headers: { Origin: 'http://127.0.0.1:5173' },
+      },
     },
   },
-  envPrefix: ['VITE_', 'TAURI_ENV_*'],
+  envPrefix: ['VITE_'],
 
   build: {
-    // Tauri memakai Chromium (Windows/Android) atau WebKit (macOS/Linux/iOS)
-    target: process.env.TAURI_ENV_PLATFORM === 'android' ? 'chrome105' : 'safari13',
-    minify: !process.env.TAURI_ENV_DEBUG,
-    sourcemap: !!process.env.TAURI_ENV_DEBUG,
+    // Capacitor Android uses Chromium WebView.
+    target: 'chrome105',
   },
 }))

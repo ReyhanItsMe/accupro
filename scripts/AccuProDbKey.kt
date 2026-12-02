@@ -13,7 +13,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** Device-bound random SQLCipher key. The Keystore key never leaves AndroidKeyStore.
  * The wrapped 256-bit data key is stored in private SharedPreferences only.
- * Existing ciphertext with a missing/invalid key fails closed in Rust; never reset the DB.
+ * Existing ciphertext with a missing/invalid key fails closed in the Go backend; never reset the DB.
  */
 object AccuProDbKey {
     private const val ALIAS = "accupro-v20-database-wrap"

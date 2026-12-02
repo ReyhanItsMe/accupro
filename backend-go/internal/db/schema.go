@@ -1,6 +1,7 @@
 package db
 
 import (
+	"database/sql"
 	"fmt"
 	"github.com/google/uuid"
 )
@@ -28,7 +29,7 @@ func (s *Store) Migrate() error {
 	if err := s.DB.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 11 {
+	if version > 14 {
 		return fmt.Errorf("future schema %d", version)
 	}
 	if version > 0 && version < 4 {
@@ -144,6 +145,85 @@ PRAGMA user_version=10;`); err != nil {
 		if _, err = tx.Exec(`CREATE TABLE IF NOT EXISTS fixed_assets(id TEXT PRIMARY KEY,name TEXT NOT NULL,acquired_date TEXT NOT NULL,cost INTEGER NOT NULL CHECK(cost>0),salvage INTEGER NOT NULL CHECK(salvage>=0 AND salvage<cost),life_months INTEGER NOT NULL CHECK(life_months BETWEEN 1 AND 600),method TEXT NOT NULL CHECK(method IN ('STRAIGHT_LINE','DECLINING_200')),asset_account_id TEXT NOT NULL REFERENCES accounts(id),accum_account_id TEXT NOT NULL REFERENCES accounts(id),expense_account_id TEXT NOT NULL REFERENCES accounts(id),acquisition_journal_id TEXT NOT NULL UNIQUE REFERENCES journals(id),posting_key TEXT NOT NULL UNIQUE,posted_months INTEGER NOT NULL DEFAULT 0,accumulated INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS depreciation_postings(asset_id TEXT NOT NULL REFERENCES fixed_assets(id),month TEXT NOT NULL,amount INTEGER NOT NULL CHECK(amount>0),journal_id TEXT NOT NULL UNIQUE REFERENCES journals(id),posting_key TEXT NOT NULL UNIQUE,PRIMARY KEY(asset_id,month));
 PRAGMA user_version=11;`); err != nil {
+			return err
+		}
+		if err = tx.Commit(); err != nil {
+			return err
+		}
+	}
+	if version < 12 {
+		tx, err := s.DB.Begin()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if _, err = tx.Exec(`CREATE TABLE IF NOT EXISTS tax_rules(id TEXT PRIMARY KEY,rate_bps INTEGER NOT NULL,exempt_amount INTEGER NOT NULL,turnover_limit INTEGER NOT NULL,facility_years INTEGER NOT NULL,berlaku_mulai TEXT NOT NULL,sumber TEXT NOT NULL);
+INSERT OR IGNORE INTO tax_rules VALUES('umkm-pre2026',50,500000000,4800000000,7,'2022-12-20','PP 55/2022 Pasal 56-60');
+INSERT OR IGNORE INTO tax_rules VALUES('umkm-2026',50,500000000,4800000000,0,'2026-04-22','PP 20/2026 Pasal I angka 3-6 dan Pasal II');
+CREATE TABLE IF NOT EXISTS tax_business_profile(id INTEGER PRIMARY KEY CHECK(id=1),taxpayer_type TEXT NOT NULL DEFAULT 'orang pribadi',prior_year_turnover INTEGER,eligible INTEGER NOT NULL DEFAULT 0,first_registered_year INTEGER,tax_year INTEGER);
+INSERT OR IGNORE INTO tax_business_profile(id,taxpayer_type) VALUES(1,'orang pribadi');
+CREATE TABLE IF NOT EXISTS umkm_turnover(id TEXT PRIMARY KEY,month TEXT NOT NULL UNIQUE,turnover INTEGER NOT NULL CHECK(turnover>=0),taxable INTEGER NOT NULL CHECK(taxable>=0),tax INTEGER NOT NULL CHECK(tax>=0),journal_id TEXT REFERENCES journals(id),posting_key TEXT NOT NULL UNIQUE,rule_id TEXT NOT NULL REFERENCES tax_rules(id));
+CREATE TABLE IF NOT EXISTS employee_tax_profiles(employee_id TEXT PRIMARY KEY REFERENCES employees(id),ptkp TEXT NOT NULL,full_year INTEGER NOT NULL CHECK(full_year=1));
+CREATE TABLE IF NOT EXISTS payroll_tax_details(payroll_id TEXT PRIMARY KEY REFERENCES payroll_runs(id),pension INTEGER NOT NULL CHECK(pension>=0),category TEXT NOT NULL,rate_bps INTEGER NOT NULL,annual_tax INTEGER,source TEXT NOT NULL);
+PRAGMA user_version=12;`); err != nil {
+			return err
+		}
+		if err = tx.Commit(); err != nil {
+			return err
+		}
+	}
+	if version < 13 {
+		tx, err := s.DB.Begin()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if _, err = tx.Exec(`CREATE TABLE IF NOT EXISTS employee_tax_year_profiles(employee_id TEXT NOT NULL REFERENCES employees(id),tax_year INTEGER NOT NULL CHECK(tax_year BETWEEN 1900 AND 2199),ptkp TEXT NOT NULL,start_month INTEGER NOT NULL CHECK(start_month BETWEEN 1 AND 12),end_month INTEGER NOT NULL CHECK(end_month BETWEEN start_month AND 12),PRIMARY KEY(employee_id,tax_year));
+INSERT OR IGNORE INTO employee_tax_year_profiles(employee_id,tax_year,ptkp,start_month,end_month)
+SELECT DISTINCT profile.employee_id,CAST(substr(run.month,1,4) AS INTEGER),profile.ptkp,1,12
+FROM employee_tax_profiles profile JOIN payroll_runs run ON run.employee_id=profile.employee_id JOIN payroll_tax_details detail ON detail.payroll_id=run.id;
+CREATE TABLE IF NOT EXISTS payroll_tax_adjustments(payroll_id TEXT PRIMARY KEY REFERENCES payroll_runs(id),withholding INTEGER NOT NULL CHECK(withholding BETWEEN -9007199254740991 AND 9007199254740991),refund_account_id TEXT REFERENCES accounts(id));
+PRAGMA user_version=13;`); err != nil {
+			return err
+		}
+		if err = tx.Commit(); err != nil {
+			return err
+		}
+	}
+	if version < 14 {
+		columns, err := s.DB.Query("PRAGMA table_info(employee_tax_year_profiles)")
+		if err != nil {
+			return err
+		}
+		hasTaxSubjectColumn := false
+		for columns.Next() {
+			var cid, notNull, primaryKey int
+			var name, columnType string
+			var defaultValue sql.NullString
+			if err = columns.Scan(&cid, &name, &columnType, &notNull, &defaultValue, &primaryKey); err != nil {
+				columns.Close()
+				return err
+			}
+			if name == "tax_subject_full_year" {
+				hasTaxSubjectColumn = true
+			}
+		}
+		err = columns.Err()
+		columns.Close()
+		if err != nil {
+			return err
+		}
+		tx, err := s.DB.Begin()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if !hasTaxSubjectColumn {
+			if _, err = tx.Exec("ALTER TABLE employee_tax_year_profiles ADD COLUMN tax_subject_full_year INTEGER NOT NULL DEFAULT 1 CHECK(tax_subject_full_year IN (0,1))"); err != nil {
+				return err
+			}
+		}
+		if _, err = tx.Exec("PRAGMA user_version=14"); err != nil {
 			return err
 		}
 		if err = tx.Commit(); err != nil {

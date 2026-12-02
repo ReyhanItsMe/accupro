@@ -1,6 +1,6 @@
 package models
 
-// JSON contract retained from src-tauri/src/models. Amounts/timestamps remain int64.
+// Legacy JSON contract retained for portable imports. Amounts/timestamps remain int64.
 type Account struct {
 	ID            string `json:"id"`
 	Code          string `json:"code"`

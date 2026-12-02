@@ -59,6 +59,7 @@ export const SIDEBAR_SECTIONS = [
       { id: 'jurnal-akun', label: 'Bagan Akun', icon: FiBook, to: '/journal/accounts' },
       { id: 'jurnal-penyesuaian', label: 'Penyesuaian', icon: FiFilePlus, to: '/journal/adjustment' },
       { id: 'jurnal-bank', label: 'Bank & Kas Kecil', icon: FiDollarSign, to: '/banking' },
+      { id: 'jurnal-tax', label: 'PPh final UMKM', icon: FiPercent, to: '/tax' },
       { id: 'jurnal-payroll', label: 'Payroll', icon: FiDollarSign, to: '/payroll' },
       { id: 'jurnal-stok', label: 'Stok & HPP', icon: FiLayers, to: '/inventory' },
       { id: 'jurnal-aset', label: 'Aset & Penyusutan', icon: FiLayers, to: '/assets' },

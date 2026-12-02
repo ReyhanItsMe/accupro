@@ -23,6 +23,7 @@ const RecordsPage = lazy(() => import('./pages/tools/RecordsPage.jsx'))
 const OpenItemsPage = lazy(() => import('./pages/tools/OpenItemsPage.jsx'))
 const BankingPage = lazy(() => import('./pages/tools/BankingPage.jsx'))
 const PayrollPage = lazy(() => import('./pages/tools/PayrollPage.jsx'))
+const TaxPage = lazy(() => import('./pages/tools/TaxPage.jsx'))
 const InventoryPage = lazy(() => import('./pages/tools/InventoryPage.jsx'))
 const FixedAssetsPage = lazy(() => import('./pages/tools/FixedAssetsPage.jsx'))
 const TransferPage = lazy(() => import('./pages/tools/TransferPage.jsx'))
@@ -70,15 +71,18 @@ export default function App() {
           <Route path="calculator/ppn" element={<CalculatorPage kind="ppn" />} />
           <Route path="calculator/discount" element={<CalculatorPage kind="discount" />} />
           <Route path="calendar" element={<CalendarPage />} />
-          <Route path="invoice" element={<RecordsPage kind="invoice" />} />
-          <Route path="bills" element={<RecordsPage kind="bills" />} />
-          <Route path="receivable" element={<OpenItemsPage kind="AR" />} />
-          <Route path="payable" element={<OpenItemsPage kind="AP" />} />
-          <Route path="tools/legacy/receivable" element={<RecordsPage kind="receivable" />} />
-          <Route path="tools/legacy/payable" element={<RecordsPage kind="payable" />} />
+          <Route path="invoice" element={<OpenItemsPage kind="AR" mode="invoice" />} />
+          <Route path="bills" element={<OpenItemsPage kind="AP" mode="bill" />} />
+          <Route path="receivable" element={<OpenItemsPage kind="AR" mode="receivable" />} />
+          <Route path="payable" element={<OpenItemsPage kind="AP" mode="payable" />} />
+          <Route path="tools/legacy/invoice" element={<RecordsPage kind="invoice" archive />} />
+          <Route path="tools/legacy/bills" element={<RecordsPage kind="bills" archive />} />
+          <Route path="tools/legacy/receivable" element={<RecordsPage kind="receivable" archive />} />
+          <Route path="tools/legacy/payable" element={<RecordsPage kind="payable" archive />} />
           <Route path="transfer" element={<TransferPage />} />
           <Route path="banking" element={<BankingPage />} />
           <Route path="payroll" element={<PayrollPage />} />
+          <Route path="tax" element={<TaxPage />} />
           <Route path="inventory" element={<InventoryPage />} />
           <Route path="assets" element={<FixedAssetsPage />} />
           <Route path="scan" element={<ScanPage />} />

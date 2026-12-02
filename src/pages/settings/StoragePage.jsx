@@ -1,7 +1,7 @@
-/** Backup manual browser JSON; UI auto-backup/cloud menunggu Rust & lisensi offline. */
+/** Backup manual browser JSON; UI auto-backup/cloud belum aktif. */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { FiDownload, FiFolder, FiHardDrive, FiClock, FiImage, FiDatabase } from 'react-icons/fi'
+import { FiDownload, FiFolder, FiHardDrive, FiClock, FiImage, FiDatabase, FiInfo } from 'react-icons/fi'
 import Button from '../../components/atoms/Button.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import FilePicker from '../../components/atoms/FilePicker.jsx'
@@ -14,7 +14,7 @@ import { updateSettings } from '../../services/settingsService.js'
 import { saveBackupFile, readBackupFile, restoreBackup, storageUsage, formatBytes } from '../../services/backupService.js'
 import { showToast } from '../../hooks/useToast.js'
 import { isRealBackend, isTauri, callBackend } from '../../services/tauriBridge.js'
-import * as AndroidFs from 'tauri-plugin-android-fs-api'
+import * as AndroidFs from '../../services/nativeFiles.js'
 import { refreshSecurity, useSecurity, withAndroidPicker } from '../../hooks/useSecurity.js'
 
 export default function StoragePage() {
@@ -153,8 +153,8 @@ export default function StoragePage() {
     catch { setError('Gagal menyimpan pilihan jadwal.') }
   }
   return <div className="space-y-5">
-    <SettingsHeader title="Backup & Restore" subtitle="Kelola data lokal dan rencana cadangan otomatis." />
-    {isRealBackend() && <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Penting: backup/restore JSON di halaman ini hanya mencakup data browser. Jurnal SQLite tidak masuk backup/restore JSON browser. Gunakan fitur backup SQLite terpisah di bawah; jangan campur kedua jenis backup.</p>}
+    <SettingsHeader title="Backup & Restore" subtitle="Pilih cadangan browser atau pembukuan SQLite sesuai data yang ingin diamankan." />
+    {isRealBackend() && <section role="note" aria-label="Jenis backup AccuPro" className="space-y-3 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-950"><div className="flex items-center gap-2"><FiInfo className="shrink-0 text-blue-700" aria-hidden /><h2 className="font-semibold">Pilih cadangan sesuai data</h2></div><div className="grid gap-3 sm:grid-cols-2"><div><strong>JSON browser</strong><p className="mt-1 text-xs leading-relaxed text-blue-900">Jurnal demo/localStorage, preferensi, dan arsip browser. Tidak berisi jurnal Go/SQLite.</p></div><div><strong>SQLite / .apbak</strong><p className="mt-1 text-xs leading-relaxed text-blue-900">Akun, jurnal, subledger, dan transaksi modul. Gunakan opsi terenkripsi di halaman ini.</p><a href="#sqlite-backup" className="mt-1 inline-block text-xs font-semibold text-blue-800 underline">Lihat backup pembukuan ↓</a></div></div></section>}
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center gap-2"><FiHardDrive className="text-blue-700" aria-hidden /><h2 className="font-semibold">Penggunaan Penyimpanan</h2></div>
       {usage.isLoading ? <Skeleton className="h-20 w-full rounded-xl" /> : <div className="grid grid-cols-2 gap-2 text-sm">
@@ -164,14 +164,14 @@ export default function StoragePage() {
       <p className="flex items-center gap-1 text-xs text-slate-500"><FiImage aria-hidden /> Nota/foto tersimpan: 0 · pratinjau struk belum disimpan permanen.</p>
       <p className="text-xs text-slate-500">Angka data lokal adalah perkiraan ukuran teks JSON; penggunaan origin dapat mencakup cache. {dbInfo ? `File utama SQLite: ${formatBytes(dbInfo.db_size_bytes)} (belum termasuk WAL).` : 'Ukuran SQLite belum tersedia tanpa backend.'}</p>
     </section>
-    <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center gap-2"><FiFolder className="text-blue-700" aria-hidden /><h2 className="font-semibold">Backup manual</h2></div>
+    <section id="browser-backup" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex items-center gap-2"><FiFolder className="text-blue-700" aria-hidden /><h2 className="font-semibold">Backup JSON browser</h2></div>
       <p className="text-sm text-slate-600">Simpan JSON terenkripsi berisi jurnal demo browser, catatan keuangan browser, profil usaha, preferensi, rancangan saldo awal, urutan menu dan cache kurs. Jurnal SQLite tidak termasuk.</p>
       <Button onClick={backup} disabled={busy}><FiDownload aria-hidden />{busy ? 'Memproses…' : 'Simpan JSON'}</Button>
       {exportCode && <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"><strong>Simpan kode pemulihan file JSON ini sekarang (hanya ditampilkan sekali):</strong><code className="mt-2 block select-all break-all font-bold tracking-wide">{exportCode}</code><p className="mt-2 text-xs">File tidak dapat dipulihkan tanpa kode ini. Jangan simpan kode dalam file backup yang sama.</p><button type="button" className="mt-3 rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white" onClick={() => setExportCode('')}>Saya sudah menyimpannya</button></div>}
       <p className="text-xs text-slate-500">Jika perangkat mendukung dialog Simpan Sebagai, pilih folder dan nama file. Jika tidak, file masuk folder Unduhan. Backup JSON browser tidak mencakup database SQLite, token lisensi, atau foto struk yang belum disimpan.</p>
     </section>
-    {isRealBackend() && <section className="space-y-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm">
+    {isRealBackend() && <section id="sqlite-backup" className="space-y-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm">
       <div className="flex items-center gap-2"><FiDatabase className="text-blue-700" aria-hidden /><h2 className="font-semibold">Snapshot database terenkripsi (akun & jurnal)</h2></div>
       <p className="text-xs text-slate-600">Backup terenkripsi disimpan di folder privat aplikasi: {dbInfo?.backup_directory ?? 'Memuat…'}. Backup baru v0.20 terenkripsi dengan kunci perangkat. Backup .db lama tetap berada di lokasi lamanya dan belum dienkripsi; jangan bagikan berkas lama. Folder privat tidak terlihat di pengelola berkas dan akan hilang saat aplikasi dihapus; gunakan ekspor portabel terenkripsi di bawah. Jangan menganggap backup internal sebagai satu-satunya cadangan. Restore membuat snapshot sebelum menimpa database aktif.</p>
       <Button disabled={dbBusy} onClick={dbBackup}>{dbBusy ? 'Memproses…' : 'Buat snapshot terenkripsi'}</Button>
@@ -189,10 +189,10 @@ export default function StoragePage() {
       <div className="flex items-center gap-2"><FiClock className="text-blue-700" aria-hidden /><h2 className="font-semibold">Auto Backup</h2><span className="ml-auto rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">Belum aktif</span></div>
       <Select id="backup-interval" label="Rencana frekuensi" value={settings.autoBackup.interval} onChange={e => setIntervalValue(e.target.value)}><option value="daily">Setiap hari</option><option value="weekly">Setiap minggu</option><option value="monthly">Setiap bulan</option></Select>
       <Button variant="secondary" disabled><FiFolder aria-hidden /> Pilih folder otomatis</Button>
-      <p className="text-xs text-slate-500">Jadwal hanya preferensi tersimpan, belum berjalan. Memilih folder, izin akses, dan scheduler background harus ditangani Rust; browser tidak dapat menjanjikan backup saat aplikasi tertutup.</p>
+      <p className="text-xs text-slate-500">Jadwal hanya preferensi tersimpan, belum berjalan. Memilih folder, izin akses, dan scheduler background harus ditangani layanan native; browser tidak dapat menjanjikan backup saat aplikasi tertutup.</p>
     </section>
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center gap-2"><FiDownload className="text-blue-700" aria-hidden /><h2 className="font-semibold">Restore dari file</h2></div>
+      <div className="flex items-center gap-2"><FiDownload className="text-blue-700" aria-hidden /><h2 className="font-semibold">Restore JSON browser</h2></div>
       <p className="text-sm text-slate-600">Pilih JSON dari Files/berkas perangkat (termasuk backup versi 0.8–0.9). Data lokal saat ini akan ditimpa setelah konfirmasi.</p>
       {onAndroid ? <Button variant="secondary" disabled={busy} onClick={pickAndroidJson}>Pilih JSON melalui Berkas Android</Button> : <FilePicker label={busy ? 'Memeriksa…' : 'Pilih file JSON'} accept=".json,.apjson,application/json" disabled={busy} onChange={selectFile} />}
     </section>

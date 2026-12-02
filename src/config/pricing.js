@@ -1,5 +1,5 @@
 // Katalog publik dibundel di frontend agar dapat dilihat tanpa internet/lisensi.
-// Perubahan harga membutuhkan rilis APK baru; tidak dipakai untuk verifikasi Rust.
+// Perubahan harga membutuhkan rilis APK baru; tidak dipakai untuk verifikasi lisensi native.
 // "Bulan" pada lisensi manual = 30 hari; paket tahunan = 365 hari.
 export const pricePlans = Object.freeze([
   { id: '1-month', label: '1 Bulan', months: 1, days: 30, price: 15_000 },

@@ -26,7 +26,10 @@ func CreateInventoryItem(c *sql.DB, sku, name, method, inventoryID, cogsID, reve
 	if len(item.SKU) < 1 || len(item.SKU) > 32 || len([]rune(item.Name)) < 1 || len([]rune(item.Name)) > 120 || (method != "FIFO" && method != "AVERAGE") {
 		return InventoryItem{}, errors.New("SKU/nama/metode persediaan tidak valid")
 	}
- var assetCode string;if e:=c.QueryRow("SELECT code FROM accounts WHERE id=?",inventoryID).Scan(&assetCode);e!=nil||assetCode=="1101"||assetCode=="1102"||assetCode=="1201"{return InventoryItem{},errors.New("Akun persediaan harus aset tersendiri, bukan kas/bank/piutang")}
+	var assetCode string
+	if e := c.QueryRow("SELECT code FROM accounts WHERE id=?", inventoryID).Scan(&assetCode); e != nil || assetCode == "1101" || assetCode == "1102" || assetCode == "1201" {
+		return InventoryItem{}, errors.New("Akun persediaan harus aset tersendiri, bukan kas/bank/piutang")
+	}
 	for _, a := range []struct{ id, category string }{{inventoryID, "ASSET"}, {cogsID, "EXPENSE"}, {revenueID, "REVENUE"}} {
 		if e := accountCategory(c, a.id, a.category); e != nil {
 			return InventoryItem{}, e
