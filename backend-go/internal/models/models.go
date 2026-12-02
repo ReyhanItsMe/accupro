@@ -26,6 +26,7 @@ type Journal struct {
 	Description     string         `json:"description"`
 	CreatedAt       string         `json:"created_at"`
 	Entries         []JournalEntry `json:"entries"`
+	Kind            string         `json:"kind,omitempty"`
 }
 type CreateEntry struct {
 	AccountID string  `json:"account_id"`

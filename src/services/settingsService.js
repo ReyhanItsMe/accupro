@@ -1,7 +1,7 @@
 /** Preferensi frontend tersimpan per perangkat. Tidak menyimpan token, PIN, maupun kredensial. */
 export const SETTINGS_KEY = 'accupro.settings.v1'
 export const DEFAULT_SETTINGS = {
-  business: { name: '', kind: 'usaha', address: '', phone: '', taxId: '', shopName: '', cashierLabel: '', receiptFooter: '' },
+  business: { name: '', kind: 'usaha', address: '', phone: '', taxId: '', shopName: '', cashierLabel: '', receiptFooter: '', cashierMode: false },
   format: { symbol: 'Rp', decimals: '0', separators: 'id-ID' },
   fiscal: { startMonth: '1', openingDrafts: {} },
   autoBackup: { interval: 'daily' }, // pilihan tersimpan; penjadwalan/folder belum berjalan sebelum Rust

@@ -1,7 +1,7 @@
 /** Ringkasan laporan: kartu interaktif + tren 6 bulan yang dihitung dari jurnal. */
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
-import { FiPieChart, FiTrendingUp, FiActivity, FiArrowRight, FiAlertCircle } from 'react-icons/fi'
+import { FiPieChart, FiTrendingUp, FiActivity, FiArrowRight, FiAlertCircle, FiBarChart2 } from 'react-icons/fi'
 import PageHeader from '../../components/molecules/PageHeader.jsx'
 import Skeleton from '../../components/atoms/Skeleton.jsx'
 import Button from '../../components/atoms/Button.jsx'
@@ -22,12 +22,15 @@ export default function ReportsPage() {
     { to: '/reports/balance-sheet', label: 'Neraca', caption: 'Posisi aset · kumulatif', amount: sheet.totalAset, icon: FiPieChart, tone: 'blue' },
     { to: '/reports/income-statement', label: 'Laba Rugi', caption: 'Pendapatan − beban', amount: income.labaBersih, icon: FiTrendingUp, tone: 'emerald' },
     { to: '/reports/cash-flow', label: 'Arus Kas', caption: 'Kas masuk − keluar', amount: flow.net, icon: FiActivity, tone: 'violet' },
+    { to: '/reports/equity-changes', label: 'Perubahan Modal', caption: 'Saldo modal akhir', amount: sheet.totalEkuitas, icon: FiTrendingUp, tone: 'blue' },
+    { to: '/reports/trial-balance', label: 'Neraca Saldo', caption: 'Sebelum dan sesudah penyesuaian', amount: null, icon: FiPieChart, tone: 'violet' },
+    { to: '/reports/budget', label: 'Anggaran & Rasio', caption: 'Target dan realisasi bulanan', amount: null, icon: FiBarChart2, tone: 'blue' },
   ]
   return <div className="space-y-5">
     <PageHeader art eyebrow="Wawasan keuangan" title="Laporan" subtitle="Ubah transaksi menjadi gambaran yang mudah dibaca dan ditindaklanjuti." />
     {error ? <div role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-700"><FiAlertCircle className="mr-2 inline" aria-hidden />{error.message}<Button variant="secondary" size="sm" className="ml-2" onClick={refresh}>Coba lagi</Button></div> : <>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {isLoading ? Array.from({length:3},(_,i)=><Skeleton key={i} className="h-28 rounded-2xl" />) : cards.map(card=><InsightCard key={card.to} icon={card.icon} label={card.label} value={formatRupiah(card.amount)} detail={card.caption} tone={card.tone} />)}
+        {isLoading ? Array.from({length:4},(_,i)=><Skeleton key={i} className="h-28 rounded-2xl" />) : cards.filter(card=>card.amount!==null).map(card=><InsightCard key={card.to} icon={card.icon} label={card.label} value={formatRupiah(card.amount)} detail={card.caption} tone={card.tone} />)}
       </div>
       <div className="flex items-end justify-between px-1"><div><h2 className="text-base font-bold">Tren enam bulan</h2><p className="text-xs text-slate-500">Pemasukan dan pengeluaran dari jurnal.</p></div><span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700">Data aktual</span></div>
       {isLoading ? <Skeleton className="h-60 rounded-2xl" /> : <Suspense fallback={<Skeleton className="h-60 rounded-2xl" />}><MonthlyChart data={monthlySeries(journals,6)} /></Suspense>}

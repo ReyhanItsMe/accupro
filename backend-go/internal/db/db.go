@@ -81,6 +81,9 @@ func New(dir string, rawKey []byte) (*Store, error) {
 	return s, nil
 }
 func (s *Store) Close() error { return s.DB.Close() }
+
+// Deserialize uses sqlite3_malloc64 in modernc/sqlite v1.57+; older releases
+// allocated in TLS and could double-free when an upgraded schema resized it.
 func (s *Store) deserialize(data []byte) error {
 	conn, err := s.DB.Conn(context.Background())
 	if err != nil {

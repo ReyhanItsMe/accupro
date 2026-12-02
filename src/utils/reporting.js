@@ -5,9 +5,9 @@
  * Kode akun: 1-xxx Aset, 2-xxx Kewajiban, 3-xxx Ekuitas, 4-xxx Pendapatan, 5-xxx Beban.
  */
 
-export const CASH_CODES = ['1-1000', '1-1100'] // Kas & Bank → "Saldo Kas"
-export const INCOME_PREFIX = '4-'
-export const EXPENSE_PREFIX = '5-'
+export const CASH_CODES = ['1-1000', '1-1100', '1101', '1102'] // legacy and current Kas & Bank
+export const INCOME_PREFIX = '4'
+export const EXPENSE_PREFIX = '5'
 
 export const ACCOUNT_TYPES = {
   '1': 'Aset',
@@ -100,8 +100,8 @@ export function balanceOf(journals = [], code) {
 
 /** Saldo kas: { kas, bank, total } */
 export function cashSummary(journals = []) {
-  const kas = balanceOf(journals, CASH_CODES[0])
-  const bank = balanceOf(journals, CASH_CODES[1])
+  const kas = balanceOf(journals, CASH_CODES[0]) + balanceOf(journals, CASH_CODES[2])
+  const bank = balanceOf(journals, CASH_CODES[1]) + balanceOf(journals, CASH_CODES[3])
   return { kas, bank, total: kas + bank }
 }
 
@@ -140,6 +140,7 @@ export function monthlySeries(journals = [], months = 6) {
 
   const rows = new Map(keys.map((k) => [k.key, { ...k, pemasukan: 0, pengeluaran: 0 }]))
   for (const journal of journals) {
+    if (journal.kind === 'CLOSING') continue
     const row = rows.get(monthKey(journal.date))
     if (!row) continue
     for (const line of journal.lines) {
@@ -152,7 +153,7 @@ export function monthlySeries(journals = [], months = 6) {
 
 /** Komposisi beban per akun (terbesar dulu): [{ code, name, value }] */
 export function expenseBreakdown(journals = []) {
-  return accountBalances(journals)
+  return accountBalances(journals.filter(journal => journal.kind !== 'CLOSING'))
     .filter((account) => account.code.startsWith(EXPENSE_PREFIX))
     .map((account) => ({ code: account.code, name: account.name, value: account.debit - account.credit }))
     .filter((account) => account.value > 0)
@@ -243,7 +244,7 @@ export function balanceSheet(journals = []) {
 
 /** Laba rugi (periode = jurnal yang diberikan): { pendapatan, beban, totalPendapatan, totalBeban, labaBersih } */
 export function incomeStatement(journals = []) {
-  const balances = accountBalances(journals)
+  const balances = accountBalances(journals.filter(journal => journal.kind !== 'CLOSING'))
   const pendapatan = balances
     .filter((a) => a.code.startsWith(INCOME_PREFIX))
     .map((a) => ({ ...a, saldo: a.credit - a.debit }))

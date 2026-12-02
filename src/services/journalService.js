@@ -9,7 +9,7 @@ const categories = { ASSET:'Aset', LIABILITY:'Kewajiban', EQUITY:'Ekuitas', REVE
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 function localJournals() { try { const result=JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '[]');return Array.isArray(result)?result:[] } catch { return [] } }
 const toAccount = row => ({ id:row.id,code:row.code,name:row.name,type:categories[row.category] ?? row.category,normalBalance:row.normal_balance.toLowerCase() })
-const toJournal = row => ({ id:row.reference_no,date:row.transaction_date,description:row.description,lines:row.entries.map(e => ({ accountCode:e.account_code,accountName:e.account_name,debit:e.debit,credit:e.credit })) })
+const toJournal = row => ({ id:row.reference_no,date:row.transaction_date,description:row.description,kind:row.kind||'',lines:row.entries.map(e => ({ accountCode:e.account_code,accountName:e.account_name,debit:e.debit,credit:e.credit })) })
 
 export const journalService = {
   async listAccounts() {
@@ -18,7 +18,13 @@ export const journalService = {
   },
   async listJournals() {
     if (!isRealBackend()) { await wait(SIMULATED_DELAY_MS);return [...mockJournals,...localJournals()].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)) }
-    return (await callBackend('get_journals',{ limit:500,offset:0 })).map(toJournal)
+    const result = []
+    for (let offset=0; offset<=100000; offset+=500) {
+      const page = await callBackend('get_journals',{ limit:500,offset })
+      result.push(...page.map(toJournal))
+      if (page.length < 500) return result
+    }
+    throw new Error('Terlalu banyak jurnal untuk laporan ini; ekspor atau arsipkan data terlebih dahulu.')
   },
   async createJournal(input) {
     if (!isRealBackend()) {

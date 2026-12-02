@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS migration_state(id INTEGER PRIMARY KEY CHECK(id=1),co
 CREATE INDEX IF NOT EXISTS idx_journals_date ON journals(transaction_date DESC,created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_entries_journal ON journal_entries(journal_id);
 CREATE INDEX IF NOT EXISTS idx_entries_account ON journal_entries(account_id);
-PRAGMA user_version=4;`
+`
 
 var defaults = [][4]string{{"1101", "Kas Tunai", "ASSET", "DEBIT"}, {"1102", "Rekening Bank", "ASSET", "DEBIT"}, {"1201", "Piutang Usaha", "ASSET", "DEBIT"}, {"2101", "Hutang Usaha", "LIABILITY", "CREDIT"}, {"3101", "Modal Pemilik", "EQUITY", "CREDIT"}, {"4101", "Pendapatan Usaha", "REVENUE", "CREDIT"}, {"5101", "Beban Operasional", "EXPENSE", "DEBIT"}, {"5102", "Beban Perlengkapan", "EXPENSE", "DEBIT"}}
 
@@ -28,7 +28,7 @@ func (s *Store) Migrate() error {
 	if err := s.DB.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 4 {
+	if version > 11 {
 		return fmt.Errorf("future schema %d", version)
 	}
 	if version > 0 && version < 4 {
@@ -36,6 +36,119 @@ func (s *Store) Migrate() error {
 	}
 	if _, err := s.DB.Exec(schema); err != nil {
 		return err
+	}
+	// v5 is additive: never rewrite journal rows or change their existing identifiers.
+	if version < 5 {
+		tx, err := s.DB.Begin()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if _, err = tx.Exec(`
+CREATE TABLE IF NOT EXISTS account_groups(id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS account_group_links(account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,group_id TEXT NOT NULL REFERENCES account_groups(id) ON DELETE RESTRICT);
+CREATE TABLE IF NOT EXISTS journal_tags(journal_id TEXT PRIMARY KEY REFERENCES journals(id) ON DELETE CASCADE,kind TEXT NOT NULL CHECK(kind IN ('ADJUSTMENT','CLOSING')),posting_key TEXT UNIQUE);
+CREATE TABLE IF NOT EXISTS period_closures(period TEXT PRIMARY KEY, journal_id TEXT NOT NULL UNIQUE REFERENCES journals(id),posting_key TEXT NOT NULL UNIQUE);
+CREATE INDEX IF NOT EXISTS idx_tags_kind ON journal_tags(kind);
+PRAGMA user_version=5;`); err != nil {
+			return err
+		}
+		if err = tx.Commit(); err != nil {
+			return err
+		}
+	}
+	if version < 6 {
+		tx, err := s.DB.Begin()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if _, err = tx.Exec(`CREATE TABLE IF NOT EXISTS budgets(account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,month TEXT NOT NULL,amount INTEGER NOT NULL CHECK(amount>=0 AND amount<=9007199254740991),PRIMARY KEY(account_id,month)); PRAGMA user_version=6;`); err != nil {
+			return err
+		}
+		if err = tx.Commit(); err != nil {
+			return err
+		}
+	}
+	if version < 7 {
+		tx, err := s.DB.Begin()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if _, err = tx.Exec(`CREATE TABLE IF NOT EXISTS open_items(id TEXT PRIMARY KEY,kind TEXT NOT NULL CHECK(kind IN ('AR','AP')),party TEXT NOT NULL,due_date TEXT NOT NULL,amount INTEGER NOT NULL CHECK(amount>0),settled INTEGER NOT NULL DEFAULT 0 CHECK(settled>=0 AND settled<=amount),account_id TEXT NOT NULL REFERENCES accounts(id),origin_journal_id TEXT NOT NULL UNIQUE REFERENCES journals(id),posting_key TEXT NOT NULL UNIQUE,created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS open_item_payments(id TEXT PRIMARY KEY,item_id TEXT NOT NULL REFERENCES open_items(id),journal_id TEXT NOT NULL UNIQUE REFERENCES journals(id),amount INTEGER NOT NULL CHECK(amount>0),paid_date TEXT NOT NULL,posting_key TEXT NOT NULL UNIQUE);
+CREATE INDEX IF NOT EXISTS idx_open_items_due ON open_items(kind,due_date);
+CREATE INDEX IF NOT EXISTS idx_item_payments_date ON open_item_payments(item_id,paid_date);
+PRAGMA user_version=7;`); err != nil {
+			return err
+		}
+		if err = tx.Commit(); err != nil {
+			return err
+		}
+	}
+	if version < 8 {
+		tx, err := s.DB.Begin()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if _, err = tx.Exec(`CREATE TABLE IF NOT EXISTS bank_clearings(entry_id TEXT PRIMARY KEY REFERENCES journal_entries(id),cleared_date TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS bank_reconciliations(as_of TEXT PRIMARY KEY,statement_balance INTEGER NOT NULL,book_balance INTEGER NOT NULL,cleared_balance INTEGER NOT NULL,posting_key TEXT NOT NULL UNIQUE,created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS petty_cash_events(id TEXT PRIMARY KEY,journal_id TEXT NOT NULL UNIQUE REFERENCES journals(id),kind TEXT NOT NULL CHECK(kind IN ('FUND','REFILL','EXPENSE')),posting_key TEXT NOT NULL UNIQUE);
+PRAGMA user_version=8;`); err != nil {
+			return err
+		}
+		if err = tx.Commit(); err != nil {
+			return err
+		}
+	}
+	if version < 9 {
+		tx, err := s.DB.Begin()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if _, err = tx.Exec(`CREATE TABLE IF NOT EXISTS employees(id TEXT PRIMARY KEY,name TEXT NOT NULL,is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1)));
+CREATE TABLE IF NOT EXISTS payroll_runs(id TEXT PRIMARY KEY,employee_id TEXT NOT NULL REFERENCES employees(id),month TEXT NOT NULL,paid_date TEXT NOT NULL,base_salary INTEGER NOT NULL CHECK(base_salary>=0),allowance INTEGER NOT NULL CHECK(allowance>=0),other_deduction INTEGER NOT NULL CHECK(other_deduction>=0),pph21_manual INTEGER NOT NULL CHECK(pph21_manual>=0),net_pay INTEGER NOT NULL CHECK(net_pay>0),journal_id TEXT NOT NULL UNIQUE REFERENCES journals(id),posting_key TEXT NOT NULL UNIQUE,UNIQUE(employee_id,month));
+PRAGMA user_version=9;`); err != nil {
+			return err
+		}
+		if err = tx.Commit(); err != nil {
+			return err
+		}
+	}
+	if version < 10 {
+		tx, err := s.DB.Begin()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if _, err = tx.Exec(`CREATE TABLE IF NOT EXISTS inventory_items(id TEXT PRIMARY KEY,sku TEXT NOT NULL UNIQUE,name TEXT NOT NULL,method TEXT NOT NULL CHECK(method IN ('FIFO','AVERAGE')),inventory_account_id TEXT NOT NULL REFERENCES accounts(id),cogs_account_id TEXT NOT NULL REFERENCES accounts(id),revenue_account_id TEXT NOT NULL REFERENCES accounts(id),quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity>=0),total_cost INTEGER NOT NULL DEFAULT 0 CHECK(total_cost>=0));
+CREATE TABLE IF NOT EXISTS inventory_layers(id TEXT PRIMARY KEY,item_id TEXT NOT NULL REFERENCES inventory_items(id),remaining_qty INTEGER NOT NULL CHECK(remaining_qty>=0),unit_cost INTEGER NOT NULL CHECK(unit_cost>0),purchased_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_inventory_layers ON inventory_layers(item_id,purchased_at,id);
+CREATE TABLE IF NOT EXISTS inventory_movements(id TEXT PRIMARY KEY,item_id TEXT NOT NULL REFERENCES inventory_items(id),kind TEXT NOT NULL CHECK(kind IN ('PURCHASE','SALE')),quantity INTEGER NOT NULL CHECK(quantity>0),total_cost INTEGER NOT NULL CHECK(total_cost>0),sales_amount INTEGER NOT NULL DEFAULT 0 CHECK(sales_amount>=0),journal_id TEXT NOT NULL UNIQUE REFERENCES journals(id),posting_key TEXT NOT NULL UNIQUE,transaction_date TEXT NOT NULL);
+PRAGMA user_version=10;`); err != nil {
+			return err
+		}
+		if err = tx.Commit(); err != nil {
+			return err
+		}
+	}
+	if version < 11 {
+		tx, err := s.DB.Begin()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if _, err = tx.Exec(`CREATE TABLE IF NOT EXISTS fixed_assets(id TEXT PRIMARY KEY,name TEXT NOT NULL,acquired_date TEXT NOT NULL,cost INTEGER NOT NULL CHECK(cost>0),salvage INTEGER NOT NULL CHECK(salvage>=0 AND salvage<cost),life_months INTEGER NOT NULL CHECK(life_months BETWEEN 1 AND 600),method TEXT NOT NULL CHECK(method IN ('STRAIGHT_LINE','DECLINING_200')),asset_account_id TEXT NOT NULL REFERENCES accounts(id),accum_account_id TEXT NOT NULL REFERENCES accounts(id),expense_account_id TEXT NOT NULL REFERENCES accounts(id),acquisition_journal_id TEXT NOT NULL UNIQUE REFERENCES journals(id),posting_key TEXT NOT NULL UNIQUE,posted_months INTEGER NOT NULL DEFAULT 0,accumulated INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS depreciation_postings(asset_id TEXT NOT NULL REFERENCES fixed_assets(id),month TEXT NOT NULL,amount INTEGER NOT NULL CHECK(amount>0),journal_id TEXT NOT NULL UNIQUE REFERENCES journals(id),posting_key TEXT NOT NULL UNIQUE,PRIMARY KEY(asset_id,month));
+PRAGMA user_version=11;`); err != nil {
+			return err
+		}
+		if err = tx.Commit(); err != nil {
+			return err
+		}
 	}
 	var count int
 	if err := s.DB.QueryRow("SELECT count(*) FROM accounts").Scan(&count); err != nil {

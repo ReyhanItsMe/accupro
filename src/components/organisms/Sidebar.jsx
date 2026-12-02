@@ -6,7 +6,8 @@
  */
 import { useEffect } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
-import { FiX, FiSettings } from 'react-icons/fi'
+import { FiX, FiSettings, FiShoppingBag } from 'react-icons/fi'
+import { useSettings } from '../../hooks/useSettings.js'
 import { PRIMARY_ACTION as PRIMARY, SIDEBAR_SECTIONS } from '../../config/navItems.js'
 import { useNetworkStatus } from '../../hooks/useNetworkStatus.js'
 import { showToast } from '../../hooks/useToast.js'
@@ -43,6 +44,10 @@ function RowContent({ icon: Icon, label, comingSoon }) {
 export default function Sidebar({ open, onClose }) {
   const { isOnline } = useNetworkStatus()
   const { pathname } = useLocation()
+  const { business } = useSettings()
+  const sections = business.cashierMode === true
+    ? [...SIDEBAR_SECTIONS.slice(0, -1), { id: 'toko', label: 'Mode toko', items: [{ id: 'toko-kasir', label: 'Toko / Kasir', icon: FiShoppingBag, to: '/shop' }] }, SIDEBAR_SECTIONS.at(-1)]
+    : SIDEBAR_SECTIONS
 
   // Tutup dengan tombol Escape saat sidebar terbuka.
   useEffect(() => {
@@ -115,7 +120,7 @@ export default function Sidebar({ open, onClose }) {
 
         {/* Navigasi per label seksi */}
         <nav aria-label="Menu samping" className="flex-1 overflow-y-auto px-3 pt-2 pb-3">
-          {SIDEBAR_SECTIONS.map((section) => (
+          {sections.map((section) => (
             <section key={section.id} aria-label={section.label} className="mt-3 first:mt-1">
               <p className="mb-1 px-3 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
                 {section.label}

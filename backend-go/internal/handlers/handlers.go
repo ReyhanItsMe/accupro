@@ -173,6 +173,252 @@ func (a *Engine) dispatch(cmd string, raw json.RawMessage, c *sql.DB) (any, erro
 		return nil, errors.New("BIOMETRIC_UNAVAILABLE: Android biometric integration not verified")
 	case "get_accounts":
 		return services.Accounts(c)
+	case "get_account_groups":
+		return services.AccountGroups(c)
+	case "update_account":
+		var p struct {
+			ID     string `json:"id"`
+			Name   string `json:"name"`
+			Active bool   `json:"is_active"`
+			Group  string `json:"group"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.UpdateAccount(c, p.ID, p.Name, p.Active, p.Group)
+	case "get_fixed_assets":
+		return services.FixedAssets(c)
+	case "create_fixed_asset":
+		var p struct {
+			Name      string `json:"name"`
+			Date      string `json:"acquired_date"`
+			Method    string `json:"method"`
+			AssetID   string `json:"asset_account_id"`
+			AccumID   string `json:"accum_account_id"`
+			ExpenseID string `json:"expense_account_id"`
+			CashID    string `json:"cash_account_id"`
+			Key       string `json:"idempotency_key"`
+			Cost      int64  `json:"cost"`
+			Salvage   int64  `json:"salvage"`
+			Life      int    `json:"life_months"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.CreateFixedAsset(c, p.Name, p.Date, p.Method, p.AssetID, p.AccumID, p.ExpenseID, p.CashID, p.Key, p.Cost, p.Salvage, p.Life)
+	case "preview_depreciation", "post_depreciation":
+		var p struct {
+			ID          string `json:"asset_id"`
+			Month       string `json:"month"`
+			Fingerprint string `json:"fingerprint"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		if cmd == "preview_depreciation" {
+			return services.PreviewDepreciation(c, p.ID, p.Month)
+		}
+		return services.PostDepreciation(c, p.ID, p.Month, p.Fingerprint)
+	case "create_inventory_item":
+		var p struct {
+			SKU         string `json:"sku"`
+			Name        string `json:"name"`
+			Method      string `json:"method"`
+			InventoryID string `json:"inventory_account_id"`
+			COGSID      string `json:"cogs_account_id"`
+			RevenueID   string `json:"revenue_account_id"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.CreateInventoryItem(c, p.SKU, p.Name, p.Method, p.InventoryID, p.COGSID, p.RevenueID)
+	case "get_inventory_items":
+		return services.InventoryItems(c)
+	case "post_inventory_movement":
+		var p struct {
+			ID        string `json:"item_id"`
+			Kind      string `json:"kind"`
+			Date      string `json:"transaction_date"`
+			CashID    string `json:"cash_account_id"`
+			Key       string `json:"idempotency_key"`
+			Qty       int64  `json:"quantity"`
+			UnitPrice int64  `json:"unit_price"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.PostInventory(c, p.ID, p.Kind, p.Date, p.CashID, p.Key, p.Qty, p.UnitPrice)
+	case "add_employee":
+		var p struct {
+			Name string `json:"name"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.AddEmployee(c, p.Name)
+	case "get_employees":
+		return services.Employees(c)
+	case "get_payroll_history":
+		return services.PayrollHistory(c)
+	case "post_payroll":
+		var p struct {
+			EmployeeID  string `json:"employee_id"`
+			Month       string `json:"month"`
+			Date        string `json:"paid_date"`
+			ExpenseID   string `json:"expense_account_id"`
+			CashID      string `json:"cash_account_id"`
+			TaxID       string `json:"tax_account_id"`
+			DeductionID string `json:"deduction_account_id"`
+			Key         string `json:"idempotency_key"`
+			Base        int64  `json:"base_salary"`
+			Allowance   int64  `json:"allowance"`
+			Deduction   int64  `json:"other_deduction"`
+			Tax         int64  `json:"pph21_manual"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.PostPayroll(c, p.EmployeeID, p.Month, p.Date, p.ExpenseID, p.CashID, p.TaxID, p.DeductionID, p.Key, p.Base, p.Allowance, p.Deduction, p.Tax)
+	case "preview_bank_reconciliation", "post_bank_reconciliation":
+		var p struct {
+			AsOf        string `json:"as_of"`
+			Statement   int64  `json:"statement_balance"`
+			Fingerprint string `json:"fingerprint"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		if cmd == "preview_bank_reconciliation" {
+			return services.PreviewBank(c, p.AsOf, p.Statement)
+		}
+		return services.PostBank(c, p.AsOf, p.Statement, p.Fingerprint)
+	case "clear_bank_entry":
+		var p struct {
+			EntryID string `json:"entry_id"`
+			Date    string `json:"cleared_date"`
+			Cleared bool   `json:"cleared"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.ClearBank(c, p.EntryID, p.Date, p.Cleared)
+	case "post_petty_cash":
+		var p struct {
+			Kind        string `json:"kind"`
+			Date        string `json:"transaction_date"`
+			Description string `json:"description"`
+			SourceID    string `json:"source_account_id"`
+			ExpenseID   string `json:"expense_account_id"`
+			Key         string `json:"idempotency_key"`
+			Amount      int64  `json:"amount"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.PostPetty(c, p.Kind, p.Date, p.Description, p.SourceID, p.ExpenseID, p.Key, p.Amount)
+	case "create_open_item":
+		var p struct {
+			Kind         string `json:"kind"`
+			Party        string `json:"party"`
+			Date         string `json:"transaction_date"`
+			Due          string `json:"due_date"`
+			Description  string `json:"description"`
+			RecognizedID string `json:"recognized_account_id"`
+			Key          string `json:"idempotency_key"`
+			Amount       int64  `json:"amount"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.CreateOpenItem(c, p.Kind, p.Party, p.Date, p.Due, p.Description, p.RecognizedID, p.Key, p.Amount)
+	case "pay_open_item":
+		var p struct {
+			ID     string `json:"id"`
+			Date   string `json:"transaction_date"`
+			CashID string `json:"cash_account_id"`
+			Key    string `json:"idempotency_key"`
+			Amount int64  `json:"amount"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.PayOpenItem(c, p.ID, p.Date, p.CashID, p.Key, p.Amount)
+	case "get_open_items":
+		var p struct {
+			Kind string `json:"kind"`
+			AsOf string `json:"as_of"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.ListOpenItems(c, p.Kind, p.AsOf)
+	case "set_budget":
+		var p struct {
+			Month     string `json:"month"`
+			AccountID string `json:"account_id"`
+			Amount    int64  `json:"amount"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.SetBudget(c, p.Month, p.AccountID, p.Amount)
+	case "get_budgets", "get_ratios":
+		var p struct {
+			Month string `json:"month"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		if cmd == "get_budgets" {
+			return services.Budgets(c, p.Month)
+		}
+		return services.FinancialRatios(c, p.Month)
+	case "get_equity_statement":
+		var p struct {
+			Start string `json:"start_date"`
+			End   string `json:"end_date"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.EquityChanges(c, p.Start, p.End)
+	case "get_trial_balance":
+		var p struct {
+			End   string `json:"end_date"`
+			Stage string `json:"stage"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.Trial(c, p.End, p.Stage)
+	case "preview_period_close", "post_period_close":
+		var p struct {
+			Period      string `json:"period"`
+			EquityID    string `json:"equity_account_id"`
+			Fingerprint string `json:"fingerprint"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		if cmd == "preview_period_close" {
+			return services.PreviewClose(c, p.Period, p.EquityID)
+		}
+		return services.PostClose(c, p.Period, p.EquityID, p.Fingerprint)
+	case "preview_adjustment", "post_adjustment":
+		var p struct {
+			Date        string               `json:"transaction_date"`
+			Description string               `json:"description"`
+			Key         string               `json:"idempotency_key"`
+			Fingerprint string               `json:"fingerprint"`
+			Entries     []models.CreateEntry `json:"entries"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		if cmd == "preview_adjustment" {
+			return services.PreviewAdjustment(c, p.Date, p.Description, p.Entries)
+		}
+		return services.PostAdjustment(c, p.Date, p.Description, p.Key, p.Fingerprint, p.Entries)
 	case "create_account":
 		var p models.Account
 		if e := decode(raw, &p); e != nil {

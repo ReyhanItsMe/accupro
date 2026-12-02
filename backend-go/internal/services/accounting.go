@@ -61,14 +61,14 @@ func Journals(c *sql.DB, search, start, end string, limit, offset int) ([]models
 	if len(search) > 100 || limit < 1 || limit > 500 || offset < 0 || offset > 100000 {
 		return nil, errors.New("Filter jurnal tidak valid")
 	}
-	rows, e := c.Query(`SELECT id,reference_no,transaction_date,description,created_at FROM journals WHERE (?='' OR description LIKE '%'||?||'%' OR reference_no LIKE '%'||?||'%') AND (?='' OR transaction_date>=?) AND (?='' OR transaction_date<=?) ORDER BY transaction_date DESC,created_at DESC,id DESC LIMIT ? OFFSET ?`, search, search, search, start, start, end, end, limit, offset)
+	rows, e := c.Query(`SELECT j.id,j.reference_no,j.transaction_date,j.description,j.created_at,COALESCE(t.kind,'') FROM journals j LEFT JOIN journal_tags t ON t.journal_id=j.id WHERE (?='' OR description LIKE '%'||?||'%' OR reference_no LIKE '%'||?||'%') AND (?='' OR transaction_date>=?) AND (?='' OR transaction_date<=?) ORDER BY transaction_date DESC,created_at DESC,id DESC LIMIT ? OFFSET ?`, search, search, search, start, start, end, end, limit, offset)
 	if e != nil {
 		return nil, e
 	}
 	out := []models.Journal{}
 	for rows.Next() {
 		var j models.Journal
-		if e = rows.Scan(&j.ID, &j.ReferenceNo, &j.TransactionDate, &j.Description, &j.CreatedAt); e != nil {
+		if e = rows.Scan(&j.ID, &j.ReferenceNo, &j.TransactionDate, &j.Description, &j.CreatedAt, &j.Kind); e != nil {
 			break
 		}
 		out = append(out, j)
@@ -89,10 +89,16 @@ func Journals(c *sql.DB, search, start, end string, limit, offset int) ([]models
 	return out, nil
 }
 func CreateJournal(c *sql.DB, date, description string, lines []models.CreateEntry) (models.Journal, error) {
+	return createJournalTagged(c, date, description, lines, "", "", nil)
+}
+func createJournalTagged(c *sql.DB, date, description string, lines []models.CreateEntry, tag, key string, after func(*sql.Tx, models.Journal) error) (models.Journal, error) {
 	j := models.Journal{}
 	description = strings.TrimSpace(description)
 	if !validDate(date) || len([]rune(description)) < 1 || len([]rune(description)) > 500 || len(lines) < 2 || len(lines) > 100 {
 		return j, errors.New("Tanggal/keterangan/baris jurnal tidak valid")
+	}
+	if e := Closed(c, date); e != nil {
+		return j, e
 	}
 	j = models.Journal{ID: uuid.NewString(), TransactionDate: date, Description: description, CreatedAt: time.Now().UTC().Format(time.RFC3339Nano), Entries: []models.JournalEntry{}}
 	j.ReferenceNo = fmt.Sprintf("JRN-%s-%s", strings.ReplaceAll(date, "-", ""), j.ID)
@@ -106,6 +112,15 @@ func CreateJournal(c *sql.DB, date, description string, lines []models.CreateEnt
 		e := c.QueryRow("SELECT id,code,name,category,normal_balance,is_active FROM accounts WHERE id=?", line.AccountID).Scan(&a.ID, &a.Code, &a.Name, &a.Category, &a.NormalBalance, &active)
 		if e != nil || active != 1 {
 			return models.Journal{}, errors.New("Akun tidak aktif/tidak ditemukan")
+		}
+		if a.Code == "1102" {
+			var locked int
+			if e = c.QueryRow("SELECT count(*) FROM bank_reconciliations WHERE as_of>=?", date).Scan(&locked); e != nil {
+				return models.Journal{}, e
+			}
+			if locked > 0 {
+				return models.Journal{}, errors.New("Tanggal bank sudah direkonsiliasi")
+			}
 		}
 		if debit > safe-line.Debit || credit > safe-line.Credit {
 			return models.Journal{}, errors.New("Jumlah melampaui batas aman")
@@ -130,10 +145,27 @@ func CreateJournal(c *sql.DB, date, description string, lines []models.CreateEnt
 			return j, e
 		}
 	}
+	if tag != "" {
+		if _, e = tx.Exec("INSERT INTO journal_tags(journal_id,kind,posting_key) VALUES(?,?,?)", j.ID, tag, key); e != nil {
+			return j, e
+		}
+	}
+	if after != nil {
+		if e = after(tx, j); e != nil {
+			return j, e
+		}
+	}
 	return j, tx.Commit()
 }
 func Balances(c *sql.DB, start, end string) ([]models.ReportRow, error) {
-	rows, e := c.Query(`SELECT a.id,a.code,a.name,a.category,COALESCE(SUM(CASE WHEN a.normal_balance='DEBIT' THEN e.debit-e.credit ELSE e.credit-e.debit END),0) FROM accounts a LEFT JOIN journal_entries e ON e.account_id=a.id LEFT JOIN journals j ON j.id=e.journal_id AND (?='' OR j.transaction_date>=?) AND (?='' OR j.transaction_date<=?) WHERE j.id IS NOT NULL GROUP BY a.id,a.code,a.name,a.category ORDER BY a.code`, start, start, end, end)
+	return balancesTagged(c, start, end, true)
+}
+func balancesTagged(c *sql.DB, start, end string, includeClosing bool) ([]models.ReportRow, error) {
+	include := 0
+	if includeClosing {
+		include = 1
+	}
+	rows, e := c.Query(`SELECT a.id,a.code,a.name,a.category,COALESCE(SUM(CASE WHEN a.category IN ('ASSET','EXPENSE') THEN e.debit-e.credit ELSE e.credit-e.debit END),0) FROM accounts a LEFT JOIN journal_entries e ON e.account_id=a.id LEFT JOIN journals j ON j.id=e.journal_id AND (?='' OR j.transaction_date>=?) AND (?='' OR j.transaction_date<=?) LEFT JOIN journal_tags t ON t.journal_id=j.id WHERE j.id IS NOT NULL AND (?=1 OR t.kind IS NULL OR t.kind='ADJUSTMENT') GROUP BY a.id,a.code,a.name,a.category ORDER BY a.code`, start, start, end, end, include)
 	if e != nil {
 		return nil, e
 	}
@@ -172,7 +204,7 @@ func Dashboard(c *sql.DB, month string) (models.DashboardSummary, error) {
 			result.CashBalance += r.Balance
 		}
 	}
-	rows, e := Balances(c, d.Format("2006-01-02"), d.AddDate(0, 1, -1).Format("2006-01-02"))
+	rows, e := balancesTagged(c, d.Format("2006-01-02"), d.AddDate(0, 1, -1).Format("2006-01-02"), false)
 	if e != nil {
 		return result, e
 	}
@@ -199,7 +231,7 @@ func Report(c *sql.DB, typ, start, end string) (models.FinancialReport, error) {
 	if typ == "BALANCE_SHEET" {
 		start = ""
 	}
-	rows, e := Balances(c, start, end)
+	rows, e := balancesTagged(c, start, end, typ == "BALANCE_SHEET")
 	if e != nil {
 		return v, e
 	}
