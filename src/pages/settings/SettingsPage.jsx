@@ -16,6 +16,7 @@ const groups = [
   { label: 'Data & keamanan', links: [
     { to: '/storage', icon: FiHardDrive, title: 'Cadangkan & Pulihkan', caption: 'Simpan dan pindahkan data pembukuan' },
     { to: '/settings/security', icon: FiShield, title: 'Perangkat & lisensi', caption: 'Identitas perangkat dan keamanan offline' },
+    { to: '/settings/trash', icon: FiTrash2, title: 'Sampah', caption: 'Pulihkan catatan atau hapus permanen sebelum masa simpan berakhir' },
     { to: '/settings/data', icon: FiTrash2, title: 'Kelola & Hapus Data', caption: 'Reset atau hapus data lokal dengan konfirmasi' },
   ] },
 ]

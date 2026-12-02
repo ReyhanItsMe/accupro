@@ -39,7 +39,9 @@ func CreateInventoryItem(c *sql.DB, sku, name, method, inventoryID, cogsID, reve
 	return item, e
 }
 func InventoryItems(c *sql.DB) ([]InventoryItem, error) {
-	rows, e := c.Query("SELECT id,sku,name,method,inventory_account_id,cogs_account_id,revenue_account_id,quantity,total_cost FROM inventory_items ORDER BY sku")
+	rows, e := c.Query(`SELECT i.id,i.sku,i.name,i.method,i.inventory_account_id,i.cogs_account_id,i.revenue_account_id,i.quantity,i.total_cost
+FROM inventory_items i WHERE NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_type='inventory_item' AND t.record_id=i.id)
+ORDER BY i.sku`)
 	if e != nil {
 		return nil, e
 	}
@@ -65,7 +67,8 @@ func PostInventory(c *sql.DB, id, kind, date, cashID, key string, qty, unitPrice
 		return nil, errors.New("Transaksi persediaan tidak valid")
 	}
 	var item InventoryItem
-	e := c.QueryRow("SELECT id,sku,name,method,inventory_account_id,cogs_account_id,revenue_account_id,quantity,total_cost FROM inventory_items WHERE id=?", id).Scan(&item.ID, &item.SKU, &item.Name, &item.Method, &item.InventoryID, &item.COGSID, &item.RevenueID, &item.Quantity, &item.TotalCost)
+	e := c.QueryRow(`SELECT i.id,i.sku,i.name,i.method,i.inventory_account_id,i.cogs_account_id,i.revenue_account_id,i.quantity,i.total_cost
+FROM inventory_items i WHERE i.id=? AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_type='inventory_item' AND t.record_id=i.id)`, id).Scan(&item.ID, &item.SKU, &item.Name, &item.Method, &item.InventoryID, &item.COGSID, &item.RevenueID, &item.Quantity, &item.TotalCost)
 	if e != nil {
 		return nil, e
 	}

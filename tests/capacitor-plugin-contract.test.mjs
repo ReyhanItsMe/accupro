@@ -37,7 +37,7 @@ test('Kotlin imports agree with the installed Capacitor Android API', () => {
   assert.match(read('android/app/src/main/AndroidManifest.xml'), /android:allowBackup="false"/)
   const gradle = read('android/app/build.gradle')
   assert.match(gradle, /applicationId "com\.prixmastudio\.accupro"/)
-  assert.match(gradle, /versionCode 260000/)
+  assert.match(gradle, /versionCode 270000/)
   assert.match(read('android/app/src/main/res/values/styles.xml'), /@drawable\/accupro_launch/)
   const image = readFileSync(new URL('../android/app/src/main/res/drawable-nodpi/accupro_launch.png', import.meta.url))
   assert.equal(image.readUInt32BE(16), 841)

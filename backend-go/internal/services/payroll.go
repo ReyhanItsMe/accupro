@@ -36,7 +36,8 @@ func AddEmployee(c *sql.DB, name string) (Employee, error) {
 	return e, err
 }
 func Employees(c *sql.DB) ([]Employee, error) {
-	rows, e := c.Query("SELECT id,name,is_active FROM employees ORDER BY name,id")
+	rows, e := c.Query(`SELECT e.id,e.name,e.is_active FROM employees e
+WHERE NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_type='employee' AND t.record_id=e.id) ORDER BY e.name,e.id`)
 	if e != nil {
 		return nil, e
 	}
@@ -84,7 +85,8 @@ func postPayroll(c *sql.DB, employeeID, month, date, expenseID, cashID, taxID, d
 	}
 	var name string
 	var active int
-	if e := c.QueryRow("SELECT name,is_active FROM employees WHERE id=?", employeeID).Scan(&name, &active); e != nil || active != 1 {
+	if e := c.QueryRow(`SELECT name,is_active FROM employees e WHERE id=? AND NOT EXISTS
+(SELECT 1 FROM trash_items t WHERE t.record_type='employee' AND t.record_id=e.id)`, employeeID).Scan(&name, &active); e != nil || active != 1 {
 		return nil, errors.New("Karyawan tidak ditemukan/aktif")
 	}
 	if e := accountCategory(c, expenseID, "EXPENSE"); e != nil {
@@ -161,7 +163,10 @@ func postPayroll(c *sql.DB, employeeID, month, date, expenseID, cashID, taxID, d
 	return map[string]any{"id": id, "journal_id": j.ID, "net_pay": net}, nil
 }
 func PayrollHistory(c *sql.DB) ([]PayrollRun, error) {
-	rows, e := c.Query(`SELECT p.id,p.employee_id,e.name,p.month,p.paid_date,p.base_salary,p.allowance,p.other_deduction,COALESCE(a.withholding,p.pph21_manual),p.net_pay,p.journal_id FROM payroll_runs p JOIN employees e ON e.id=p.employee_id LEFT JOIN payroll_tax_adjustments a ON a.payroll_id=p.id ORDER BY p.month DESC,e.name LIMIT 10001`)
+	rows, e := c.Query(`SELECT p.id,p.employee_id,e.name,p.month,p.paid_date,p.base_salary,p.allowance,p.other_deduction,COALESCE(a.withholding,p.pph21_manual),p.net_pay,p.journal_id FROM payroll_runs p JOIN employees e ON e.id=p.employee_id LEFT JOIN payroll_tax_adjustments a ON a.payroll_id=p.id
+WHERE NOT EXISTS (SELECT 1 FROM trash_journal_links x WHERE x.journal_id=p.journal_id)
+AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_type='employee' AND t.record_id=p.employee_id)
+ORDER BY p.month DESC,e.name LIMIT 10001`)
 	if e != nil {
 		return nil, e
 	}

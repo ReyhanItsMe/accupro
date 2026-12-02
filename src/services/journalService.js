@@ -9,7 +9,7 @@ const categories = { ASSET:'Aset', LIABILITY:'Kewajiban', EQUITY:'Ekuitas', REVE
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 function localJournals() { try { const result=JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '[]');return Array.isArray(result)?result:[] } catch { return [] } }
 const toAccount = row => ({ id:row.id,code:row.code,name:row.name,type:categories[row.category] ?? row.category,normalBalance:row.normal_balance.toLowerCase() })
-const toJournal = row => ({ id:row.reference_no,date:row.transaction_date,description:row.description,kind:row.kind||'',lines:row.entries.map(e => ({ accountCode:e.account_code,accountName:e.account_name,debit:e.debit,credit:e.credit })) })
+const toJournal = row => ({ id:row.reference_no,backendId:row.id,referenceNo:row.reference_no,date:row.transaction_date,description:row.description,kind:row.kind||'',lines:row.entries.map(e => ({ accountCode:e.account_code,accountName:e.account_name,debit:e.debit,credit:e.credit })) })
 
 export const journalService = {
   async listAccounts() {

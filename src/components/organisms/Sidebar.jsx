@@ -4,13 +4,13 @@
  *          → opsi akun + tombol setelan → keluar.
  * Nama item panjang dipotong satu baris dengan elipsis (…). Isi menu tidak memakai animasi berurutan.
  */
-import { useEffect } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { FiX, FiSettings, FiShoppingBag } from 'react-icons/fi'
 import { useSettings } from '../../hooks/useSettings.js'
 import { PRIMARY_ACTION as PRIMARY, SIDEBAR_SECTIONS } from '../../config/navItems.js'
 import { useNetworkStatus } from '../../hooks/useNetworkStatus.js'
 import { showToast } from '../../hooks/useToast.js'
+import { useBackAction } from '../../context/backActionStack.js'
 import logoStacked from '../../assets/logo/accupro-logo-stacked.png'
 import banner from '../../assets/banner/sidebar-banner.png'
 
@@ -38,15 +38,7 @@ export default function Sidebar({ open, onClose }) {
     ? [...SIDEBAR_SECTIONS.slice(0, -1), { id: 'toko', label: 'Mode toko', items: [{ id: 'toko-kasir', label: 'Toko / Kasir', icon: FiShoppingBag, to: '/shop' }] }, SIDEBAR_SECTIONS.at(-1)]
     : SIDEBAR_SECTIONS
 
-  // Tutup dengan tombol Escape saat sidebar terbuka.
-  useEffect(() => {
-    if (!open) return undefined
-    function handleKeyDown(event) {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [open, onClose])
+  useBackAction(onClose, open)
 
   function handleComingSoon(label) {
     onClose()

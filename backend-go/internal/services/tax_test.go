@@ -194,6 +194,16 @@ func TestNewModulesSnapshotRoundTrip(t *testing.T) {
 	if _, e = PostUMKM(s.DB, "2026-01", 600000000, "2026-01-31", account(t, s, "5101"), account(t, s, "2101"), "tax-backup-key"); e != nil {
 		t.Fatal(e)
 	}
+	var turnoverID string
+	if e = s.DB.QueryRow("SELECT id FROM umkm_turnover WHERE month='2026-01'").Scan(&turnoverID); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = SetTrashRetention(s.DB, 7); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = MoveToTrash(s.DB, "umkm_turnover", turnoverID); e != nil {
+		t.Fatal(e)
+	}
 	// Other module data references journals/accounts and must survive with their detail rows.
 	if _, e = CreateAccount(s.DB, models.Account{Code: "5500", Name: "Beban Lain", Category: "EXPENSE", NormalBalance: "DEBIT"}); e != nil {
 		t.Fatal(e)
@@ -205,15 +215,65 @@ func TestNewModulesSnapshotRoundTrip(t *testing.T) {
 	if e = applySnapshot(s.DB, content); e != nil {
 		t.Fatal(e)
 	}
-	for table, expected := range map[string]int{"employees": 1, "employee_tax_profiles": 0, "employee_tax_year_profiles": 1, "payroll_tax_adjustments": 0, "umkm_turnover": 1, "tax_business_profile": 1, "tax_rules": 2, "journals": 1} {
+	for table, expected := range map[string]int{"employees": 1, "employee_tax_profiles": 0, "employee_tax_year_profiles": 1, "payroll_tax_adjustments": 0, "umkm_turnover": 1, "tax_business_profile": 1, "tax_rules": 2, "journals": 1, "trash_items": 1, "trash_journal_links": 1} {
 		var n int
 		if e = s.DB.QueryRow("SELECT count(*) FROM " + table).Scan(&n); e != nil || n != expected {
 			t.Fatalf("%s=%d %v", table, n, e)
 		}
 	}
+	var retention int
+	if e = s.DB.QueryRow("SELECT retention_days FROM trash_settings WHERE id=1").Scan(&retention); e != nil || retention != 7 {
+		t.Fatalf("trash retention=%d %v", retention, e)
+	}
+	list, e := ListTrash(s.DB)
+	if e != nil || len(list.Items) != 1 || list.RetentionDays != 7 || list.Items[0].RecordID != turnoverID {
+		t.Fatalf("trash snapshot round trip=%+v err=%v", list, e)
+	}
 	var check string
 	if e = s.DB.QueryRow("PRAGMA integrity_check").Scan(&check); e != nil || check != "ok" {
 		t.Fatalf("integrity %s %v", check, e)
+	}
+}
+
+func TestV25SnapshotCompatibilityInitializesTrashDefaults(t *testing.T) {
+	source := testStore(t)
+	content, err := SnapshotData(source.DB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var old Snapshot
+	if err = json.Unmarshal(content, &old); err != nil {
+		t.Fatal(err)
+	}
+	old.Format = previousSnapshotFormat
+	delete(old.Modules, "trash_settings")
+	delete(old.Modules, "trash_items")
+	delete(old.Modules, "trash_journal_links")
+	oldContent, err := json.Marshal(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := testStore(t)
+	if _, err = SetTrashRetention(target.DB, 7); err != nil {
+		t.Fatal(err)
+	}
+	journal, err := CreateJournal(target.DB, "2026-11-29", "Manual", []models.CreateEntry{{AccountID: account(t, target, "1101"), Debit: 100}, {AccountID: account(t, target, "4101"), Credit: 100}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = MoveToTrash(target.DB, "journal", journal.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err = applySnapshot(target.DB, oldContent); err != nil {
+		t.Fatal(err)
+	}
+	settings, err := GetTrashSettings(target.DB)
+	if err != nil || settings["retention_days"] != 30 {
+		t.Fatalf("old snapshot trash default=%v err=%v", settings, err)
+	}
+	list, err := ListTrash(target.DB)
+	if err != nil || list.RetentionDays != 30 || len(list.Items) != 0 {
+		t.Fatalf("old snapshot trash=%+v err=%v", list, err)
 	}
 }
 
@@ -241,6 +301,9 @@ func TestV23SnapshotUpgradeRebuildsYearProfile(t *testing.T) {
 	old.Modules["employee_tax_profiles"] = append(old.Modules["employee_tax_profiles"], []any{emp.ID, "TK/0", int64(1)})
 	delete(old.Modules, "employee_tax_year_profiles")
 	delete(old.Modules, "payroll_tax_adjustments")
+	delete(old.Modules, "trash_settings")
+	delete(old.Modules, "trash_items")
+	delete(old.Modules, "trash_journal_links")
 	oldContent, err := json.Marshal(old)
 	if err != nil {
 		t.Fatal(err)
@@ -275,7 +338,10 @@ func TestV24SnapshotCompatibilityDefaultsTaxSubjectFullYear(t *testing.T) {
 	if err = json.Unmarshal(content, &old); err != nil {
 		t.Fatal(err)
 	}
-	old.Format = previousSnapshotFormat
+	old.Format = olderSnapshotFormat
+	delete(old.Modules, "trash_settings")
+	delete(old.Modules, "trash_items")
+	delete(old.Modules, "trash_journal_links")
 	for i, row := range old.Modules["employee_tax_year_profiles"] {
 		old.Modules["employee_tax_year_profiles"][i] = row[:5]
 	}

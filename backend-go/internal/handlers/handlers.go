@@ -99,6 +99,13 @@ func (a *Engine) dispatch(cmd string, raw json.RawMessage, c *sql.DB) (any, erro
 		}
 	}
 	switch cmd {
+	case "get_device_id", "get_migration_status", "get_license_status", "activate_license", "clear_license", "get_security_status", "setup_pin", "unlock_pin", "reset_pin", "change_pin", "disable_pin", "lock_app", "set_biometric_enabled", "unlock_biometric", "set_external_picker_active":
+	default:
+		if e := services.PurgeExpiredTrash(c); e != nil {
+			return nil, e
+		}
+	}
+	switch cmd {
 	case "get_device_id":
 		return map[string]string{"device_id": a.Device}, nil
 	case "get_migration_status":
@@ -420,6 +427,10 @@ func (a *Engine) dispatch(cmd string, raw json.RawMessage, c *sql.DB) (any, erro
 			return nil, e
 		}
 		return services.ClearBank(c, p.EntryID, p.Date, p.Cleared)
+	case "get_bank_reconciliations":
+		return services.BankReconciliations(c)
+	case "get_petty_cash_events":
+		return services.PettyCashEvents(c)
 	case "post_petty_cash":
 		var p struct {
 			Kind        string `json:"kind"`
@@ -611,6 +622,46 @@ func (a *Engine) dispatch(cmd string, raw json.RawMessage, c *sql.DB) (any, erro
 		}
 		_, e := c.Exec("INSERT INTO app_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", p.Key, p.Value)
 		return nil, e
+	case "get_trash":
+		return services.ListTrash(c)
+	case "get_trash_settings":
+		return services.GetTrashSettings(c)
+	case "set_trash_retention":
+		var p struct {
+			Days int `json:"retention_days"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.SetTrashRetention(c, p.Days)
+	case "trash_record":
+		var p struct {
+			RecordType string `json:"record_type"`
+			RecordID   string `json:"record_id"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return services.MoveToTrash(c, p.RecordType, p.RecordID)
+	case "restore_trash":
+		var p struct {
+			ID string `json:"id"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return map[string]bool{"restored": true}, services.RestoreTrash(c, p.ID)
+	case "delete_trash_item":
+		var p struct {
+			ID string `json:"id"`
+		}
+		if e := decode(raw, &p); e != nil {
+			return nil, e
+		}
+		return map[string]bool{"deleted": true}, services.DeleteTrashItem(c, p.ID)
+	case "empty_trash":
+		count, e := services.EmptyTrash(c)
+		return map[string]int{"deleted_count": count}, e
 	case "get_storage_info":
 		files, e := services.ListBackup(a.Store.Dir())
 		if e != nil {

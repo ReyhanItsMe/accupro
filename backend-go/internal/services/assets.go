@@ -29,7 +29,9 @@ type FixedAsset struct {
 }
 
 func FixedAssets(c *sql.DB) ([]FixedAsset, error) {
-	rows, e := c.Query(`SELECT id,name,acquired_date,cost,salvage,life_months,method,asset_account_id,accum_account_id,expense_account_id,posted_months,accumulated FROM fixed_assets ORDER BY acquired_date,name`)
+	rows, e := c.Query(`SELECT a.id,a.name,a.acquired_date,a.cost,a.salvage,a.life_months,a.method,a.asset_account_id,a.accum_account_id,a.expense_account_id,a.posted_months,a.accumulated
+FROM fixed_assets a WHERE NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_type='fixed_asset' AND t.record_id=a.id)
+ORDER BY a.acquired_date,a.name`)
 	if e != nil {
 		return nil, e
 	}
@@ -102,7 +104,8 @@ func PreviewDepreciation(c *sql.DB, id, month string) (DepreciationPreview, erro
 		return p, e
 	}
 	var a FixedAsset
-	e := c.QueryRow(`SELECT id,name,acquired_date,cost,salvage,life_months,method,asset_account_id,accum_account_id,expense_account_id,posted_months,accumulated FROM fixed_assets WHERE id=?`, id).Scan(&a.ID, &a.Name, &a.Acquired, &a.Cost, &a.Salvage, &a.LifeMonths, &a.Method, &a.AssetID, &a.AccumID, &a.ExpenseID, &a.PostedMonths, &a.Accumulated)
+	e := c.QueryRow(`SELECT a.id,a.name,a.acquired_date,a.cost,a.salvage,a.life_months,a.method,a.asset_account_id,a.accum_account_id,a.expense_account_id,a.posted_months,a.accumulated
+FROM fixed_assets a WHERE a.id=? AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_type='fixed_asset' AND t.record_id=a.id)`, id).Scan(&a.ID, &a.Name, &a.Acquired, &a.Cost, &a.Salvage, &a.LifeMonths, &a.Method, &a.AssetID, &a.AccumID, &a.ExpenseID, &a.PostedMonths, &a.Accumulated)
 	if e != nil {
 		return p, e
 	}

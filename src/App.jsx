@@ -38,6 +38,7 @@ const FormatPage = lazy(() => import('./pages/settings/FormatPage.jsx'))
 const FiscalPage = lazy(() => import('./pages/settings/FiscalPage.jsx'))
 const SecurityPage = lazy(() => import('./pages/settings/SecurityPage.jsx'))
 const DataPage = lazy(() => import('./pages/settings/DataPage.jsx'))
+const TrashPage = lazy(() => import('./pages/settings/TrashPage.jsx'))
 const CurrencyConverterPage = lazy(() => import('./pages/tools/CurrencyConverterPage.jsx'))
 const HelpPage = lazy(() => import('./pages/help/HelpPage.jsx'))
 const BugReportPage = lazy(() => import('./pages/help/BugReportPage.jsx'))
@@ -113,6 +114,7 @@ export default function App() {
           <Route path="settings/fiscal" element={<FiscalPage />} />
           <Route path="settings/security" element={<SecurityPage />} />
           <Route path="settings/data" element={<DataPage />} />
+          <Route path="settings/trash" element={<TrashPage />} />
           <Route path="tools/currency" element={<CurrencyConverterPage />} />
           <Route path="help" element={<HelpPage />} />
           <Route path="help/bug" element={<BugReportPage />} />

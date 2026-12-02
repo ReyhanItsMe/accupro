@@ -34,6 +34,13 @@ func SetBudget(c *sql.DB, month, id string, amount int64) (any, error) {
 	if e := c.QueryRow("SELECT category FROM accounts WHERE id=?", id).Scan(&category); e != nil || category != "REVENUE" && category != "EXPENSE" {
 		return nil, errors.New("Anggaran hanya untuk akun pendapatan atau beban")
 	}
+	var trashed int
+	if e := c.QueryRow("SELECT count(*) FROM trash_items WHERE record_type='budget' AND record_id=?", id+"|"+month).Scan(&trashed); e != nil {
+		return nil, e
+	}
+	if trashed > 0 {
+		return nil, errors.New("Anggaran bulan ini berada di Sampah; pulihkan atau hapus permanen dahulu")
+	}
 	_, e := c.Exec(`INSERT INTO budgets(account_id,month,amount) VALUES(?,?,?) ON CONFLICT(account_id,month) DO UPDATE SET amount=excluded.amount`, id, month, amount)
 	if e != nil {
 		return nil, e
@@ -45,7 +52,7 @@ func Budgets(c *sql.DB, month string) ([]BudgetRow, error) {
 	if e := budgetMonth(month); e != nil {
 		return out, e
 	}
-	rows, e := c.Query(`SELECT a.id,a.code,a.name,a.category,b.amount,COALESCE(SUM(CASE WHEN j.transaction_date>=? AND j.transaction_date<? AND (t.kind IS NULL OR t.kind='ADJUSTMENT') THEN CASE WHEN a.category='REVENUE' THEN e.credit-e.debit ELSE e.debit-e.credit END ELSE 0 END),0) FROM budgets b JOIN accounts a ON a.id=b.account_id LEFT JOIN journal_entries e ON e.account_id=a.id LEFT JOIN journals j ON j.id=e.journal_id LEFT JOIN journal_tags t ON t.journal_id=j.id WHERE b.month=? GROUP BY a.id,b.month ORDER BY a.code`, month+"-01", monthEndExclusive(month), month)
+	rows, e := c.Query(`SELECT a.id,a.code,a.name,a.category,b.amount,COALESCE(SUM(CASE WHEN j.transaction_date>=? AND j.transaction_date<? AND (t.kind IS NULL OR t.kind='ADJUSTMENT') THEN CASE WHEN a.category='REVENUE' THEN e.credit-e.debit ELSE e.debit-e.credit END ELSE 0 END),0) FROM budgets b JOIN accounts a ON a.id=b.account_id LEFT JOIN journal_entries e ON e.account_id=a.id LEFT JOIN journals j ON j.id=e.journal_id AND NOT EXISTS (SELECT 1 FROM trash_journal_links x WHERE x.journal_id=j.id) LEFT JOIN journal_tags t ON t.journal_id=j.id WHERE b.month=? AND NOT EXISTS (SELECT 1 FROM trash_items tr WHERE tr.record_type='budget' AND tr.record_id=b.account_id||'|'||b.month) GROUP BY a.id,b.month ORDER BY a.code`, month+"-01", monthEndExclusive(month), month)
 	if e != nil {
 		return out, e
 	}

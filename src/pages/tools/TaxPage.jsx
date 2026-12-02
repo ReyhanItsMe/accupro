@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { callBackend, isRealBackend } from '../../services/tauriBridge.js'
 import { formatRupiah } from '../../utils/formatters.js'
+import { useTrashRecord } from '../../hooks/useTrashRecord.jsx'
 import PageHeader from '../../components/molecules/PageHeader.jsx'
 import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
@@ -21,6 +22,7 @@ export default function TaxPage() {
       setProfile({ ...s.business, prior_year_turnover: s.business.prior_year_turnover ?? '', first_registered_year: s.business.first_registered_year ?? '', tax_year: s.business.tax_year ?? Number(localToday().slice(0, 4)) })
     } catch (e) { setError(e.message) }
   }, [])
+  const { requestTrash, trashDialog } = useTrashRecord(load)
   useEffect(() => { void Promise.resolve().then(load) }, [load])
   const amount = Number(turnover)
   async function saveProfile(e) {
@@ -68,6 +70,7 @@ export default function TaxPage() {
     </div><Button disabled={busy}>Hitung pratinjau</Button></form>
     {preview && <section className="space-y-2 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm"><h2 className="font-bold">Pratinjau {preview.month}</h2><p>Sebelumnya {formatRupiah(preview.previous)} + bulan ini {formatRupiah(preview.turnover)} = kumulatif {formatRupiah(preview.cumulative)}.</p><p>Bagian kena pajak {formatRupiah(preview.taxable)} · PPh final {formatRupiah(preview.tax)}.</p>{preview.warning && <p role="alert" className="font-semibold text-amber-800">{preview.warning}</p>}<Button disabled={busy || (preview.tax > 0 && (!expense || !liability)) || !date.startsWith(month)} onClick={post}>Simpan omzet & pajak</Button></section>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}{message && <p role="status" className="rounded-xl bg-green-50 p-3 text-green-700">{message}</p>}
-    <section className="space-y-2"><h2 className="font-bold">Riwayat omzet dan PPh</h2>{history.map(r => <div key={r.month} className="rounded-xl bg-white p-3 text-sm shadow-sm">{r.month} · omzet {formatRupiah(r.turnover)} · kena pajak {formatRupiah(r.taxable)} · PPh {formatRupiah(r.tax)} {r.journal_id ? `· jurnal ${r.journal_id.slice(0, 8)}` : '· tidak ada jurnal (pajak nol)'}</div>)}</section>
+    <section className="space-y-2"><h2 className="font-bold">Riwayat omzet dan PPh</h2>{history.map(r => <div key={r.id || r.month} className="flex flex-col gap-2 rounded-xl bg-white p-3 text-sm shadow-sm sm:flex-row sm:items-center sm:justify-between"><div>{r.month} · omzet {formatRupiah(r.turnover)} · kena pajak {formatRupiah(r.taxable)} · PPh {formatRupiah(r.tax)} {r.journal_id ? `· jurnal ${r.journal_id.slice(0, 8)}` : '· tidak ada jurnal (pajak nol)'}</div><button type="button" onClick={() => requestTrash('umkm_turnover', r.id, `Omzet dan PPh · ${r.month}`, 'Riwayat omzet, perhitungan pajak, dan jurnal akrual bila ada dipindahkan bersama.')} className="self-start rounded-lg px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none">Pindahkan ke Sampah</button></div>)}</section>
+    {trashDialog}
   </div>
 }

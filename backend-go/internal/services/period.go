@@ -35,7 +35,7 @@ func Trial(c *sql.DB, end, stage string) (TrialBalance, error) {
 	if !validDate(end) || (stage != "PRE" && stage != "POST") {
 		return out, errors.New("Tanggal/tahap neraca saldo tidak valid")
 	}
-	rows, err := c.Query(`SELECT a.id,a.code,a.name,a.category,COALESCE(SUM(CASE WHEN j.transaction_date<=? AND (t.kind IS NULL OR (?='POST' AND t.kind='ADJUSTMENT')) THEN e.debit-e.credit ELSE 0 END),0) FROM accounts a LEFT JOIN journal_entries e ON e.account_id=a.id LEFT JOIN journals j ON j.id=e.journal_id LEFT JOIN journal_tags t ON t.journal_id=j.id GROUP BY a.id ORDER BY a.code`, end, stage)
+	rows, err := c.Query(`SELECT a.id,a.code,a.name,a.category,COALESCE(SUM(CASE WHEN j.transaction_date<=? AND (t.kind IS NULL OR (?='POST' AND t.kind='ADJUSTMENT')) THEN e.debit-e.credit ELSE 0 END),0) FROM accounts a LEFT JOIN journal_entries e ON e.account_id=a.id LEFT JOIN journals j ON j.id=e.journal_id AND NOT EXISTS (SELECT 1 FROM trash_journal_links x WHERE x.journal_id=j.id) LEFT JOIN journal_tags t ON t.journal_id=j.id GROUP BY a.id ORDER BY a.code`, end, stage)
 	if err != nil {
 		return out, err
 	}
@@ -180,7 +180,7 @@ func PreviewClose(c *sql.DB, period, equityID string) (ClosingPreview, error) {
 		return out, e
 	}
 	// Period activity only, excluding prior period closing entries.
-	rows, e := c.Query(`SELECT a.id,a.category,COALESCE(SUM(e.debit-e.credit),0) FROM journal_entries e JOIN journals j ON j.id=e.journal_id JOIN accounts a ON a.id=e.account_id LEFT JOIN journal_tags t ON t.journal_id=j.id WHERE j.transaction_date>=? AND j.transaction_date<? AND (t.kind IS NULL OR t.kind='ADJUSTMENT') AND a.category IN ('REVENUE','EXPENSE') GROUP BY a.id,a.category ORDER BY a.code`, period+"-01", t.AddDate(0, 1, 0).Format("2006-01-02"))
+	rows, e := c.Query(`SELECT a.id,a.category,COALESCE(SUM(e.debit-e.credit),0) FROM journal_entries e JOIN journals j ON j.id=e.journal_id JOIN accounts a ON a.id=e.account_id LEFT JOIN journal_tags t ON t.journal_id=j.id WHERE j.transaction_date>=? AND j.transaction_date<? AND NOT EXISTS (SELECT 1 FROM trash_journal_links x WHERE x.journal_id=j.id) AND (t.kind IS NULL OR t.kind='ADJUSTMENT') AND a.category IN ('REVENUE','EXPENSE') GROUP BY a.id,a.category ORDER BY a.code`, period+"-01", t.AddDate(0, 1, 0).Format("2006-01-02"))
 	if e != nil {
 		return out, e
 	}

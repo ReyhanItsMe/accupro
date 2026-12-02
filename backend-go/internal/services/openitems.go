@@ -83,7 +83,8 @@ func PayOpenItem(c *sql.DB, id, date, cashID, key string, amount int64) (any, er
 	}
 	var kind, control, origin string
 	var total, settled int64
-	e := c.QueryRow("SELECT kind,account_id,amount,settled,j.transaction_date FROM open_items i JOIN journals j ON j.id=i.origin_journal_id WHERE i.id=?", id).Scan(&kind, &control, &total, &settled, &origin)
+	e := c.QueryRow(`SELECT kind,account_id,amount,settled,j.transaction_date FROM open_items i JOIN journals j ON j.id=i.origin_journal_id
+WHERE i.id=? AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_type='open_item' AND t.record_id=i.id)`, id).Scan(&kind, &control, &total, &settled, &origin)
 	if e != nil {
 		return nil, e
 	}
@@ -126,7 +127,8 @@ func ListOpenItems(c *sql.DB, kind, asOf string) (OpenItemList, error) {
 	if kind != "AR" && kind != "AP" || !validDate(asOf) {
 		return out, errors.New("Jenis/tanggal aging tidak valid")
 	}
-	rows, e := c.Query(`SELECT i.id,i.kind,i.party,i.due_date,i.amount,COALESCE((SELECT SUM(p.amount) FROM open_item_payments p WHERE p.item_id=i.id AND p.paid_date<=?),0),i.account_id,i.origin_journal_id FROM open_items i JOIN journals j ON j.id=i.origin_journal_id WHERE i.kind=? AND j.transaction_date<=? ORDER BY i.due_date,i.id LIMIT 10001`, asOf, kind, asOf)
+	rows, e := c.Query(`SELECT i.id,i.kind,i.party,i.due_date,i.amount,COALESCE((SELECT SUM(p.amount) FROM open_item_payments p WHERE p.item_id=i.id AND p.paid_date<=?),0),i.account_id,i.origin_journal_id FROM open_items i JOIN journals j ON j.id=i.origin_journal_id WHERE i.kind=? AND j.transaction_date<=?
+AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_type='open_item' AND t.record_id=i.id) ORDER BY i.due_date,i.id LIMIT 10001`, asOf, kind, asOf)
 	if e != nil {
 		return out, e
 	}

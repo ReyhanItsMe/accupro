@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { FiTrash2 } from 'react-icons/fi'
 import { callBackend, isRealBackend } from '../../services/tauriBridge.js'
 import { syncLocalNotifications } from '../../services/localNotifications.js'
+import { useTrashRecord } from '../../hooks/useTrashRecord.jsx'
 import { formatRupiah } from '../../utils/formatters.js'
 import PageHeader from '../../components/molecules/PageHeader.jsx'
 import Input from '../../components/atoms/Input.jsx'
@@ -74,6 +76,10 @@ export default function OpenItemsPage({ kind, mode }) {
       setLoading(false)
     }
   }, [ready, kind, asOf])
+  const { requestTrash, trashDialog } = useTrashRecord(async () => {
+    await load()
+    void syncLocalNotifications({ appLocked: false }).catch(() => {})
+  })
 
   useEffect(() => {
     if (!ready) return undefined
@@ -211,7 +217,12 @@ export default function OpenItemsPage({ kind, mode }) {
       {visibleItems.length === 0 ? <p className="text-sm text-slate-500">Belum ada {title} yang tercatat.</p> : visibleItems.map(item => <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex justify-between gap-3"><strong className="text-sm">{item.party}</strong><strong className="text-sm tabular-nums">{formatRupiah(item.outstanding)}</strong></div>
         <p className="text-xs text-slate-500">Jatuh tempo {item.due_date} · Total {formatRupiah(item.amount)} · Dibayar {formatRupiah(item.settled)} · {item.age_days > 0 ? `${item.age_days} hari lewat jatuh tempo` : 'Belum jatuh tempo'}</p>
-        {item.outstanding > 0 && <button type="button" onClick={() => startPayment(item)} className="mt-2 rounded-xl bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">Catat pembayaran</button>}
+        <div className="mt-2 flex flex-wrap gap-2">
+          {item.outstanding > 0 && <button type="button" onClick={() => startPayment(item)} className="rounded-xl bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">Catat pembayaran</button>}
+          <button type="button" onClick={() => requestTrash('open_item', item.id, `${item.party} · ${page.item.toLowerCase()} ${formatRupiah(item.amount)}`, 'Invoice/tagihan ini dan semua pembayaran terkait dipindahkan bersama.')} className="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none">
+            <FiTrash2 aria-hidden /> Pindahkan ke Sampah
+          </button>
+        </div>
       </div>)}
     </section>}
 
@@ -229,6 +240,7 @@ export default function OpenItemsPage({ kind, mode }) {
       </div>
     </form>}
 
+    {trashDialog}
     <p className="text-xs text-slate-500">Catatan dari versi lama tidak dimasukkan otomatis ke jurnal. <Link to={legacyRoute} className="font-semibold text-blue-700 underline">Lihat arsip lama</Link>; transaksi baru dicatat melalui formulir di atas.
     </p>
   </div>

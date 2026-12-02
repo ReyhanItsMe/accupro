@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { callBackend, isRealBackend } from '../../services/tauriBridge.js'
 import { formatRupiah } from '../../utils/formatters.js'
+import { useTrashRecord } from '../../hooks/useTrashRecord.jsx'
 import PageHeader from '../../components/molecules/PageHeader.jsx'
 import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
@@ -76,6 +77,7 @@ export default function PayrollPage() {
       setProfileLoading(false)
     }
   }, [ready, taxYear, employee])
+  const { requestTrash, trashDialog } = useTrashRecord(load)
 
   useEffect(() => { void Promise.resolve().then(load) }, [load])
 
@@ -250,12 +252,23 @@ export default function PayrollPage() {
     {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
     {busy && <Skeleton className="h-20 rounded-2xl" />}
 
-    {history && <section className="space-y-2">
-      <h2 className="font-bold">Riwayat gaji</h2>
-      {history.map(row => <div key={row.id} className="rounded-xl bg-white p-3 text-sm shadow-sm">
-        <strong>{row.name} · {row.month}</strong>
-        <p className="text-xs text-slate-500">Gaji bersih {formatRupiah(row.net_pay)} · {row.pph21_manual < 0 ? `PPh 21 dikembalikan ${formatRupiah(-row.pph21_manual)}` : `PPh 21 dipotong ${formatRupiah(row.pph21_manual)}`} · jurnal {row.journal_id.slice(0, 8)}</p>
+    {employees.length > 0 && <section className="space-y-2">
+      <h2 className="font-bold">Karyawan</h2>
+      {employees.map(row => <div key={row.id} className="flex items-center justify-between gap-3 rounded-xl bg-white p-3 text-sm shadow-sm">
+        <span className="min-w-0"><strong className="block truncate">{row.name}</strong><span className="text-xs text-slate-500">{row.is_active ? 'Aktif' : 'Nonaktif'}</span></span>
+        <button type="button" onClick={() => requestTrash('employee', row.id, row.name, 'Seluruh riwayat gaji, profil PPh 21, dan jurnal terkait karyawan ini ikut dipindahkan sebagai satu kelompok.')} className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none">Pindahkan ke Sampah</button>
       </div>)}
     </section>}
+
+    {history && <section className="space-y-2">
+      <h2 className="font-bold">Riwayat gaji</h2>
+      {history.map(row => <div key={row.id} className="flex flex-col gap-2 rounded-xl bg-white p-3 text-sm shadow-sm sm:flex-row sm:items-start sm:justify-between">
+        <div><strong>{row.name} · {row.month}</strong>
+          <p className="text-xs text-slate-500">Gaji bersih {formatRupiah(row.net_pay)} · {row.pph21_manual < 0 ? `PPh 21 dikembalikan ${formatRupiah(-row.pph21_manual)}` : `PPh 21 dipotong ${formatRupiah(row.pph21_manual)}`} · jurnal {row.journal_id.slice(0, 8)}</p>
+        </div>
+        <button type="button" onClick={() => requestTrash('payroll_run', row.id, `${row.name} · ${row.month}`, 'Jurnal gaji dan detail pajak yang terhubung ikut dipindahkan.')} className="shrink-0 self-start rounded-lg px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none">Pindahkan ke Sampah</button>
+      </div>)}
+    </section>}
+    {trashDialog}
   </div>
 }

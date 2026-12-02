@@ -77,7 +77,8 @@ func SetEmployeeTaxYearProfile(c *sql.DB, employeeID string, taxYear int, ptkp s
 	}
 	defer tx.Rollback()
 	var exists int
-	if e := tx.QueryRow("SELECT 1 FROM employees WHERE id=? AND is_active=1", employeeID).Scan(&exists); e != nil {
+	if e := tx.QueryRow(`SELECT 1 FROM employees e WHERE e.id=? AND e.is_active=1 AND NOT EXISTS
+(SELECT 1 FROM trash_items t WHERE t.record_type='employee' AND t.record_id=e.id)`, employeeID).Scan(&exists); e != nil {
 		return errors.New("Karyawan tidak aktif/tidak ditemukan")
 	}
 	profile := PayrollTaxYearProfile{EmployeeID: employeeID, PTKP: ptkp, StartMonth: startMonth, EndMonth: endMonth, TaxSubjectFullYear: fullYear}
@@ -119,7 +120,10 @@ func EmployeeTaxProfiles(c *sql.DB, taxYear int) (map[string]PayrollTaxYearProfi
 	if !fiscalYearKey(taxYear) {
 		return nil, errors.New("Tahun pajak PPh 21 tidak valid")
 	}
-	rows, e := c.Query("SELECT employee_id,ptkp,start_month,end_month,tax_subject_full_year FROM employee_tax_year_profiles WHERE tax_year=? ORDER BY employee_id", taxYear)
+	rows, e := c.Query(`SELECT p.employee_id,p.ptkp,p.start_month,p.end_month,p.tax_subject_full_year
+FROM employee_tax_year_profiles p WHERE p.tax_year=?
+AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_type='employee' AND t.record_id=p.employee_id)
+ORDER BY p.employee_id`, taxYear)
 	if e != nil {
 		return nil, e
 	}
@@ -172,7 +176,8 @@ func PreviewPayrollTax(c fiscalQueryer, employeeID, month string, base, allowanc
 	var startMonth, endMonth int
 	var taxSubjectFullYear bool
 	if e := c.QueryRow(`SELECT p.ptkp,p.start_month,p.end_month,p.tax_subject_full_year FROM employee_tax_year_profiles p
-JOIN employees e ON e.id=p.employee_id WHERE p.employee_id=? AND p.tax_year=? AND e.is_active=1`, employeeID, taxYear).Scan(&ptkp, &startMonth, &endMonth, &taxSubjectFullYear); e != nil {
+JOIN employees e ON e.id=p.employee_id WHERE p.employee_id=? AND p.tax_year=? AND e.is_active=1
+AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_type='employee' AND t.record_id=e.id)`, employeeID, taxYear).Scan(&ptkp, &startMonth, &endMonth, &taxSubjectFullYear); e != nil {
 		return TaxCalculation{}, errors.New("Atur PTKP dan periode kerja pada tahun pajak ini sebelum menghitung otomatis")
 	}
 	if !taxSubjectFullYear {
@@ -200,7 +205,8 @@ JOIN employees e ON e.id=p.employee_id WHERE p.employee_id=? AND p.tax_year=? AN
 COALESCE(sum(COALESCE(a.withholding,p.pph21_manual)),0)
 FROM payroll_runs p JOIN payroll_tax_details d ON d.payroll_id=p.id
 LEFT JOIN payroll_tax_adjustments a ON a.payroll_id=p.id
-WHERE p.employee_id=? AND p.month>=? AND p.month<?`, employeeID, yearStart, month).Scan(&months, &priorGross, &priorPension, &priorTax)
+WHERE p.employee_id=? AND p.month>=? AND p.month<?
+AND NOT EXISTS (SELECT 1 FROM trash_journal_links x WHERE x.journal_id=p.journal_id)`, employeeID, yearStart, month).Scan(&months, &priorGross, &priorPension, &priorTax)
 	if e != nil {
 		return TaxCalculation{}, e
 	}
@@ -386,7 +392,8 @@ func PreviewUMKM(c *sql.DB, month string, turnover int64) (UMKMPreview, error) {
 	var previous int64
 	var count int
 	var later int
-	if e := c.QueryRow("SELECT COALESCE(sum(turnover),0),count(*) FROM umkm_turnover WHERE month>=? AND month<?", month[:4]+"-01", month).Scan(&previous, &count); e != nil {
+	if e := c.QueryRow(`SELECT COALESCE(sum(u.turnover),0),count(*) FROM umkm_turnover u WHERE u.month>=? AND u.month<?
+AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_type='umkm_turnover' AND t.record_id=u.id)`, month[:4]+"-01", month).Scan(&previous, &count); e != nil {
 		return UMKMPreview{}, e
 	}
 	if e := c.QueryRow("SELECT count(*) FROM umkm_turnover WHERE month>=?", month).Scan(&later); e != nil {
@@ -462,19 +469,21 @@ func PostUMKM(c *sql.DB, month string, turnover int64, date, expenseID, liabilit
 	return map[string]any{"preview": p, "journal_id": j.ID}, nil
 }
 func UMKMHistory(c *sql.DB) (any, error) {
-	rows, e := c.Query("SELECT month,turnover,taxable,tax,COALESCE(journal_id,'') FROM umkm_turnover ORDER BY month DESC LIMIT 10000")
+	rows, e := c.Query(`SELECT u.id,u.month,u.turnover,u.taxable,u.tax,COALESCE(u.journal_id,'') FROM umkm_turnover u
+WHERE NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_type='umkm_turnover' AND t.record_id=u.id)
+ORDER BY u.month DESC LIMIT 10000`)
 	if e != nil {
 		return nil, e
 	}
 	defer rows.Close()
 	out := []map[string]any{}
 	for rows.Next() {
-		var m, j string
+		var id, m, j string
 		var gross, taxable, tax int64
-		if e = rows.Scan(&m, &gross, &taxable, &tax, &j); e != nil {
+		if e = rows.Scan(&id, &m, &gross, &taxable, &tax, &j); e != nil {
 			return nil, e
 		}
-		out = append(out, map[string]any{"month": m, "turnover": gross, "taxable": taxable, "tax": tax, "journal_id": j})
+		out = append(out, map[string]any{"id": id, "month": m, "turnover": gross, "taxable": taxable, "tax": tax, "journal_id": j})
 	}
 	return out, rows.Err()
 }

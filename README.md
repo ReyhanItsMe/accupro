@@ -1,6 +1,6 @@
-# AccuPro 0.26.0 — source checkpoint (belum rilis APK)
+# AccuPro 0.27.0 — source checkpoint (belum rilis APK)
 
-React/Vite + Capacitor Android + Go offline (`modernc.org/sqlite`, tanpa CGO). **Tidak ada lagi backend Rust maupun folder `src-tauri/` dalam source ini.** APK menggunakan applicationId `com.prixmastudio.accupro`, versionName `0.26.0`, versionCode `260000`. Rincian fitur dan batas validasi ada pada catatan status rilis 0.26.0.
+React/Vite + Capacitor Android + Go offline (`modernc.org/sqlite`, tanpa CGO). **Tidak ada lagi backend Rust maupun folder `src-tauri/` dalam source ini.** APK menggunakan applicationId `com.prixmastudio.accupro`, versionName `0.27.0`, versionCode `270000`. Fitur utama versi ini mencakup Sampah pembukuan dengan pemulihan dan penghapusan berjangka, animasi tur/halaman, serta tombol Back yang menutup aksi UI sebelum navigasi. Rincian fitur dan batas validasi ada pada [catatan status source 0.27.0](RELEASE_STATUS_0.27.0.md).
 
 Ringkasan perubahan versi ada di [CHANGELOG.md](CHANGELOG.md). Build APK, tes perangkat, dan kompatibilitas upgrade tetap harus diverifikasi sebelum rilis.
 
@@ -25,7 +25,7 @@ Tidak ada APK yang dibangun/diuji pada perangkat dalam checkpoint ini. ID paket 
 
 ## Cadangan data
 
-Backup SQLite terenkripsi dan ekspor portabel `.apbak` mencakup tabel detail akuntansi hingga schema v14 (termasuk profil PPh 21 per tahun, status kewajiban pajak subjektif, dan pencatatan refund payroll), dengan uji pemulihan lintas database. Format ekspor terbaru v25 menerima snapshot v24/v23 dan backup lama v0.20; data yang memang tidak ada di backup lama tidak dapat dipulihkan darinya. Backup JSON browser **berbeda** dan tidak menyimpan pembukuan SQLite. Cadangkan keduanya jika memakai catatan browser-local.
+Backup SQLite terenkripsi dan ekspor portabel `.apbak` mencakup tabel detail akuntansi hingga schema v15, termasuk Sampah, tanggal kedaluwarsa, relasi jurnal, dan pengaturan masa simpan. Format snapshot terbaru v26 menerima v25/v24/v23 serta backup lama v0.20; snapshot lama tanpa data Sampah memulai masa simpan default 30 hari dan tidak dapat memulihkan catatan yang memang tidak ada di dalamnya. Backup JSON browser **berbeda** dan tidak menyimpan pembukuan SQLite. Cadangkan keduanya jika memakai catatan browser-local.
 
 ## Keamanan lokal dan biometrik
 
@@ -41,4 +41,4 @@ Backup SQLite terenkripsi dan ekspor portabel `.apbak` mencakup tabel detail aku
 - Untuk backend dev lihat `backend-go/cmd/dev_server`; `npm run dev` hanya UI di Termux. Bridge memakai `/api/invoke` same-origin dan Vite mem-proxy ke Go di `127.0.0.1:8080`; jalankan backend di terminal terpisah. Jika port Vite sudah terpakai, hentikan proses lama atau pilih port lain.
 - Push `main` memicu `.github/workflows/build-apk.yml`: lint/test/build frontend, build Go AAR, Gradle build, tanda tangan APK, upload artifact, lalu draft Release **hanya setelah sukses**. CI memerlukan public key `ACCU_PUBLIC_KEY_HEX` dan secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; private seed/keystore tidak ikut ZIP. Tidak ada Gradle build lokal pada checkpoint ini.
 
-Status, batasan upgrade, dan hasil validasi: [RELEASE_STATUS_0.26.0.md](RELEASE_STATUS_0.26.0.md).
+Status, batasan upgrade, dan hasil validasi: [RELEASE_STATUS_0.27.0.md](RELEASE_STATUS_0.27.0.md).

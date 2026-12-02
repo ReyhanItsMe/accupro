@@ -29,7 +29,7 @@ func (s *Store) Migrate() error {
 	if err := s.DB.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 14 {
+	if version > 15 {
 		return fmt.Errorf("future schema %d", version)
 	}
 	if version > 0 && version < 4 {
@@ -224,6 +224,25 @@ PRAGMA user_version=13;`); err != nil {
 			}
 		}
 		if _, err = tx.Exec("PRAGMA user_version=14"); err != nil {
+			return err
+		}
+		if err = tx.Commit(); err != nil {
+			return err
+		}
+	}
+	if version < 15 {
+		tx, err := s.DB.Begin()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if _, err = tx.Exec(`CREATE TABLE IF NOT EXISTS trash_settings(id INTEGER PRIMARY KEY CHECK(id=1),retention_days INTEGER NOT NULL CHECK(retention_days IN (3,7,15,30)));
+INSERT OR IGNORE INTO trash_settings(id,retention_days) VALUES(1,30);
+CREATE TABLE IF NOT EXISTS trash_items(id TEXT PRIMARY KEY,record_type TEXT NOT NULL,record_id TEXT NOT NULL,label TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',trashed_at INTEGER NOT NULL,purge_at INTEGER NOT NULL,UNIQUE(record_type,record_id));
+CREATE TABLE IF NOT EXISTS trash_journal_links(item_id TEXT NOT NULL REFERENCES trash_items(id) ON DELETE CASCADE,journal_id TEXT NOT NULL UNIQUE REFERENCES journals(id),PRIMARY KEY(item_id,journal_id));
+CREATE INDEX IF NOT EXISTS idx_trash_expiry ON trash_items(purge_at);
+CREATE INDEX IF NOT EXISTS idx_trash_journal_links_item ON trash_journal_links(item_id);
+PRAGMA user_version=15;`); err != nil {
 			return err
 		}
 		if err = tx.Commit(); err != nil {

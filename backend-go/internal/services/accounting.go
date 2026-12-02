@@ -61,7 +61,7 @@ func Journals(c *sql.DB, search, start, end string, limit, offset int) ([]models
 	if len(search) > 100 || limit < 1 || limit > 500 || offset < 0 || offset > 100000 {
 		return nil, errors.New("Filter jurnal tidak valid")
 	}
-	rows, e := c.Query(`SELECT j.id,j.reference_no,j.transaction_date,j.description,j.created_at,COALESCE(t.kind,'') FROM journals j LEFT JOIN journal_tags t ON t.journal_id=j.id WHERE (?='' OR description LIKE '%'||?||'%' OR reference_no LIKE '%'||?||'%') AND (?='' OR transaction_date>=?) AND (?='' OR transaction_date<=?) ORDER BY transaction_date DESC,created_at DESC,id DESC LIMIT ? OFFSET ?`, search, search, search, start, start, end, end, limit, offset)
+	rows, e := c.Query(`SELECT j.id,j.reference_no,j.transaction_date,j.description,j.created_at,COALESCE(t.kind,'') FROM journals j LEFT JOIN journal_tags t ON t.journal_id=j.id WHERE NOT EXISTS (SELECT 1 FROM trash_journal_links x WHERE x.journal_id=j.id) AND (?='' OR description LIKE '%'||?||'%' OR reference_no LIKE '%'||?||'%') AND (?='' OR transaction_date>=?) AND (?='' OR transaction_date<=?) ORDER BY transaction_date DESC,created_at DESC,id DESC LIMIT ? OFFSET ?`, search, search, search, start, start, end, end, limit, offset)
 	if e != nil {
 		return nil, e
 	}
@@ -115,7 +115,8 @@ func createJournalTagged(c *sql.DB, date, description string, lines []models.Cre
 		}
 		if a.Code == "1102" {
 			var locked int
-			if e = c.QueryRow("SELECT count(*) FROM bank_reconciliations WHERE as_of>=?", date).Scan(&locked); e != nil {
+			if e = c.QueryRow(`SELECT count(*) FROM bank_reconciliations b WHERE b.as_of>=?
+AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_type='bank_reconciliation' AND t.record_id=b.as_of)`, date).Scan(&locked); e != nil {
 				return models.Journal{}, e
 			}
 			if locked > 0 {
@@ -165,7 +166,7 @@ func balancesTagged(c *sql.DB, start, end string, includeClosing bool) ([]models
 	if includeClosing {
 		include = 1
 	}
-	rows, e := c.Query(`SELECT a.id,a.code,a.name,a.category,COALESCE(SUM(CASE WHEN a.category IN ('ASSET','EXPENSE') THEN e.debit-e.credit ELSE e.credit-e.debit END),0) FROM accounts a LEFT JOIN journal_entries e ON e.account_id=a.id LEFT JOIN journals j ON j.id=e.journal_id AND (?='' OR j.transaction_date>=?) AND (?='' OR j.transaction_date<=?) LEFT JOIN journal_tags t ON t.journal_id=j.id WHERE j.id IS NOT NULL AND (?=1 OR t.kind IS NULL OR t.kind='ADJUSTMENT') GROUP BY a.id,a.code,a.name,a.category ORDER BY a.code`, start, start, end, end, include)
+	rows, e := c.Query(`SELECT a.id,a.code,a.name,a.category,COALESCE(SUM(CASE WHEN a.category IN ('ASSET','EXPENSE') THEN e.debit-e.credit ELSE e.credit-e.debit END),0) FROM accounts a LEFT JOIN journal_entries e ON e.account_id=a.id LEFT JOIN journals j ON j.id=e.journal_id AND (?='' OR j.transaction_date>=?) AND (?='' OR j.transaction_date<=?) AND NOT EXISTS (SELECT 1 FROM trash_journal_links x WHERE x.journal_id=j.id) LEFT JOIN journal_tags t ON t.journal_id=j.id WHERE j.id IS NOT NULL AND (?=1 OR t.kind IS NULL OR t.kind='ADJUSTMENT') GROUP BY a.id,a.code,a.name,a.category ORDER BY a.code`, start, start, end, end, include)
 	if e != nil {
 		return nil, e
 	}
@@ -252,7 +253,7 @@ func Ledger(c *sql.DB, id, start, end string) ([]models.LedgerRow, error) {
 	if e := c.QueryRow("SELECT normal_balance FROM accounts WHERE id=?", id).Scan(&normal); e != nil {
 		return nil, e
 	}
-	rows, e := c.Query(`SELECT j.id,j.reference_no,j.transaction_date,j.description,e.debit,e.credit FROM journal_entries e JOIN journals j ON j.id=e.journal_id WHERE e.account_id=? AND (?='' OR j.transaction_date<=?) ORDER BY j.transaction_date ASC,j.created_at ASC,j.id ASC,e.rowid ASC`, id, end, end)
+	rows, e := c.Query(`SELECT j.id,j.reference_no,j.transaction_date,j.description,e.debit,e.credit FROM journal_entries e JOIN journals j ON j.id=e.journal_id WHERE e.account_id=? AND (?='' OR j.transaction_date<=?) AND NOT EXISTS (SELECT 1 FROM trash_journal_links x WHERE x.journal_id=j.id) ORDER BY j.transaction_date ASC,j.created_at ASC,j.id ASC,e.rowid ASC`, id, end, end)
 	if e != nil {
 		return nil, e
 	}

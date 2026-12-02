@@ -2,6 +2,21 @@
 
 All notable changes to AccuPro are documented here.
 
+## [0.27.0] — Source checkpoint; APK belum dibangun
+
+### Added
+- Sampah pembukuan di Setelan dengan pemulihan, penghapusan permanen per catatan, dan aksi Kosongkan Sampah. Jurnal/subbuku yang terkait dipindahkan dan dipulihkan sebagai satu kelompok; data aktif, laporan, saldo, dan pengingat tidak menghitung catatan yang sedang di Sampah.
+- Masa simpan 3, 7, 15, atau 30 hari (default 30 hari). Catatan yang melewati tanggal kedaluwarsa dihapus permanen dalam transaksi saat aplikasi menjalankan perintah backend berikutnya; pengaturan baru tidak mengubah tanggal kedaluwarsa item yang sudah ada.
+- Aksi pindahkan ke Sampah untuk jurnal, invoice/tagihan dan piutang/utang, riwayat payroll/karyawan, pajak UMKM, stok/mutasi, aset/penyusutan, kas kecil, anggaran, dan rekonsiliasi bank. Jurnal periode tertutup, saldo awal terposting, dan transaksi bank terkunci ditolak.
+- Snapshot terenkripsi v26 menyertakan pengaturan Sampah, item, dan tautan jurnal; snapshot v25/v24/v23 serta backup v0.20 tetap diterima. Import versi lama menginisialisasi masa simpan 30 hari.
+
+### Improved
+- Transisi antarrute dan perubahan langkah tur kini memakai animasi singkat; animasi dapat dikurangi melalui preferensi reduced-motion sistem.
+- Tombol Back Android dan Escape mengutamakan aksi UI yang paling baru (dialog, menu, tur), lalu navigasi riwayat/beranda, sehingga aplikasi tidak langsung keluar secara tak terduga.
+
+### Validation notes
+- Frontend tests, lint, dan build berjalan; tes Go dan build APK belum dapat dijalankan pada lingkungan checkpoint ini.
+
 ## [0.26.0] — Belum dirilis
 
 ### Added

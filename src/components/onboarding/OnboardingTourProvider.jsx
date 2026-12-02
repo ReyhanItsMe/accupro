@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
+import { motion } from 'motion/react'
 import { ONBOARDING_COMPLETED_KEY, ONBOARDING_STEPS } from '../../config/onboardingTour.js'
 import { OnboardingTourContext, useOnboardingTour } from '../../context/onboardingTourContext.js'
+import { useBackAction } from '../../context/backActionStack.js'
 
 function saveCompletion() {
   try { localStorage.setItem(ONBOARDING_COMPLETED_KEY, 'done') } catch { /* Penyimpanan lokal mungkin dibatasi browser. */ }
@@ -71,6 +73,7 @@ export default function OnboardingTourProvider({ children }) {
 
 function OnboardingTourOverlay() {
   const { active, step, stepIndex, stepCount, nextStep, previousStep, skipStep, skipAll } = useOnboardingTour()
+  useBackAction(() => { if (stepIndex > 0) previousStep(); else skipAll() }, active)
   const location = useLocation()
   const targetId = step?.target
   const [spotlight, setSpotlight] = useState(null)
@@ -174,34 +177,34 @@ function OnboardingTourOverlay() {
       onPointerDown={(event) => event.preventDefault()}
       onClick={(event) => { event.preventDefault(); event.stopPropagation() }}
     />
-    {currentSpotlight && <div
+    {currentSpotlight && <motion.div
       aria-hidden="true"
       className="pointer-events-none fixed rounded-2xl border-2 border-white/90"
-      style={{
-        left: currentSpotlight.left,
-        top: currentSpotlight.top,
-        width: currentSpotlight.width,
-        height: currentSpotlight.height,
-        boxShadow: '0 0 0 100vmax rgba(15, 23, 42, 0.72)',
-      }}
+      initial={false}
+      animate={{ left: currentSpotlight.left, top: currentSpotlight.top, width: currentSpotlight.width, height: currentSpotlight.height }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
+      style={{ boxShadow: '0 0 0 100vmax rgba(15, 23, 42, 0.72)' }}
     />}
-    <section
+    <motion.section
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-tour-title"
       aria-describedby="onboarding-tour-description"
       className="fixed z-[10002] max-h-[min(78dvh,440px)] overflow-y-auto rounded-2xl border border-blue-100 bg-white p-5 shadow-2xl shadow-slate-950/30"
-      style={{ left, top, width }}
+      initial={false}
+      animate={{ left, top }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
+      style={{ width }}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold text-blue-700">Panduan fitur · ({stepIndex + 1}/{stepCount})</p>
-          <h2 id="onboarding-tour-title" className="mt-1 text-lg font-bold text-slate-900">{step.title}</h2>
+          <motion.h2 key={stepIndex} id="onboarding-tour-title" initial={{ opacity: 0.55, y: 3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.16, ease: 'easeOut' }} className="mt-1 text-lg font-bold text-slate-900">{step.title}</motion.h2>
         </div>
         <button type="button" onClick={skipAll} className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900">Lewati semua</button>
       </div>
-      <p id="onboarding-tour-description" className="mt-3 text-sm leading-relaxed text-slate-600">{step.description}</p>
+      <motion.p key={`description-${stepIndex}`} id="onboarding-tour-description" initial={{ opacity: 0.65 }} animate={{ opacity: 1 }} transition={{ duration: 0.16, ease: 'easeOut' }} className="mt-3 text-sm leading-relaxed text-slate-600">{step.description}</motion.p>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
         <button type="button" disabled={stepIndex === 0} onClick={previousStep} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 disabled:cursor-not-allowed disabled:opacity-40">Kembali</button>
         <div className="flex items-center gap-2">
@@ -209,6 +212,6 @@ function OnboardingTourOverlay() {
           <button type="button" onClick={nextStep} className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">{stepIndex === stepCount - 1 ? 'Selesai' : 'Lanjut'}</button>
         </div>
       </div>
-    </section>
+    </motion.section>
   </div>
 }

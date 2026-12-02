@@ -20,8 +20,9 @@ import (
 	"time"
 )
 
-const snapshotFormat = "accupro-v25-financial-snapshot"
-const previousSnapshotFormat = "accupro-v24-financial-snapshot"
+const snapshotFormat = "accupro-v26-financial-snapshot"
+const previousSnapshotFormat = "accupro-v25-financial-snapshot"
+const olderSnapshotFormat = "accupro-v24-financial-snapshot"
 const intermediateSnapshotFormat = "accupro-v23-financial-snapshot"
 const legacySnapshotFormat = "accupro-v20-financial-snapshot"
 const portableMagic = "ACCUPORT20!"
@@ -65,12 +66,15 @@ var snapshotModules = []snapshotModule{
 	{"tax_rules", "id,rate_bps,exempt_amount,turnover_limit,facility_years,berlaku_mulai,sumber"},
 	{"tax_business_profile", "id,taxpayer_type,prior_year_turnover,eligible,first_registered_year,tax_year"},
 	{"umkm_turnover", "id,month,turnover,taxable,tax,journal_id,posting_key,rule_id"},
+	{"trash_settings", "id,retention_days"},
+	{"trash_items", "id,record_type,record_id,label,description,trashed_at,purge_at"},
+	{"trash_journal_links", "item_id,journal_id"},
 }
 
-var snapshotModulesV23 = func() []snapshotModule {
-	modules := make([]snapshotModule, 0, len(snapshotModules)-2)
+var snapshotModulesV25 = func() []snapshotModule {
+	modules := make([]snapshotModule, 0, len(snapshotModules)-3)
 	for _, module := range snapshotModules {
-		if module.name != "employee_tax_year_profiles" && module.name != "payroll_tax_adjustments" {
+		if module.name != "trash_settings" && module.name != "trash_items" && module.name != "trash_journal_links" {
 			modules = append(modules, module)
 		}
 	}
@@ -78,10 +82,20 @@ var snapshotModulesV23 = func() []snapshotModule {
 }()
 
 var snapshotModulesV24 = func() []snapshotModule {
-	modules := append([]snapshotModule(nil), snapshotModules...)
+	modules := append([]snapshotModule(nil), snapshotModulesV25...)
 	for i := range modules {
 		if modules[i].name == "employee_tax_year_profiles" {
 			modules[i].columns = "employee_id,tax_year,ptkp,start_month,end_month"
+		}
+	}
+	return modules
+}()
+
+var snapshotModulesV23 = func() []snapshotModule {
+	modules := make([]snapshotModule, 0, len(snapshotModulesV25)-2)
+	for _, module := range snapshotModulesV25 {
+		if module.name != "employee_tax_year_profiles" && module.name != "payroll_tax_adjustments" {
+			modules = append(modules, module)
 		}
 	}
 	return modules
@@ -164,13 +178,15 @@ func applySnapshot(c *sql.DB, content []byte) error {
 	if e := json.Unmarshal(content, &s); e != nil {
 		return e
 	}
-	if (s.Format != snapshotFormat && s.Format != previousSnapshotFormat && s.Format != intermediateSnapshotFormat && s.Format != legacySnapshotFormat) || s.Accounts == nil || s.Journals == nil || s.Entries == nil || s.Settings == nil {
+	if (s.Format != snapshotFormat && s.Format != previousSnapshotFormat && s.Format != olderSnapshotFormat && s.Format != intermediateSnapshotFormat && s.Format != legacySnapshotFormat) || s.Accounts == nil || s.Journals == nil || s.Entries == nil || s.Settings == nil {
 		return errors.New("invalid snapshot format")
 	}
 	modules := []snapshotModule(nil)
 	if s.Format == snapshotFormat {
 		modules = snapshotModules
 	} else if s.Format == previousSnapshotFormat {
+		modules = snapshotModulesV25
+	} else if s.Format == olderSnapshotFormat {
 		modules = snapshotModulesV24
 	} else if s.Format == intermediateSnapshotFormat {
 		modules = snapshotModulesV23
@@ -243,6 +259,11 @@ SELECT DISTINCT profile.employee_id,CAST(substr(run.month,1,4) AS INTEGER),profi
 FROM employee_tax_profiles profile JOIN payroll_runs run ON run.employee_id=profile.employee_id JOIN payroll_tax_details detail ON detail.payroll_id=run.id`); e != nil {
 			return e
 		}
+	}
+	// Older snapshots predate Trash. Restoring one still initializes the new
+	// per-device retention preference without importing any secret app state.
+	if _, e = tx.Exec("INSERT OR IGNORE INTO trash_settings(id,retention_days) VALUES(1,30)"); e != nil {
+		return e
 	}
 	return tx.Commit()
 }

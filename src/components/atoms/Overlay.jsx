@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { FiX } from 'react-icons/fi'
+import { useBackAction } from '../../context/backActionStack.js'
 
 /** Bottom sheet di ponsel, dialog di layar lebar; fokus, Escape, dan scroll halaman dikelola di sini. */
 export default function Overlay({ title, onClose, children, initialFocusRef, footer, maxWidth = 'max-w-md' }) {
@@ -9,6 +10,7 @@ export default function Overlay({ title, onClose, children, initialFocusRef, foo
   const closeRef = useRef(null)
   const closeRefCurrent = useRef(onClose)
   useEffect(() => { closeRefCurrent.current = onClose }, [onClose])
+  useBackAction(() => closeRefCurrent.current(), true)
 
   useEffect(() => {
     const previous = document.activeElement

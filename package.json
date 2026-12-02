@@ -1,9 +1,9 @@
 {
   "name": "accupro-frontend",
   "private": true,
-  "version": "0.26.0",
+  "version": "0.27.0",
   "type": "module",
-  "description": "AccuPro Go + Capacitor offline accounting preview (0.26.0 source checkpoint)",
+  "description": "AccuPro Go + Capacitor offline accounting preview (0.27.0 source checkpoint)",
   "engines": {
     "node": ">=22.22.0"
   },
@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
+    "@capacitor/app": "^7.1.2",
     "@capacitor/browser": "^7.0.5",
     "@capacitor/core": "^7.6.11",
     "@capacitor/filesystem": "^7.1.9",
