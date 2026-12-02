@@ -109,7 +109,7 @@ func TestAdditiveV4UpgradePreservesJournal(t *testing.T) {
 		t.Fatal(e)
 	}
 	// Reconstruct the pre-v5 schema image without touching journals or entries.
-	if _, e = s.DB.Exec(`DROP TABLE depreciation_postings; DROP TABLE fixed_assets; DROP TABLE inventory_movements; DROP TABLE inventory_layers; DROP TABLE inventory_items; DROP TABLE payroll_runs; DROP TABLE employees; DROP TABLE petty_cash_events; DROP TABLE bank_reconciliations; DROP TABLE bank_clearings; DROP TABLE open_item_payments; DROP TABLE open_items; DROP TABLE budgets; DROP TABLE account_group_links; DROP TABLE account_groups; DROP TABLE period_closures; DROP TABLE journal_tags; PRAGMA user_version=4;`); e != nil {
+	if _, e = s.DB.Exec(`DROP TABLE depreciation_postings; DROP TABLE fixed_assets; DROP TABLE inventory_movements; DROP TABLE inventory_layers; DROP TABLE inventory_items; DROP TABLE payroll_runs; DROP TABLE employees; DROP TABLE petty_cash_events; DROP TABLE bank_reconciliations; DROP TABLE bank_clearings; DROP TABLE open_item_payments; DROP TABLE open_items; DROP TABLE budgets; DROP TABLE account_group_links; DROP TABLE account_groups; DROP TABLE period_closures; DROP TABLE trash_journal_links; DROP TABLE trash_items; DROP TABLE trash_settings; DROP TABLE journal_tags; PRAGMA user_version=4;`); e != nil {
 		t.Fatal(e)
 	}
 	if e = s.Persist(); e != nil {
@@ -125,7 +125,7 @@ func TestAdditiveV4UpgradePreservesJournal(t *testing.T) {
 	if e = restored.DB.QueryRow("SELECT count(*) FROM journal_entries WHERE journal_id=?", j.ID).Scan(&n); e != nil || n != 2 {
 		t.Fatalf("lost old entries: %d %v", n, e)
 	}
-	if e = restored.DB.QueryRow("PRAGMA user_version").Scan(&n); e != nil || n != 14 {
+	if e = restored.DB.QueryRow("PRAGMA user_version").Scan(&n); e != nil || n != 15 {
 		t.Fatalf("upgrade version=%d %v", n, e)
 	}
 	if e = restored.DB.QueryRow("SELECT count(*) FROM journal_tags").Scan(&n); e != nil || n != 0 {

@@ -9,7 +9,11 @@ import (
 
 func TestTrashInventoryGroupRestoreAndPermanentDelete(t *testing.T) {
 	s := testStore(t)
-	item, err := CreateInventoryItem(s.DB, "SKU-TRASH-1", "Item untuk Sampah", "FIFO", account(t, s, "1201"), account(t, s, "5101"), account(t, s, "4101"))
+	inventoryAccount, err := CreateAccount(s.DB, models.Account{Code: "1301", Name: "Persediaan Sampah", Category: "ASSET", NormalBalance: "DEBIT"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	item, err := CreateInventoryItem(s.DB, "SKU-TRASH-1", "Item untuk Sampah", "FIFO", inventoryAccount.ID, account(t, s, "5101"), account(t, s, "4101"))
 	if err != nil {
 		t.Fatal(err)
 	}

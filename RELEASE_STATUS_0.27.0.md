@@ -21,7 +21,7 @@
 
 ## Validation still required
 
-- Go build and Go tests, including the new transactional trash and snapshot compatibility tests: **not run**; Go is not installed in this environment. The backend implementation and new Go tests therefore remain uncompiled/unverified here.
+- Go build and Go tests, including the new transactional trash and snapshot compatibility tests: **not run locally**; Go is not installed in this environment. The first GitHub Actions run did execute Go tests and exposed four test failures: three migration assertions still expected schema v14 after the v15 bump, and the new inventory trash test incorrectly used the receivable control account. Those test fixtures/assertions have been corrected (including dropping v15 tables when reconstructing old schemas); the workflow must be rerun to confirm.
 - Gradle/APK signing, Android-device testing, and a real backup restore: pending.
 - Local Node is 20.20.2, below the repository requirement `>=22.22.0`; frontend checks passed on this runtime but should be repeated on the declared toolchain.
 - Dependency installation previously reported one high-severity npm advisory; it has not been investigated with `npm audit`.

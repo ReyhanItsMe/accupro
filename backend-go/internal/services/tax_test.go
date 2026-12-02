@@ -544,25 +544,28 @@ func TestV13TaxSubjectMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.DB.Exec(`DROP TABLE employee_tax_year_profiles;
+	if _, err = s.DB.Exec(`DROP TABLE trash_journal_links;
+DROP TABLE trash_items;
+DROP TABLE trash_settings;
+DROP TABLE employee_tax_year_profiles;
 CREATE TABLE employee_tax_year_profiles(employee_id TEXT NOT NULL REFERENCES employees(id),tax_year INTEGER NOT NULL,ptkp TEXT NOT NULL,start_month INTEGER NOT NULL,end_month INTEGER NOT NULL,PRIMARY KEY(employee_id,tax_year));
 INSERT INTO employee_tax_year_profiles(employee_id,tax_year,ptkp,start_month,end_month) VALUES(?,2026,'TK/0',1,12);
 PRAGMA user_version=13;`, emp.ID); err != nil {
 		t.Fatal(err)
 	}
 	if err = s.Migrate(); err != nil {
-		t.Fatalf("migrate schema v13 to v14: %v", err)
+		t.Fatalf("migrate schema v13 to v15: %v", err)
 	}
 	var fullYear, version int
 	if err = s.DB.QueryRow("SELECT tax_subject_full_year FROM employee_tax_year_profiles WHERE employee_id=? AND tax_year=2026", emp.ID).Scan(&fullYear); err != nil || fullYear != 1 {
 		t.Fatalf("legacy tax-subject default=%d err=%v", fullYear, err)
 	}
-	if err = s.DB.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 14 {
+	if err = s.DB.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 15 {
 		t.Fatalf("schema version=%d err=%v", version, err)
 	}
 }
 
-func TestV11ToV14TaxMigrationPreservesExistingJournal(t *testing.T) {
+func TestV11ToV15TaxAndTrashMigrationPreservesExistingJournal(t *testing.T) {
 	dir := t.TempDir()
 	key := bytes.Repeat([]byte{31}, 32)
 	s, e := db.New(dir, key)
@@ -573,7 +576,7 @@ func TestV11ToV14TaxMigrationPreservesExistingJournal(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if _, e = s.DB.Exec(`DROP TABLE payroll_tax_details; DROP TABLE employee_tax_year_profiles; DROP TABLE payroll_tax_adjustments; DROP TABLE employee_tax_profiles; DROP TABLE umkm_turnover; DROP TABLE tax_business_profile; DROP TABLE tax_rules; PRAGMA user_version=11;`); e != nil {
+	if _, e = s.DB.Exec(`DROP TABLE trash_journal_links; DROP TABLE trash_items; DROP TABLE trash_settings; DROP TABLE payroll_tax_details; DROP TABLE employee_tax_year_profiles; DROP TABLE payroll_tax_adjustments; DROP TABLE employee_tax_profiles; DROP TABLE umkm_turnover; DROP TABLE tax_business_profile; DROP TABLE tax_rules; PRAGMA user_version=11;`); e != nil {
 		t.Fatal(e)
 	}
 	if e = s.Persist(); e != nil {
@@ -587,7 +590,7 @@ func TestV11ToV14TaxMigrationPreservesExistingJournal(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer reopened.Close()
-	var entries, version, rules int
+	var entries, version, rules, retention int
 	if e = reopened.DB.QueryRow("SELECT count(*) FROM journal_entries WHERE journal_id=?", j.ID).Scan(&entries); e != nil {
 		t.Fatal(e)
 	}
@@ -597,7 +600,10 @@ func TestV11ToV14TaxMigrationPreservesExistingJournal(t *testing.T) {
 	if e = reopened.DB.QueryRow("SELECT count(*) FROM tax_rules").Scan(&rules); e != nil {
 		t.Fatal(e)
 	}
-	if entries != 2 || version != 14 || rules != 2 {
-		t.Fatalf("migration state entries=%d version=%d rules=%d", entries, version, rules)
+	if e = reopened.DB.QueryRow("SELECT retention_days FROM trash_settings WHERE id=1").Scan(&retention); e != nil {
+		t.Fatal(e)
+	}
+	if entries != 2 || version != 15 || rules != 2 || retention != 30 {
+		t.Fatalf("migration state entries=%d version=%d rules=%d retention=%d", entries, version, rules, retention)
 	}
 }
