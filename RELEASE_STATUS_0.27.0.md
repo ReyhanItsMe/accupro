@@ -4,7 +4,7 @@
 
 ## Scope implemented
 
-- Added a Settings → **Sampah** screen with animated entry/removal, restore, per-item permanent deletion, and an explicit empty-trash confirmation.
+- Added a Settings → **Sampah** screen with animated entry/removal, restore, per-item permanent deletion, and an explicit empty-trash confirmation. Retention uses the app's custom picker rather than Android's native select popup.
 - Added retention choices of 3, 7, 15, or 30 days (30-day default). Each trashed item retains its own purge date; expiry cleanup runs transactionally when the unlocked backend is used again.
 - Added trash actions for journals, AR/AP open items (invoices and bills with payments), payroll runs and employees, UMKM turnover/tax, inventory products and movements, fixed assets and depreciation, petty-cash events, budgets, and bank reconciliations. Related journals and subledger records move/restore as a unit. Closed-period, posted-opening-balance, and still-locked bank transactions are guarded.
 - Trashed journals and domain records are excluded from active lists, journal balances, ledger/report queries, and relevant operational history; restoring removes the trash marker and returns the records to normal queries.

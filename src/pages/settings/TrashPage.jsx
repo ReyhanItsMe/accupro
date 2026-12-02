@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { FiClock, FiRotateCcw, FiTrash2, FiAlertTriangle } from 'react-icons/fi'
 import Button from '../../components/atoms/Button.jsx'
 import ConfirmDialog from '../../components/atoms/ConfirmDialog.jsx'
+import Select from '../../components/atoms/Select.jsx'
 import Skeleton from '../../components/atoms/Skeleton.jsx'
 import PageHeader from '../../components/molecules/PageHeader.jsx'
 import { showToast } from '../../hooks/useToast.js'
@@ -120,12 +121,16 @@ export default function TrashPage() {
             <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-600">Catatan yang melewati masa simpan akan dihapus permanen saat AccuPro aktif kembali. Pilihan di bawah berlaku untuk catatan yang baru dipindahkan; tanggal hapus yang sudah tercatat tidak berubah.</p>
           </div>
         </div>
-        <label className="shrink-0 text-sm font-semibold text-slate-700">
-          Masa simpan
-          <select value={data?.retention_days ?? 30} onChange={changeRetention} disabled={savingRetention || loading} className="mt-1 block min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none sm:w-40">
-            {RETENTION_OPTIONS.map(days => <option key={days} value={days}>{days} hari</option>)}
-          </select>
-        </label>
+        <Select
+          id="trash-retention"
+          label="Masa simpan"
+          value={data?.retention_days ?? 30}
+          onChange={changeRetention}
+          disabled={savingRetention || loading}
+          className="shrink-0 sm:w-40"
+        >
+          {RETENTION_OPTIONS.map(days => <option key={days} value={days}>{days} hari</option>)}
+        </Select>
       </section>
 
       <section className="space-y-3">

@@ -35,6 +35,9 @@ test('trash UI routes, commands, and the journal UI retain the database ID', asy
   const journalList = await read('../src/pages/journal/JournalListPage.jsx')
   assert.match(app, /path="settings\/trash"/)
   assert.match(settings, /to: '\/settings\/trash'/)
+  assert.match(page, /import Select from '\.\.\/\.\.\/components\/atoms\/Select\.jsx'/)
+  assert.match(page, /<Select[\s\S]*?id="trash-retention"/)
+  assert.doesNotMatch(page, /<select\b/)
   for (const command of ['get_trash', 'set_trash_retention', 'restore_trash', 'delete_trash_item', 'empty_trash']) {
     assert.ok(page.includes(command), `TrashPage should call ${command}`)
   }
