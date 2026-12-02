@@ -6,6 +6,8 @@ import PageHeader from '../../components/molecules/PageHeader.jsx'
 import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import Button from '../../components/atoms/Button.jsx'
+import Checkbox from '../../components/atoms/Checkbox.jsx'
+import useConfirmDialog from '../../hooks/useConfirmDialog.jsx'
 
 const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
 export default function TaxPage() {
@@ -25,6 +27,7 @@ export default function TaxPage() {
   const { requestTrash, trashDialog } = useTrashRecord(load)
   useEffect(() => { void Promise.resolve().then(load) }, [load])
   const amount = Number(turnover)
+  const { requestConfirmation, confirmationDialog } = useConfirmDialog()
   async function saveProfile(e) {
     e.preventDefault(); setError(''); setBusy(true)
     try {
@@ -41,7 +44,7 @@ export default function TaxPage() {
   }
   async function post() {
     if (!preview || preview.month !== month || preview.turnover !== amount) return
-    if (!window.confirm(`Simpan omzet ${month} sebesar ${formatRupiah(amount)} dan PPh final ${formatRupiah(preview.tax)}?${preview.tax === 0 ? ' Tidak ada jurnal pajak karena nilainya nol.' : ''}`)) return
+    if (!await requestConfirmation({ title: 'Simpan omzet & PPh final?', description: `Simpan omzet ${month} sebesar ${formatRupiah(amount)} dan PPh final ${formatRupiah(preview.tax)}?${preview.tax === 0 ? ' Tidak ada jurnal pajak karena nilainya nol.' : ''}`, confirmLabel: 'Simpan omzet & pajak' })) return
     setBusy(true); setError('')
     try {
       await callBackend('post_umkm', { month, turnover: amount, transaction_date: date, expense_account_id: expense, liability_account_id: liability, idempotency_key: key })
@@ -57,7 +60,7 @@ export default function TaxPage() {
       <Input id="wp-prior" label="Omzet bruto gabungan tahun pajak sebelumnya (Rp)" type="number" min="0" step="1" value={profile.prior_year_turnover} onChange={e => setProfile({ ...profile, prior_year_turnover: e.target.value })} />
       <p className="-mt-2 text-xs text-slate-600">Gunakan peredaran bruto agregat untuk uji batas Rp4,8 miliar, bukan laba. Menurut aturan, sumber tertentu dari usaha/pekerjaan bebas, luar negeri, pasangan, dan perseroan perorangan perlu ikut diperhitungkan; masukkan total yang sudah diverifikasi.</p>
       <Input id="wp-registered" label="Tahun terdaftar (untuk aturan historis 7 tahun)" type="number" min="1900" max="2026" value={profile.first_registered_year} onChange={e => setProfile({ ...profile, first_registered_year: e.target.value })} />
-      <label className="flex gap-2 text-sm"><input type="checkbox" checked={profile.eligible} onChange={e => setProfile({ ...profile, eligible: e.target.checked })} />Saya sudah memeriksa jenis usaha, pengecualian pekerjaan bebas, agregasi omzet bruto, pilihan tarif umum, dan kelayakan fasilitas.</label>
+      <label className="flex cursor-pointer items-start gap-2 text-sm"><Checkbox checked={profile.eligible} onChange={e => setProfile({ ...profile, eligible: e.target.checked })} /><span>Saya sudah memeriksa jenis usaha, pengecualian pekerjaan bebas, agregasi omzet bruto, pilihan tarif umum, dan kelayakan fasilitas.</span></label>
       <Button disabled={busy || history.some(r => r.month.startsWith(String(profile.tax_year)))}>Simpan pengaturan pajak</Button>{history.some(r => r.month.startsWith(String(profile.tax_year))) && <p className="text-xs text-amber-700">Pengaturan tahun ini terkunci setelah omzet dicatat. Atur tahun berikutnya sebelum mencatat omzet Januari.</p>}
       <div className="space-y-1 text-xs text-slate-600">{settings.rules.map(r => <p key={r.id}>{r.berlaku_mulai} · tarif {r.rate_bps / 100}% · bebas {formatRupiah(r.exempt_amount)} · batas {formatRupiah(r.turnover_limit)} · {r.facility_years ? `${r.facility_years} tahun historis` : 'tanpa batas waktu untuk orang pribadi'} · sumber: {r.sumber}</p>)}</div>
     </form>}
@@ -72,5 +75,6 @@ export default function TaxPage() {
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}{message && <p role="status" className="rounded-xl bg-green-50 p-3 text-green-700">{message}</p>}
     <section className="space-y-2"><h2 className="font-bold">Riwayat omzet dan PPh</h2>{history.map(r => <div key={r.id || r.month} className="flex flex-col gap-2 rounded-xl bg-white p-3 text-sm shadow-sm sm:flex-row sm:items-center sm:justify-between"><div>{r.month} · omzet {formatRupiah(r.turnover)} · kena pajak {formatRupiah(r.taxable)} · PPh {formatRupiah(r.tax)} {r.journal_id ? `· jurnal ${r.journal_id.slice(0, 8)}` : '· tidak ada jurnal (pajak nol)'}</div><button type="button" onClick={() => requestTrash('umkm_turnover', r.id, `Omzet dan PPh · ${r.month}`, 'Riwayat omzet, perhitungan pajak, dan jurnal akrual bila ada dipindahkan bersama.')} className="self-start rounded-lg px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none">Pindahkan ke Sampah</button></div>)}</section>
     {trashDialog}
+    {confirmationDialog}
   </div>
 }

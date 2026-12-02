@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FiAlertCircle, FiCheckCircle, FiInfo, FiLock } from 'react-icons/fi'
 import Button from '../../components/atoms/Button.jsx'
+import useConfirmDialog from '../../hooks/useConfirmDialog.jsx'
 import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import CurrencyInput from '../../components/atoms/CurrencyInput.jsx'
@@ -25,6 +26,7 @@ const mockRows = mockAccounts.map(row => ({
 export default function FiscalPage() {
   const settings = useSettings()
   const ready = isRealBackend()
+  const { requestConfirmation, confirmationDialog } = useConfirmDialog()
   const [startMonth, setStartMonth] = useState(String(settings.fiscal.startMonth))
   const [year, setYear] = useState(String(new Date().getFullYear()))
   const [accounts, setAccounts] = useState(ready ? [] : mockRows)
@@ -195,7 +197,7 @@ export default function FiscalPage() {
 
   async function post() {
     if (!preview || preview.fiscal_year !== Number(year)) return
-    const confirmed = window.confirm(`Catat saldo awal tahun buku ${year} pada ${preview.posting_date}? Total debit dan kredit masing-masing ${formatRupiah(preview.total_debit)}. Pencatatan hanya dapat dilakukan satu kali.`)
+    const confirmed = await requestConfirmation({ title: 'Catat saldo awal?', description: `Catat saldo awal tahun buku ${year} pada ${preview.posting_date}? Total debit dan kredit masing-masing ${formatRupiah(preview.total_debit)}. Pencatatan hanya dapat dilakukan satu kali.`, confirmLabel: 'Catat saldo awal' })
     if (!confirmed) return
     setBusy(true); setError(''); setMessage('')
     try {
@@ -276,5 +278,6 @@ export default function FiscalPage() {
       <ul className="space-y-1">{preview.lines.map(line => <li key={line.account_id} className="flex justify-between gap-2 border-t border-blue-100 pt-1"><span>{line.code} · {line.name}</span><span className="shrink-0 tabular-nums">{line.debit ? `D ${formatRupiah(line.debit)}` : `K ${formatRupiah(line.credit)}`}</span></li>)}</ul>
       <Button type="button" disabled={busy} onClick={post}>Catat saldo awal</Button>
     </section>}
+    {confirmationDialog}
   </div>
 }

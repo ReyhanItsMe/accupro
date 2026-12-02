@@ -1,14 +1,13 @@
 import { useId } from 'react'
 
-/** Toggle AccuPro (bukan checkbox bawaan WebView). */
-export default function Switch({ label, checked, onChange, disabled }) {
-  const id = useId()
-  return <div className="flex items-center justify-between gap-3 py-1">
-    <span id={id} className="text-sm text-slate-700">{label}</span>
-    <button type="button" role="switch" aria-checked={checked} aria-labelledby={id} disabled={disabled}
-      onClick={() => onChange?.(!checked)}
-      className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50 ${checked ? 'bg-blue-600' : 'bg-slate-300'}`}>
-      <span className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${checked ? 'translate-x-5' : ''}`} />
-    </button>
-  </div>
+/** AccuPro switch skin with the native checkbox semantics retained for accessibility. */
+export default function Switch({ id, checked, onChange, disabled = false, label }) {
+  const generatedId = useId()
+  const inputId = id ?? generatedId
+  return <>
+    <input id={inputId} type="checkbox" role="switch" aria-label={label} checked={checked} onChange={onChange} disabled={disabled}
+      className="peer sr-only" />
+    <span aria-hidden="true"
+      className="relative h-6 w-11 shrink-0 rounded-full bg-slate-300 transition-colors after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-blue-600 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-300 peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-50" />
+  </>
 }

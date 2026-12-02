@@ -77,7 +77,7 @@ export default function SecurityPage() {
       <p>PIN: <strong>{configured ? 'Aktif' : 'Nonaktif (opsional)'}</strong> · Biometrik: <strong>{status?.biometric_enabled ? 'Aktif' : 'Nonaktif'}</strong></p>
       {!configured && <p className="mt-3 rounded-xl bg-blue-50 p-3 text-xs text-blue-800">Tanpa PIN, lisensi aktif langsung membuka aplikasi. Kamu dapat mengaktifkan keamanan kapan saja di halaman ini.</p>}
     </section>
-    <form onSubmit={savePin} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+    <form onSubmit={savePin} noValidate className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
       <h2 className="flex items-center gap-2 font-bold"><FiLock className="text-blue-600" aria-hidden /> {configured ? 'Ganti PIN' : 'Aktifkan PIN (opsional)'}</h2>
       <p className="text-xs text-slate-600">{configured ? 'Gunakan PIN sekarang untuk menggantinya.' : 'Jika diaktifkan, PIN akan diminta saat aplikasi dibuka atau setelah dikunci. Kode pemulihan akan ditampilkan satu kali setelah aktivasi.'}</p>
       {configured && <label className="block text-sm">PIN saat ini<input required type="password" inputMode="numeric" autoComplete="off" value={oldPin} onChange={e => setOldPin(e.target.value)} className={pinInput} /></label>}

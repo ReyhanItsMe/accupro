@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import Button from '../../components/atoms/Button.jsx'
+import Switch from '../../components/atoms/Switch.jsx'
 import SettingsHeader from '../../components/molecules/SettingsHeader.jsx'
 import { useSettings } from '../../hooks/useSettings.js'
 import { updateSettings } from '../../services/settingsService.js'
@@ -38,7 +39,7 @@ export default function BusinessPage() {
       </section>
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div><h2 className="text-sm font-semibold">Toko & Kasir</h2><p className="text-xs text-slate-500">Aktifkan mode untuk menampilkan menu Toko/Kasir. Status transaksi kasir: Coming Soon; transaksi belum tersedia.</p></div>
-        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-3 transition-colors hover:bg-blue-100/70"><span><strong className="block text-sm">Mode toko / kasir</strong><span className="text-xs text-slate-600">Tampilkan menu tambahan pada sidebar</span></span><input type="checkbox" role="switch" checked={form.cashierMode === true} onChange={e => set('cashierMode', e.target.checked)} className="h-5 w-5 accent-blue-600" /></label>
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-3 transition-colors hover:bg-blue-100/70"><span><strong className="block text-sm">Mode toko / kasir</strong><span className="text-xs text-slate-600">Tampilkan menu tambahan pada sidebar</span></span><Switch label="Mode toko / kasir" checked={form.cashierMode === true} onChange={e => set('cashierMode', e.target.checked)} /></label>
         <Input id="shop-name" label="Nama toko" value={form.shopName} onChange={e => set('shopName', e.target.value)} maxLength={80} placeholder="Gunakan nama usaha jika kosong" />
         <Input id="cashier-label" label="Label kasir" value={form.cashierLabel} onChange={e => set('cashierLabel', e.target.value)} maxLength={40} placeholder="Mis. Kasir Utama" />
         <Input id="receipt-footer" label="Pesan pada struk" value={form.receiptFooter} onChange={e => set('receiptFooter', e.target.value)} maxLength={140} placeholder="Terima kasih sudah berbelanja" />

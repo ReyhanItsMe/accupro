@@ -1,5 +1,6 @@
 import DateField from './DateField.jsx'
 import MonthField from './MonthField.jsx'
+import TimeField from './TimeField.jsx'
 
 /** Input teks/numerik bermerek; pemilih tanggal dan bulan memakai dialog AccuPro, bukan picker WebView. */
 export default function Input({ label, id, name, error, hint, className = '', type = 'text', min, max, step, onChange, ...props }) {
@@ -9,6 +10,9 @@ export default function Input({ label, id, name, error, hint, className = '', ty
   }
   if (type === 'month') {
     return <MonthField label={label} id={id} name={name} error={error} hint={hint} min={min} max={max} className={className} onChange={onChange} {...props} />
+  }
+  if (type === 'time') {
+    return <TimeField label={label} id={id} name={name} error={error} className={className} onChange={onChange} {...props} />
   }
   // Jangan pakai type=number: spinner & validasi bubble WebView tidak bisa distyling konsisten.
   const numeric = type === 'number'

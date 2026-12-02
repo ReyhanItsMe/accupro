@@ -183,7 +183,7 @@ export default function OpenItemsPage({ kind, mode }) {
         </div>
       </div>
 
-      <form onSubmit={create} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <form onSubmit={create} noValidate className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h2 className="font-bold">{page.item} kredit baru</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <Input id="item-party" label={partyLabel} value={party} onChange={event => setParty(event.target.value)} maxLength={120} required />

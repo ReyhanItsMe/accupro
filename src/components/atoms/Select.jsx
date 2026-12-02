@@ -62,7 +62,7 @@ export default function Select({ label, id, name, value, onChange, error, classN
         <div className="mb-3">
           {searchOpen ? <div className="relative flex items-center">
             <FiSearch className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" aria-hidden />
-            <input ref={searchRef} type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Cari pilihan…" aria-label="Cari pilihan" autoComplete="off" spellCheck="false"
+            <input ref={searchRef} type="text" inputMode="search" role="searchbox" value={search} onChange={event => setSearch(event.target.value)} placeholder="Cari pilihan…" aria-label="Cari pilihan" autoComplete="off" spellCheck="false"
               className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pr-11 pl-9 text-base focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none" />
             <button type="button" onClick={closeSearch} aria-label="Tutup pencarian" className="absolute right-1 grid h-9 w-9 cursor-pointer place-items-center rounded-lg text-slate-500 hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"><FiX aria-hidden /></button>
           </div> : <button type="button" onClick={beginSearch} aria-label="Cari pilihan" aria-expanded="false"

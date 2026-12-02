@@ -2,7 +2,7 @@
 
 React/Vite + Capacitor Android + Go offline (`modernc.org/sqlite`, tanpa CGO). **Tidak ada lagi backend Rust maupun folder `src-tauri/` dalam source ini.** Android memakai applicationId `com.prixmastudio.accupro`, versionName `1.0.0`, dan versionCode `1000000`. Rilis ini mempertahankan Sampah pembukuan dengan pemulihan dan penghapusan berjangka, serta menambahkan pembatasan seleksi teks/gambar dan layar Toko/Kasir berstatus **Coming Soon**. Kunci publik lisensi di-embed ke Go mobile binary melalui code generation CI; APK tidak menyimpan file kunci terpisah di assets.
 
-**Status rilis:** paket source v1.0.0 disiapkan, tetapi APK bertanda tangan belum dibangun atau diuji di perangkat. Push tag `v1.0.0` menjalankan CI untuk membangun APK dan menyiapkan draft GitHub Release. Jangan publikasikan sebelum pemeriksaan CI, instalasi, dan kompatibilitas upgrade selesai. Lihat [catatan status rilis 1.0.0](RELEASE_STATUS_1.0.0.md) dan [CHANGELOG.md](CHANGELOG.md).
+**Status rilis:** paket source v1.0.0 disiapkan, tetapi APK bertanda tangan belum dibangun atau diuji di perangkat. Push tag `v1.0.0` menjalankan CI untuk membangun APK dan menyiapkan draft GitHub Release. Jangan publikasikan sebelum pemeriksaan CI, instalasi, dan kompatibilitas upgrade selesai. Lihat [catatan status rilis 1.0.0](RELEASE_STATUS_1.0.0.md), [audit UI 1.0.0](UI_AUDIT_1.0.0.md), dan [CHANGELOG.md](CHANGELOG.md).
 
 ## Penting sebelum upgrade
 

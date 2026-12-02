@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { FiAlertCircle, FiBell, FiCalendar, FiCheckCircle, FiClock, FiShield } from 'react-icons/fi'
 import Button from '../../components/atoms/Button.jsx'
+import Checkbox from '../../components/atoms/Checkbox.jsx'
 import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import Skeleton from '../../components/atoms/Skeleton.jsx'
@@ -88,7 +89,7 @@ async function loadReminders() {
 
 function SettingsToggle({ checked, disabled, label, detail, onChange }) {
   return <label className={`flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 ${disabled ? 'opacity-60' : ''}`}>
-    <input type="checkbox" checked={checked} disabled={disabled} onChange={onChange} className="mt-0.5 h-4 w-4 accent-blue-600" />
+    <Checkbox checked={checked} disabled={disabled} onChange={onChange} />
     <span className="min-w-0"><span className="block text-sm font-semibold text-slate-800">{label}</span>{detail && <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">{detail}</span>}</span>
   </label>
 }
@@ -96,7 +97,7 @@ function SettingsToggle({ checked, disabled, label, detail, onChange }) {
 function OffsetChoices({ choices, selected, disabled, onToggle, ariaLabel }) {
   return <fieldset disabled={disabled} className="flex flex-wrap gap-2 disabled:opacity-60" aria-label={ariaLabel}>
     {choices.map(offset => <label key={offset} className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">
-      <input type="checkbox" checked={selected.includes(offset)} onChange={() => onToggle(offset)} className="h-4 w-4 accent-blue-600" />
+      <Checkbox checked={selected.includes(offset)} onChange={() => onToggle(offset)} />
       {ariaLabel === 'Jadwal jatuh tempo' ? dueOffsetLabels[offset] : licenseOffsetLabels[offset]}
     </label>)}
   </fieldset>

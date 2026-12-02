@@ -7,6 +7,8 @@ import PageHeader from '../../components/molecules/PageHeader.jsx'
 import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import Button from '../../components/atoms/Button.jsx'
+import Checkbox from '../../components/atoms/Checkbox.jsx'
+import useConfirmDialog from '../../hooks/useConfirmDialog.jsx'
 import Skeleton from '../../components/atoms/Skeleton.jsx'
 
 const today = () => {
@@ -47,6 +49,7 @@ export default function PayrollPage() {
   const [auto, setAuto] = useState(true)
   const [preview, setPreview] = useState(null)
   const ready = isRealBackend()
+  const { requestConfirmation, confirmationDialog } = useConfirmDialog()
   const taxYear = Number(month.slice(0, 4))
 
   const load = useCallback(async () => {
@@ -131,7 +134,7 @@ export default function PayrollPage() {
         ? `pengembalian ${formatRupiah(-calculation.tax)}`
         : `pemotongan ${formatRupiah(calculation.tax)}`
       const periodLabel = calculation.final_period ? ' · masa pajak terakhir' : ''
-      if (!window.confirm(`Pratinjau PPh 21 ${taxLabel}${periodLabel}. Simpan gaji bulan ${month} sebesar ${formatRupiah(net)} bersih?`)) return
+      if (!await requestConfirmation({ title: 'Simpan gaji?', description: `Pratinjau PPh 21 ${taxLabel}${periodLabel}. Simpan gaji bulan ${month} sebesar ${formatRupiah(net)} bersih?`, confirmLabel: 'Simpan gaji' })) return
       await callBackend(auto ? 'post_payroll_auto' : 'post_payroll', payload)
       setKey(crypto.randomUUID())
       setPreview(null)
@@ -203,7 +206,7 @@ export default function PayrollPage() {
             </Select>
           </div>
           <div className="space-y-1">
-            <label className="flex gap-2 text-sm"><input id="payroll-tax-subject-full-year" type="checkbox" disabled={profileLoading || profileLocked} checked={taxSubjectFullYear} onChange={event => setTaxSubjectFullYear(event.target.checked)} />Kewajiban pajak subjektif berlaku satu tahun kalender penuh</label>
+            <label className="flex cursor-pointer items-start gap-2 text-sm"><Checkbox id="payroll-tax-subject-full-year" disabled={profileLoading || profileLocked} checked={taxSubjectFullYear} onChange={event => setTaxSubjectFullYear(event.target.checked)} /><span>Kewajiban pajak subjektif berlaku satu tahun kalender penuh</span></label>
             <p className="text-xs text-slate-600">Ini bukan lama bekerja. Pegawai yang mulai/berhenti kerja di tengah tahun dapat tetap memilih ini bila status subjek pajaknya memang berlaku sepanjang Januari–Desember. Jika status pajak mulai/berakhir di tengah tahun, jangan gunakan hitung otomatis.</p>
           </div>
           <Button type="button" disabled={!employee || busy || profileLoading || finalPeriodLocked} onClick={saveProfile}>Simpan profil tahun {taxYear}</Button>
@@ -211,7 +214,7 @@ export default function PayrollPage() {
           {auto && employee && taxSubjectFullYear && !profileMatches && <p className="text-xs text-amber-800">Simpan pengaturan PPh 21 tahun {taxYear} sebelum menghitung dan mencatat gaji otomatis.</p>}
         </div>
 
-        <label className="flex gap-2 text-sm"><input type="checkbox" checked={auto} onChange={event => setAuto(event.target.checked)} />Hitung PPh 21 otomatis (tarif bulanan dan hitung ulang di bulan terakhir)</label>
+        <label className="flex cursor-pointer items-start gap-2 text-sm"><Checkbox checked={auto} onChange={event => setAuto(event.target.checked)} /><span>Hitung PPh 21 otomatis (tarif bulanan dan hitung ulang di bulan terakhir)</span></label>
         <div className="grid gap-3 sm:grid-cols-2">
           <Input id="payroll-month" type="month" label="Periode" value={month} onChange={event => { setMonth(event.target.value); setPreview(null) }} />
           <Input id="payroll-date" type="date" label="Tanggal dibayar" value={date} onChange={event => setDate(event.target.value)} />
@@ -270,5 +273,6 @@ export default function PayrollPage() {
       </div>)}
     </section>}
     {trashDialog}
+    {confirmationDialog}
   </div>
 }

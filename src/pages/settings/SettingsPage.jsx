@@ -6,6 +6,7 @@ import { useLicense } from '../../hooks/useLicense.js'
 import LicenseActivation from '../../components/license/LicenseActivation.jsx'
 import { useSettings } from '../../hooks/useSettings.js'
 import pkg from '../../../package.json'
+import useConfirmDialog from '../../hooks/useConfirmDialog.jsx'
 
 const groups = [
   { label: 'Usaha & pembukuan', links: [
@@ -24,6 +25,7 @@ const groups = [
 export default function SettingsPage() {
   const { status: license, clear } = useLicense()
   const { business } = useSettings()
+  const { requestConfirmation, confirmationDialog } = useConfirmDialog()
   return <div className="space-y-6">
     <PageHeader dataTour="settings-page" art eyebrow="Personalisasi" title="Setelan" subtitle="Atur usaha, pembukuan, data, dan keamanan." />
     <div className="rounded-2xl bg-linear-to-br from-blue-700 to-indigo-700 p-5 text-white shadow-lg shadow-blue-900/10">
@@ -31,7 +33,8 @@ export default function SettingsPage() {
       <p className="mt-1 truncate text-lg font-bold">{business.name || 'Usaha Saya'}</p>
       <p className="truncate text-sm text-blue-100">ID perangkat: {license?.device_id || '-'} · {license?.days_remaining ?? '-'} hari tersisa</p>
     </div>
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-blue-900/5"><h2 className="text-lg font-bold text-slate-900">Perpanjang lisensi</h2><p className="mt-1 mb-5 text-sm text-slate-500">Kedaluwarsa: {license?.expires_at ? new Date(license.expires_at * 1000).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'} WIB. Perpanjangan bisa dilakukan sebelum jatuh tempo.</p><Link to="/pricelist" className="mb-5 flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm font-semibold text-blue-700 hover:bg-blue-100"><FiTag aria-hidden /> Lihat harga & pilihan paket <FiChevronRight className="ml-auto" aria-hidden /></Link><LicenseActivation renewal /><button type="button" className="mt-6 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-red-600" onClick={() => { if (window.confirm('Hapus aktivasi dari perangkat ini? Data keuangan tetap disimpan.')) void clear().catch(() => {}) }}>Hapus aktivasi perangkat</button></section>
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-blue-900/5"><h2 className="text-lg font-bold text-slate-900">Perpanjang lisensi</h2><p className="mt-1 mb-5 text-sm text-slate-500">Kedaluwarsa: {license?.expires_at ? new Date(license.expires_at * 1000).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'} WIB. Perpanjangan bisa dilakukan sebelum jatuh tempo.</p><Link to="/pricelist" className="mb-5 flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm font-semibold text-blue-700 hover:bg-blue-100"><FiTag aria-hidden /> Lihat harga & pilihan paket <FiChevronRight className="ml-auto" aria-hidden /></Link><LicenseActivation renewal /><button type="button" className="mt-6 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-red-600" onClick={async () => { const confirmed = await requestConfirmation({ title: 'Hapus aktivasi perangkat?', description: 'Aktivasi AccuPro akan dihapus dari perangkat ini. Data keuangan tetap disimpan.', confirmLabel: 'Hapus aktivasi', danger: true }); if (confirmed) void clear().catch(() => {}) }}>Hapus aktivasi perangkat</button></section>
+    {confirmationDialog}
     {groups.map(group => <section key={group.label}>
       <h2 className="mb-2 px-1 text-xs font-bold tracking-wider text-slate-500 uppercase">{group.label}</h2>
       <div className="space-y-2">{group.links.map(({to,icon:Icon,title,caption,pending}) => <Link key={to} to={to} className="group flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none">

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { callBackend } from '../../services/capacitorBridge.js'
+import FilePicker from '../../components/atoms/FilePicker.jsx'
 
 // Old SQLCipher remains untouched. Do not expose accounts until the user imports
 // a recovery-code-encrypted portable export and the Go backend accepts it.
@@ -36,12 +37,14 @@ export default function LegacyMigrationGate({ onComplete }) {
       <h1 className="text-xl font-bold">Pemulihan data lama diperlukan</h1>
       <p className="text-sm leading-relaxed">AccuPro menemukan pembukuan dari versi aplikasi sebelumnya. Untuk menjaga data tetap aman, akun dan jurnal belum bisa dibuka sampai kamu memulihkan file cadangan AccuPro versi 0.20. Data lama tidak dihapus atau ditimpa.</p>
       <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">Jangan hapus aplikasi atau data di HP. Jika belum punya file cadangan (.apbak) dan kode pemulihannya, jangan lanjutkan. Minta bantuan pengelola untuk membuka versi aplikasi lama dan membuat file cadangan terlebih dahulu.</p>
-      <form onSubmit={importBackup} className="space-y-4">
-        <label className="block text-sm font-medium">File cadangan AccuPro versi 0.20 (.apbak)
-          <input type="file" accept=".apbak,application/octet-stream" onChange={event => setFile(event.target.files?.[0] || null)} className="mt-2 block w-full text-sm" required />
-        </label>
+      <form onSubmit={importBackup} noValidate className="space-y-4">
+        <div className="space-y-2 text-sm font-medium">
+          <p>File cadangan AccuPro versi 0.20 (.apbak)</p>
+          <FilePicker label={file ? 'Pilih file cadangan lain' : 'Pilih file cadangan'} accept=".apbak,application/octet-stream" onChange={setFile} className="w-full" />
+          {file && <p role="status" className="break-all rounded-lg bg-blue-50 p-2 text-xs font-normal text-blue-800">File terpilih: {file.name} · {Math.ceil(file.size / 1024)} KB</p>}
+        </div>
         <label className="block text-sm font-medium">Kode pemulihan file
-          <input value={code} onChange={event => setCode(event.target.value)} autoComplete="off" spellCheck={false} maxLength={24} className="mt-2 block w-full rounded-xl border border-slate-300 p-3 font-mono" placeholder="24 karakter" required />
+          <input value={code} onChange={event => setCode(event.target.value)} autoComplete="off" spellCheck={false} maxLength={24} className="mt-2 block w-full rounded-xl border border-slate-300 p-3 font-mono" placeholder="24 karakter" />
         </label>
         {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <button type="submit" disabled={busy} className="w-full rounded-xl bg-blue-600 p-3 font-semibold text-white disabled:opacity-50">{busy ? 'Memeriksa dan memulihkan…' : 'Pulihkan pembukuan'}</button>
