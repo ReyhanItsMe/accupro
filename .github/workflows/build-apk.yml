@@ -26,10 +26,14 @@ jobs:
       - uses: android-actions/setup-android@v4
       - name: Install Android SDK + NDK
         run: sdkmanager --install 'ndk;27.2.12479018' 'platforms;android-35' 'build-tools;35.0.0'
-      - name: Validate public key
+      - name: Validate public key and Android project
         shell: bash
         run: |
+          set -euo pipefail
           [[ "$ACCU_PUBLIC_KEY_HEX" =~ ^[a-fA-F0-9]{64}$ ]] || { echo 'Set ACCU_PUBLIC_KEY_HEX to the operator PUBLIC key only'; exit 1; }
+          [[ -f android/app/build.gradle && -f android/gradlew ]] || { echo 'Capacitor Android source is missing from the checkout; commit the android/ project.'; exit 1; }
+          # Capacitor-generated asset directories are ignored by Git and absent on a fresh checkout.
+          mkdir -p android/app/src/main/assets
           printf '%s' "$ACCU_PUBLIC_KEY_HEX" > android/app/src/main/assets/accu_public_key.hex
       - name: Frontend / Go checks
         run: |
@@ -49,13 +53,18 @@ jobs:
         run: |
           GOMEMLIMIT=256MiB go install -p 2 golang.org/x/mobile/cmd/gomobile@v0.0.0-20250408133729-978277e7eaf7
           GOMEMLIMIT=256MiB go install -p 2 golang.org/x/mobile/cmd/gobind@v0.0.0-20250408133729-978277e7eaf7
-          export PATH="$(go env GOPATH)/bin:$PATH"
+          export PATH="$(GOMEMLIMIT=256MiB go env GOPATH)/bin:$PATH"
           GOMEMLIMIT=256MiB GOFLAGS=-p=2 gomobile init
+          # An empty app/libs directory is not retained by Git on fresh runners.
+          mkdir -p android/app/libs
           cd backend-go
           GOMEMLIMIT=256MiB GOFLAGS=-p=2 gomobile bind -target=android/arm64 -androidapi=23 -javapkg=com.accupro.gobackend -o ../android/app/libs/accupro-backend.aar ./mobile
       - name: Sync Capacitor and build (not a security release)
         run: |
           npx cap sync android
+          # Write after sync as well so generated assets cannot discard the build public key.
+          mkdir -p android/app/src/main/assets
+          printf '%s' "$ACCU_PUBLIC_KEY_HEX" > android/app/src/main/assets/accu_public_key.hex
           cd android
           chmod +x gradlew
           ./gradlew --no-daemon --max-workers=2 assembleRelease
@@ -76,6 +85,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f 4 "$RAW_APK" aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks release.keystore --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEY_PASSWORD --out AccuPro-0.21.0-go-capacitor-PREVIEW.apk aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify AccuPro-0.21.0-go-capacitor-PREVIEW.apk
+          sha256sum AccuPro-0.21.0-go-capacitor-PREVIEW.apk
       - uses: actions/upload-artifact@v4
         with:
           name: AccuPro-0.21.0-go-capacitor-PREVIEW

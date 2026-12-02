@@ -21,8 +21,12 @@ test('Capacitor + Go preview configured without deleting Rust reference', () => 
   assert.match(read('backend-go/internal/db/db.go'), /Seal\(s.key\[:\], magic, b\)/)
   assert.match(read('backend-go/internal/db/db.go'), /existing %s needs encrypted portable export/)
   assert.match(read('android/app/src/main/AndroidManifest.xml'), /android:allowBackup="false"/)
-  assert.match(read('.github/workflows/build-apk.yml'), /gomobile bind/)
-  assert.match(read('.github/workflows/build-apk.yml'), /upload-artifact/)
+  const apkWorkflow = read('.github/workflows/build-apk.yml')
+  assert.match(apkWorkflow, /gomobile bind/)
+  assert.match(apkWorkflow, /upload-artifact/)
+  assert.match(apkWorkflow, /mkdir -p android\/app\/src\/main\/assets/)
+  assert.match(apkWorkflow, /mkdir -p android\/app\/libs/)
+  assert.match(apkWorkflow, /\[\[ -f android\/app\/build\.gradle && -f android\/gradlew \]\]/)
 })
 
 test('adapter HTTP forwards existing wrapped arguments and propagates error', async () => {
