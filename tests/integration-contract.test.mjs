@@ -117,3 +117,13 @@ test('browser Go bridge is same-origin and Vite proxies it server-side', async (
   assert.doesNotMatch(bridge, /http:\/\/127\.0\.0\.1/)
   assert.match(vite, /'\/api'[\s\S]*?target: 'http:\/\/127\.0\.0\.1:8080'/)
 })
+
+test('CI prunes legacy Rust/auth tests left behind when a source ZIP is uploaded over an older branch', async () => {
+  const workflow = await read('../.github/workflows/build-apk.yml')
+  const cleanup = workflow.indexOf('Remove obsolete files from CI checkout')
+  const checks = workflow.indexOf('- name: Frontend / Go checks')
+  assert.ok(cleanup >= 0 && checks > cleanup)
+  for (const staleTest of ['tests/license-gate.test.mjs', 'tests/pricing.test.mjs', 'tests/tauri-scaffold.test.mjs']) {
+    assert.ok(workflow.includes(staleTest), `workflow should remove ${staleTest} before running npm test`)
+  }
+})

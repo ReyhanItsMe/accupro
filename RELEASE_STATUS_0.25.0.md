@@ -49,7 +49,7 @@ Pemeriksaan ini menjadi dasar untuk **petunjuk dan batas produk**, bukan pendapa
 ## Validasi lokal setelah perubahan terbaru
 
 - `npm run lint` — lulus.
-- `npm test` — lulus, 26/26 tes (termasuk kontrak integrasi pajak, recovery code, dan gate biometrik).
+- `npm test` — lulus, 27/27 tes (termasuk kontrak integrasi pajak, recovery code, gate biometrik, dan guard CI untuk menghapus tes legacy Rust/auth yang tertinggal setelah ZIP diunggah ke branch lama).
 - `npm run build` — lulus; Vite memproduksi bundle produksi.
 - `npx cap sync android` — lulus; aset web terbaru disalin ke Android dan plugin Capacitor diperbarui.
 - `git diff --check` — lulus.

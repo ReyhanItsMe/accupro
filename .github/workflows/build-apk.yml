@@ -39,13 +39,17 @@ jobs:
           # Capacitor-generated asset directories are ignored by Git and absent on a fresh checkout.
           mkdir -p android/app/src/main/assets
           printf '%s' "$ACCU_PUBLIC_KEY_HEX" > android/app/src/main/assets/accu_public_key.hex
-      - name: Remove obsolete online-auth files from CI checkout
+      - name: Remove obsolete files from CI checkout
         shell: bash
         run: |
           # Uploading a source ZIP to an existing branch does not delete old tracked files.
-          # Remove obsolete online-auth files from ephemeral checkout.
+          # Remove legacy auth/Rust tests and implementation files from the ephemeral checkout;
+          # the current project uses local licensing with a Capacitor + Go backend.
           rm -f -- \
             tests/auth.test.mjs \
+            tests/license-gate.test.mjs \
+            tests/pricing.test.mjs \
+            tests/tauri-scaffold.test.mjs \
             src/services/authService.js \
             src/hooks/useAuth.js \
             src/pages/auth/LoginPage.jsx \
