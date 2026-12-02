@@ -23,7 +23,7 @@ export default function BusinessPage() {
     } catch { setError('Gagal menyimpan profil. Periksa ruang penyimpanan perangkat.') }
   }
   return <div className="space-y-4">
-    <SettingsHeader title="Profil Usaha" subtitle="Identitas usaha dan informasi toko kasir." />
+    <SettingsHeader dataTour="business-page" title="Profil Usaha" subtitle="Identitas usaha dan informasi toko kasir." />
     <form onSubmit={save} noValidate className="space-y-5">
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h2 className="text-sm font-semibold">Identitas usaha</h2>

@@ -8,11 +8,23 @@ const listeners = new Set()
 const subscribe = listener => { listeners.add(listener); return () => listeners.delete(listener) }
 const current = () => snapshot
 function publish(patch) { snapshot = { ...snapshot, ...patch }; listeners.forEach(listener => listener()) }
+function syncReminderPrivacy(status) {
+  const appLocked = !status || (status.configured && !status.unlocked)
+  void import('../services/localNotifications.js')
+    .then(({ syncLocalNotifications }) => syncLocalNotifications({ appLocked }))
+    .catch(() => {})
+}
 export async function refreshSecurity() {
   if (pending) return pending
-  pending = callBackend('get_security_status').then(status => { publish({ ready: true, status, error: '' }); return status })
-    .catch(error => { publish({ ready: true, status: null, error: error.message }); throw error })
-    .finally(() => { pending = null })
+  pending = callBackend('get_security_status').then(status => {
+    publish({ ready: true, status, error: '' })
+    syncReminderPrivacy(status)
+    return status
+  }).catch(error => {
+    publish({ ready: true, status: null, error: error.message })
+    syncReminderPrivacy(null)
+    throw error
+  }).finally(() => { pending = null })
   return pending
 }
 export async function withAndroidPicker(action) {
@@ -32,6 +44,7 @@ export async function setBiometricSetting(pin, enabled) {
   try {
     const next = await callBackend('set_biometric_enabled', { pin, enabled })
     publish({ status: next, error: '' })
+    syncReminderPrivacy(next)
     return next
   } finally {
     biometricFocusGraceUntil = Date.now() + 1000
@@ -45,7 +58,14 @@ export function useSecurity() {
     const visibility = () => {
       if (biometricInProgress || Date.now() < biometricFocusGraceUntil) return
       if (document.hidden) {
-        void callBackend('lock_app').then(next => publish({ status: next, ready: true })).catch(() => publish({ status: null, ready: true }))
+        if (snapshot.status?.configured) syncReminderPrivacy({ configured: true, unlocked: false })
+        void callBackend('lock_app').then(next => {
+          publish({ status: next, ready: true })
+          syncReminderPrivacy(next)
+        }).catch(() => {
+          publish({ status: null, ready: true })
+          syncReminderPrivacy(null)
+        })
       } else void refreshSecurity().catch(() => {})
     }
     document.addEventListener('visibilitychange', visibility)
@@ -55,14 +75,19 @@ export function useSecurity() {
   const setup = useCallback(async pin => {
     const result = await callBackend('setup_pin', { pin })
     publish({ status: result.status, recoveryCode: result.recovery_code, error: '', ready: true })
+    syncReminderPrivacy(result.status)
     return result
   }, [])
   const unlock = useCallback(async pin => {
-    const next = await callBackend('unlock_pin', { pin }); publish({ status: next, error: '' }); return next
+    const next = await callBackend('unlock_pin', { pin })
+    publish({ status: next, error: '' })
+    syncReminderPrivacy(next)
+    return next
   }, [])
   const recover = useCallback(async (recovery_code, new_pin) => {
     const result = await callBackend('reset_pin', { recovery_code, new_pin })
     publish({ status: result.status, recoveryCode: result.recovery_code, error: '', ready: true })
+    syncReminderPrivacy(result.status)
     return result.status
   }, [])
   const biometric = useCallback(async () => {
@@ -73,6 +98,7 @@ export function useSecurity() {
       // Resume/visibility events from Android's biometric Activity can race the command.
       // Fetch the backend's authoritative session state after authentication completes.
       publish({ status: next, error: '' })
+      syncReminderPrivacy(next)
       return next
     } finally {
       biometricFocusGraceUntil = Date.now() + 1000
@@ -80,7 +106,10 @@ export function useSecurity() {
     }
   }, [])
   const lock = useCallback(async () => {
-    const next = await callBackend('lock_app'); publish({ status: next, ready: true }); return next
+    const next = await callBackend('lock_app')
+    publish({ status: next, ready: true })
+    syncReminderPrivacy(next)
+    return next
   }, [])
   const acknowledgeRecovery = useCallback(() => publish({ recoveryCode: '' }), [])
   return { ready, status, error, recoveryCode, setup, unlock, recover, biometric, lock, refresh: refreshSecurity, acknowledgeRecovery }

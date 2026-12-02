@@ -19,7 +19,7 @@ export default function FloatingBar() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[calc(0.75rem+var(--app-safe-bottom))]">
-      <div className="pointer-events-auto flex w-full max-w-3xl items-center gap-3">
+      <div data-tour="primary-navigation" className="pointer-events-auto flex w-full max-w-3xl items-center gap-3">
         {/* Navigasi utama */}
         <nav
           aria-label="Navigasi utama"

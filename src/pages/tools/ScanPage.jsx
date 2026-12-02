@@ -12,7 +12,7 @@ export default function ScanPage() {
   const [note,setNote] = useState('')
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
   function chooseFile(next) { setFile(next); setUrl(next ? URL.createObjectURL(next) : '') }
-  return <div className="space-y-4"><PageHeader art eyebrow="Dokumen transaksi" title="Scan Struk" subtitle="Tinjau foto struk sebelum mencatat transaksi." />
+  return <div className="space-y-4"><PageHeader dataTour="scan-page" art eyebrow="Dokumen transaksi" title="Scan Struk" subtitle="Tinjau foto struk sebelum mencatat transaksi." />
     <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <FilePicker label="Pilih foto struk" accept="image/*" capture="environment" onChange={chooseFile} />
       {file && url && <div className="space-y-2"><p className="truncate text-sm text-slate-500">{file.name}</p><img src={url} alt="Pratinjau struk yang dipilih" className="max-h-96 w-full rounded-lg object-contain" /></div>}

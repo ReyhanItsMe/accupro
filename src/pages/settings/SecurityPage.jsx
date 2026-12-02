@@ -69,7 +69,7 @@ export default function SecurityPage() {
     finally { setBusy(false); setRemovePin(''); setRemoving(false) }
   }
   return <div className="space-y-4">
-    <SettingsHeader title="Keamanan perangkat" subtitle="Opsional: aktifkan PIN dan biometrik hanya jika kamu menginginkannya." />
+    <SettingsHeader dataTour="security-page" title="Keamanan perangkat" subtitle="Opsional: aktifkan PIN dan biometrik hanya jika kamu menginginkannya." />
     <section className="rounded-2xl border border-blue-100 bg-white p-5 text-sm shadow-sm">
       <h2 className="flex items-center gap-2 font-bold"><FiShield className="text-blue-600" aria-hidden /> Status aplikasi</h2>
       <p className="mt-3">Kode perangkat: <strong>{license?.device_id || '—'}</strong></p>

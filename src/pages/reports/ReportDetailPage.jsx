@@ -30,7 +30,7 @@ export default function ReportDetailPage({ kind }) {
     <div className="space-y-4">
       <div className="space-y-2.5">
         <BackLink to="/reports" label="Kembali ke Semua Laporan" />
-        <PageHeader art eyebrow="Laporan keuangan" title={title} subtitle={subtitle} />
+        <PageHeader dataTour={kind === 'balance' ? 'report-balance-sheet' : kind === 'income' ? 'report-income-statement' : 'report-cash-flow'} art eyebrow="Laporan keuangan" title={title} subtitle={subtitle} />
       </div>
       {kind === 'balance' ? <p className="text-xs text-slate-500">Kumulatif sampai {latestDate(journals) || 'belum ada data'} · bukan filter bulanan.</p> :
         <Select label="Periode" id="report-period" value={period} onChange={(event) => setPeriod(event.target.value)}>

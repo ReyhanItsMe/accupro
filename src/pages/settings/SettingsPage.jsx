@@ -24,7 +24,7 @@ export default function SettingsPage() {
   const { status: license, clear } = useLicense()
   const { business } = useSettings()
   return <div className="space-y-6">
-    <PageHeader art eyebrow="Personalisasi" title="Setelan" subtitle="Atur usaha, pembukuan, data, dan keamanan." />
+    <PageHeader dataTour="settings-page" art eyebrow="Personalisasi" title="Setelan" subtitle="Atur usaha, pembukuan, data, dan keamanan." />
     <div className="rounded-2xl bg-linear-to-br from-blue-700 to-indigo-700 p-5 text-white shadow-lg shadow-blue-900/10">
       <p className="text-xs font-medium text-blue-100">Lisensi aktif · {license?.status || 'Belum diperiksa'}</p>
       <p className="mt-1 truncate text-lg font-bold">{business.name || 'Usaha Saya'}</p>

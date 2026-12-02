@@ -221,7 +221,7 @@ export default function FiscalPage() {
   }
 
   return <div className="space-y-4">
-    <SettingsHeader title="Tahun Buku" subtitle="Atur awal tahun pembukuan dan saldo yang dibawa dari tahun sebelumnya." />
+    <SettingsHeader dataTour="fiscal-page" title="Tahun Buku" subtitle="Atur awal tahun pembukuan dan saldo yang dibawa dari tahun sebelumnya." />
     <div className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-relaxed text-blue-900" role="note">
       <FiInfo className="mt-0.5 shrink-0 text-blue-700" aria-hidden />
       <p>Saldo awal hanya untuk akun Neraca (aset, kewajiban, dan modal). Periksa pratinjau sebelum menyimpan; saldo awal akan menjadi satu jurnal pada hari pertama tahun buku dan hanya dapat dicatat sekali. Pendapatan dan beban dimulai dari nol.</p>

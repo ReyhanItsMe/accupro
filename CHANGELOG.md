@@ -2,6 +2,16 @@
 
 All notable changes to AccuPro are documented here.
 
+## [0.26.0] — Belum dirilis
+
+### Added
+- Tur interaktif menyorot modul utama pembukuan, laporan, operasional, alat, pengaturan, dan bantuan; jumlah langkah mengikuti daftar fitur dan progresnya dinamis. Bubble membatasi interaksi latar, menyediakan **Lewati** dan **Lewati semua**, hanya muncul sekali, serta dapat diputar ulang dari Bantuan.
+- Pengingat lokal Android untuk sisa invoice/piutang dan tagihan/utang dari SQLite, masa berlaku lisensi, serta waktu membuat cadangan pembukuan manual. Jadwal jatuh tempo awal pukul 09.00 pada H-1 dan hari jatuh tempo; pengguna dapat memilih H-7/H-3/H-1/hari-H, jam, jenis AR/AP, jadwal lisensi, dan interval pengingat cadangan.
+- Privasi pengingat mengikuti kunci aplikasi: isi notifikasi disamarkan ketika AccuPro terkunci, lalu ringkasan kategori/tanggal/total tampil saat terbuka; nama pelanggan/pemasok tidak dimasukkan ke teks notifikasi. Mengetuk notifikasi membuka halaman terkait dan tetap melewati gate PIN/biometrik.
+
+### Notes
+- Notifikasi berjalan lokal/offline dan memerlukan izin notifikasi Android. Akses alarm tepat bersifat opsional; jika tidak diizinkan, Android dapat menunda waktu tampil. Fitur ini bukan push/cloud, dan pengingat cadangan tidak membuat cadangan otomatis.
+
 ## [0.25.0] — 2026-11-30
 
 ### Connected

@@ -27,7 +27,7 @@ export default function JournalListPage() {
   const filtered = journals.filter(j => (month === 'all' || j.date.startsWith(month)) && `${j.description} ${j.id} ${j.lines.map(l=>l.accountName).join(' ')}`.toLocaleLowerCase('id-ID').includes(query.toLocaleLowerCase('id-ID')))
   const totalDebit = filtered.reduce((sum,j)=>sum+j.lines.reduce((n,l)=>n+(l.debit||0),0),0)
   return <div className="space-y-5">
-    <PageHeader art eyebrow="Pembukuan" title="Jurnal Transaksi" subtitle="Setiap catatan terhubung lewat debit dan kredit yang seimbang." action={<Button as={Link} size="sm" to="/journal/new"><FiPlus aria-hidden /> Baru</Button>} />
+    <PageHeader dataTour="journal-page" art eyebrow="Pembukuan" title="Jurnal Transaksi" subtitle="Setiap catatan terhubung lewat debit dan kredit yang seimbang." action={<span data-tour="journal-create"><Button as={Link} size="sm" to="/journal/new"><FiPlus aria-hidden /> Baru</Button></span>} />
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {isLoading ? Array.from({length:3},(_,i)=><Skeleton key={i} className="h-28 rounded-2xl" />) : <>
         <InsightCard icon={FiFileText} label="Transaksi ditampilkan" value={filtered.length} detail={`${journals.length} total jurnal`} />

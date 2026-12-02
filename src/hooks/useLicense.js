@@ -8,6 +8,14 @@ function publish(next) { snapshot = { ...snapshot, ...next }; listeners.forEach(
 const subscribe = listener => { listeners.add(listener); return () => listeners.delete(listener) }
 const current = () => snapshot
 
+function syncRemindersAfterLicenseChange() {
+  void callBackend('get_security_status').catch(() => null).then(async security => {
+    const appLocked = !security || (security.configured && !security.unlocked)
+    const { syncLocalNotifications } = await import('../services/localNotifications.js')
+    return syncLocalNotifications({ appLocked })
+  }).catch(() => {})
+}
+
 export async function refreshLicense() {
   if (inflight) return inflight
   inflight = callBackend('get_license_status').then(status => {
@@ -29,11 +37,13 @@ export function useLicense() {
   const activate = useCallback(async license_token => {
     const result = await callBackend('activate_license', { license_token })
     publish({ ready: true, status: result, error: '' })
+    syncRemindersAfterLicenseChange()
     return result
   }, [])
   const clear = useCallback(async () => {
     const result = await callBackend('clear_license')
     publish({ ready: true, status: result, error: '' })
+    syncRemindersAfterLicenseChange()
   }, [])
   return { ready, status, error, refresh: refreshLicense, activate, clear, active: status?.status === 'ACTIVE' }
 }

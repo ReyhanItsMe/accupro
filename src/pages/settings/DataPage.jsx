@@ -5,6 +5,7 @@ import Button from '../../components/atoms/Button.jsx'
 import ConfirmDialog from '../../components/atoms/ConfirmDialog.jsx'
 import SettingsHeader from '../../components/molecules/SettingsHeader.jsx'
 import { resetFinancialData, eraseAllLocalData } from '../../services/backupService.js'
+import { clearLocalNotificationData } from '../../services/localNotifications.js'
 import { showToast } from '../../hooks/useToast.js'
 import { isRealBackend, callBackend } from '../../services/tauriBridge.js'
 import { refreshSecurity, useSecurity } from '../../hooks/useSecurity.js'
@@ -19,7 +20,10 @@ export default function DataPage() {
     try {
       if (pinRequired) await callBackend('unlock_pin', { pin })
       if (action === 'reset') resetFinancialData()
-      if (action === 'erase') eraseAllLocalData()
+      if (action === 'erase') {
+        eraseAllLocalData()
+        await clearLocalNotificationData()
+      }
       setError('')
       setAction(null)
       setPin('')
@@ -27,7 +31,7 @@ export default function DataPage() {
     } catch (err) { setAction(null); setPin(''); setError(err.message || 'Penghapusan gagal.'); void refreshSecurity().catch(() => {}) }
   }
   return <div className="space-y-4">
-    <SettingsHeader title="Kelola Data" subtitle="Kelola catatan tambahan dan pengaturan di perangkat ini." />
+    <SettingsHeader dataTour="data-page" title="Kelola Data" subtitle="Kelola catatan tambahan dan pengaturan di perangkat ini." />
     <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800"><FiAlertTriangle className="mt-0.5 shrink-0" aria-hidden /> {isRealBackend() ? 'Tindakan di bawah hanya menghapus catatan tambahan dan pengaturan. Pembukuan utama tidak ikut dihapus. Buat cadangan pembukuan melalui menu Cadangkan & Pulihkan.' : 'Simpan file cadangan data terlebih dahulu. Contoh bawaan aplikasi tetap terlihat setelah reset.'}</p>
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center gap-2"><FiRefreshCw className="text-blue-700" aria-hidden /><h2 className="font-semibold">Reset catatan tambahan</h2></div>

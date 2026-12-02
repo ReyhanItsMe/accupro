@@ -27,7 +27,7 @@ export default function ReportsPage() {
     { to: '/reports/budget', label: 'Anggaran & Rasio', caption: 'Target dan realisasi bulanan', amount: null, icon: FiBarChart2, tone: 'blue' },
   ]
   return <div className="space-y-5">
-    <PageHeader art eyebrow="Wawasan keuangan" title="Laporan" subtitle="Ubah transaksi menjadi gambaran yang mudah dibaca dan ditindaklanjuti." />
+    <PageHeader dataTour="reports-page" art eyebrow="Wawasan keuangan" title="Laporan" subtitle="Ubah transaksi menjadi gambaran yang mudah dibaca dan ditindaklanjuti." />
     {error ? <div role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-700"><FiAlertCircle className="mr-2 inline" aria-hidden />{error.message}<Button variant="secondary" size="sm" className="ml-2" onClick={refresh}>Coba lagi</Button></div> : <>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {isLoading ? Array.from({length:4},(_,i)=><Skeleton key={i} className="h-28 rounded-2xl" />) : cards.filter(card=>card.amount!==null).map(card=><InsightCard key={card.to} icon={card.icon} label={card.label} value={formatRupiah(card.amount)} detail={card.caption} tone={card.tone} />)}

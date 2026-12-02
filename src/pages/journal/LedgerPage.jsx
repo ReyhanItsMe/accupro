@@ -31,7 +31,7 @@ export default function LedgerPage() {
     <div className="space-y-4">
       <div className="space-y-2.5">
         <BackLink to="/journal" label="Kembali ke Daftar Jurnal" />
-        <PageHeader art eyebrow="Mutasi akun" title="Buku Besar" subtitle="Mutasi dan saldo berjalan per akun." />
+        <PageHeader dataTour="ledger-page" art eyebrow="Mutasi akun" title="Buku Besar" subtitle="Mutasi dan saldo berjalan per akun." />
       </div>
 
       {isLoading ? (

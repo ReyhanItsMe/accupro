@@ -90,7 +90,7 @@ function ResultRows({ rows }) { return <div className="space-y-2 rounded-xl bg-b
 export default function CalculatorPage({ kind = 'basic' }) {
   const active = kind === 'ppn' ? links[1].to : kind === 'discount' ? links[2].to : links[0].to
   return <div className="space-y-4">
-    <PageHeader art eyebrow="Tools · kalkulator" title={kind === 'basic' ? 'Kalkulator' : kind === 'ppn' ? 'Kalkulator PPN' : 'Diskon & Margin'} subtitle="Alat hitung cepat, hasil tidak otomatis dicatat ke jurnal." />
+    <PageHeader dataTour={kind === 'basic' ? 'calculator-basic' : kind === 'ppn' ? 'calculator-ppn' : 'calculator-discount'} art eyebrow="Tools · kalkulator" title={kind === 'basic' ? 'Kalkulator' : kind === 'ppn' ? 'Kalkulator PPN' : 'Diskon & Margin'} subtitle="Alat hitung cepat, hasil tidak otomatis dicatat ke jurnal." />
     <nav aria-label="Jenis kalkulator" className="flex gap-2 overflow-x-auto pb-1">{links.map(({to,label}) => <Link key={to} to={to} aria-current={active === to ? 'page' : undefined} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${active === to ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 hover:bg-blue-50'}`}>{label}</Link>)}</nav>
     {kind === 'basic' ? <BasicCalculator /> : kind === 'ppn' ? <PpnCalculator /> : <DiscountCalculator />}
     {kind !== 'basic' && <p className="flex items-center gap-1.5 text-xs text-slate-500"><FiPercent aria-hidden /> Simulasi; bukan pengganti pemeriksaan pajak/akuntansi.</p>}

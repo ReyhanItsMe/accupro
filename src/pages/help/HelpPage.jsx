@@ -7,6 +7,7 @@ import PageHeader from '../../components/molecules/PageHeader.jsx'
 import Input from '../../components/atoms/Input.jsx'
 import InsightCard from '../../components/molecules/InsightCard.jsx'
 import { isNative, isRealBackend } from '../../services/capacitorBridge.js'
+import { useOnboardingTour } from '../../context/onboardingTourContext.js'
 
 const FAQ = [
   { id: 'journal', group: 'Pembukuan', question: 'Bagaimana membuat jurnal baru?', answer: 'Buka Jurnal Baru dari tombol + atau menu Jurnal. Pilih akun dan isi baris Debit serta Kredit hingga jumlahnya sama, lalu Simpan Jurnal. Jurnal buatan tersimpan pada perangkat ini.' },
@@ -26,12 +27,14 @@ const FAQ = [
 ]
 const groups = ['Semua', 'Pembukuan', 'Laporan', 'Data', 'Keamanan', 'Aplikasi']
 export default function HelpPage() {
+  const { startTour, stepCount } = useOnboardingTour()
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState('Semua')
   const [open, setOpen] = useState(null)
   const filtered = FAQ.filter(item => (group === 'Semua' || item.group === group) && `${item.question} ${item.answer}`.toLocaleLowerCase('id-ID').includes(query.toLocaleLowerCase('id-ID')))
   return <MotionConfig reducedMotion="user"><div className="space-y-5">
-    <PageHeader art eyebrow="Pusat bantuan" title="Ada yang bisa dibantu?" subtitle="Temukan jawaban seputar pembukuan, cadangan data, keamanan, dan fitur AccuPro." />
+    <PageHeader dataTour="help-page" art eyebrow="Pusat bantuan" title="Ada yang bisa dibantu?" subtitle="Temukan jawaban seputar pembukuan, cadangan data, keamanan, dan fitur AccuPro." />
+    <button type="button" onClick={startTour} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-800 shadow-sm transition-colors hover:bg-blue-50"><FiBookOpen aria-hidden /> Mulai panduan fitur ({stepCount} langkah)</button>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <InsightCard icon={FiBookOpen} label="Panduan" value="14 FAQ" detail="Tersedia tanpa internet" tone="blue" />
       <InsightCard icon={FiCloud} label="Penyimpanan" value={isNative() ? 'Di HP' : isRealBackend() ? 'Mode uji' : 'Pratinjau'} detail={isNative() ? 'Cadangan pembukuan tersedia' : 'Data untuk percobaan'} tone="violet" />

@@ -24,6 +24,7 @@ export default function TopHeader({ isSidebarOpen, onToggleSidebar }) {
 
         <div className="flex items-center gap-1">
           <Link
+            data-tour="notifications-bell"
             to="/notifications"
             aria-label="Notifikasi"
             className={`group ${iconButton}`}

@@ -1,6 +1,6 @@
-# AccuPro 0.25.0 — source checkpoint (belum rilis APK)
+# AccuPro 0.26.0 — source checkpoint (belum rilis APK)
 
-React/Vite + Capacitor Android + Go offline (`modernc.org/sqlite`, tanpa CGO). **Tidak ada lagi backend Rust maupun folder `src-tauri/` dalam source ini.** APK menggunakan applicationId `com.prixmastudio.accupro`, versionName `0.25.0`, versionCode `250000`. Perbaikan bug mengikuti 0.25.x; fitur berikutnya menaikkan versi minor menjadi 0.26.0.
+React/Vite + Capacitor Android + Go offline (`modernc.org/sqlite`, tanpa CGO). **Tidak ada lagi backend Rust maupun folder `src-tauri/` dalam source ini.** APK menggunakan applicationId `com.prixmastudio.accupro`, versionName `0.26.0`, versionCode `260000`. Rincian fitur dan batas validasi ada pada catatan status rilis 0.26.0.
 
 Ringkasan perubahan versi ada di [CHANGELOG.md](CHANGELOG.md). Build APK, tes perangkat, dan kompatibilitas upgrade tetap harus diverifikasi sebelum rilis.
 
@@ -41,4 +41,4 @@ Backup SQLite terenkripsi dan ekspor portabel `.apbak` mencakup tabel detail aku
 - Untuk backend dev lihat `backend-go/cmd/dev_server`; `npm run dev` hanya UI di Termux. Bridge memakai `/api/invoke` same-origin dan Vite mem-proxy ke Go di `127.0.0.1:8080`; jalankan backend di terminal terpisah. Jika port Vite sudah terpakai, hentikan proses lama atau pilih port lain.
 - Push `main` memicu `.github/workflows/build-apk.yml`: lint/test/build frontend, build Go AAR, Gradle build, tanda tangan APK, upload artifact, lalu draft Release **hanya setelah sukses**. CI memerlukan public key `ACCU_PUBLIC_KEY_HEX` dan secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; private seed/keystore tidak ikut ZIP. Tidak ada Gradle build lokal pada checkpoint ini.
 
-Status, batasan upgrade, dan hasil validasi: [RELEASE_STATUS_0.25.0.md](RELEASE_STATUS_0.25.0.md).
+Status, batasan upgrade, dan hasil validasi: [RELEASE_STATUS_0.26.0.md](RELEASE_STATUS_0.26.0.md).

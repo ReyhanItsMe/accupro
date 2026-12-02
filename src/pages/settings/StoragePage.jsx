@@ -12,6 +12,7 @@ import { useAsyncData } from '../../hooks/useAsyncData.js'
 import { useSettings } from '../../hooks/useSettings.js'
 import { updateSettings } from '../../services/settingsService.js'
 import { saveBackupFile, readBackupFile, restoreBackup, storageUsage, formatBytes } from '../../services/backupService.js'
+import { registerBackupCompleted, syncLocalNotifications } from '../../services/localNotifications.js'
 import { showToast } from '../../hooks/useToast.js'
 import { isRealBackend, isTauri, callBackend } from '../../services/tauriBridge.js'
 import * as AndroidFs from '../../services/nativeFiles.js'
@@ -46,7 +47,13 @@ export default function StoragePage() {
   }, [])
   async function dbBackup() {
     setDbBusy(true); setError('')
-    try { const file = await callBackend('backup_database'); setDbInfo(await callBackend('get_storage_info')); showToast(`Cadangan pembukuan tersimpan di HP ini: ${file}`) }
+    try {
+      const file = await callBackend('backup_database')
+      setDbInfo(await callBackend('get_storage_info'))
+      await registerBackupCompleted().catch(() => {})
+      void syncLocalNotifications({ appLocked: false }).catch(() => {})
+      showToast(`Cadangan pembukuan tersimpan di HP ini: ${file}`)
+    }
     catch (err) { setError(err.message || 'Gagal membuat cadangan pembukuan di HP ini.') }
     finally { setDbBusy(false) }
   }
@@ -71,6 +78,8 @@ export default function StoragePage() {
         const link = document.createElement('a'); link.href = uri; link.download = result.filename
         document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(uri), 10000)
       }
+      await registerBackupCompleted().catch(() => {})
+      void syncLocalNotifications({ appLocked: false }).catch(() => {})
       setPortableCode(result.recovery_code)
       showToast('Periksa file cadangan .apbak sudah tersimpan sebelum menghapus aplikasi dari HP lama.')
     } catch (err) { if (err.name !== 'AbortError') setError(err.message || 'Gagal membuat file cadangan untuk pindah HP.') }
@@ -153,7 +162,7 @@ export default function StoragePage() {
     catch { setError('Gagal menyimpan pilihan jadwal.') }
   }
   return <div className="space-y-5">
-    <SettingsHeader title="Cadangkan & Pulihkan" subtitle="Pilih cadangan data tambahan atau cadangan seluruh pembukuan." />
+    <SettingsHeader dataTour="storage-page" title="Cadangkan & Pulihkan" subtitle="Pilih cadangan data tambahan atau cadangan seluruh pembukuan." />
     {isRealBackend() && <section role="note" aria-label="Jenis cadangan AccuPro" className="space-y-3 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-950"><div className="flex items-center gap-2"><FiInfo className="shrink-0 text-blue-700" aria-hidden /><h2 className="font-semibold">Pilih jenis cadangan</h2></div><div className="grid gap-3 sm:grid-cols-2"><div><strong>Cadangan data tambahan</strong><p className="mt-1 text-xs leading-relaxed text-blue-900">Menyimpan pengaturan dan catatan lama. Tidak berisi jurnal pembukuan utama.</p></div><div><strong>Cadangan pembukuan</strong><p className="mt-1 text-xs leading-relaxed text-blue-900">Menyimpan akun, jurnal, tagihan, piutang, utang, dan transaksi.</p><a href="#sqlite-backup" className="mt-1 inline-block text-xs font-semibold text-blue-800 underline">Lihat cadangan pembukuan ↓</a></div></div></section>}
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center gap-2"><FiHardDrive className="text-blue-700" aria-hidden /><h2 className="font-semibold">Penggunaan Penyimpanan</h2></div>

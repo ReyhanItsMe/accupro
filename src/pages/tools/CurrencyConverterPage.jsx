@@ -26,7 +26,7 @@ export default function CurrencyConverterPage() {
   const source = mode === 'manual' ? 'Input manual (belum diverifikasi)' : mode === 'cache' || !data ? 'Cache kurs terakhir' : 'Kurs online terkini'
   const snapshot = mode === 'cache' || !data ? cached : data
   return <div className="space-y-4">
-    <PageHeader art eyebrow="Tools · kurs" title="Konversi USD ↔ IDR" subtitle="Hitung dolar dan Rupiah tanpa mencatat jurnal." />
+    <PageHeader dataTour="currency-page" art eyebrow="Tools · kurs" title="Konversi USD ↔ IDR" subtitle="Hitung dolar dan Rupiah tanpa mencatat jurnal." />
     {!isOnline && <p className="flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800"><FiWifiOff aria-hidden /> Offline — gunakan kurs terakhir atau isi kurs manual.</p>}
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <Select id="rate-mode" label="Sumber kurs 1 USD" value={mode} onChange={e => setMode(e.target.value)}>

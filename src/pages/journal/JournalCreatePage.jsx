@@ -32,7 +32,7 @@ export default function JournalCreatePage() {
     <div className="space-y-4">
       <div className="space-y-2.5">
         <BackLink to="/journal" label="Kembali ke Daftar Jurnal" />
-        <PageHeader art eyebrow="Pencatatan" title="Jurnal Baru" subtitle="Catat transaksi secara double-entry." />
+        <PageHeader dataTour="journal-entry-form" art eyebrow="Pencatatan" title="Jurnal Baru" subtitle="Catat transaksi secara double-entry." />
       </div>
 
       {isLoading ? (

@@ -21,7 +21,7 @@ export default function FormatPage() {
     try { updateSettings({ format: draft }); setError(''); showToast('Format tampilan disimpan') }
     catch { setError('Gagal menyimpan preferensi format.') }
   }
-  return <div className="space-y-4"><SettingsHeader title="Format & Mata Uang" subtitle="Pilih cara menampilkan nominal dalam aplikasi." />
+  return <div className="space-y-4"><SettingsHeader dataTour="format-page" title="Format & Mata Uang" subtitle="Pilih cara menampilkan nominal dalam aplikasi." />
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <Select id="symbol" label="Simbol mata uang" value={draft.symbol} onChange={e => set('symbol', e.target.value)}><option value="Rp">Rp (Rupiah)</option><option value="IDR">IDR</option><option value="none">Tanpa simbol</option></Select>
       <Select id="decimals" label="Angka desimal" value={draft.decimals} onChange={e => set('decimals', e.target.value)}><option value="0">Tanpa desimal (1.234)</option><option value="2">Dua desimal (1.234,00)</option></Select>

@@ -21,7 +21,7 @@ export default function CalendarPage() {
   const counts = journals.reduce((acc,j) => {acc[j.date] = (acc[j.date] || 0)+1; return acc}, {})
   const current = journals.filter(j => j.date === selected)
   function shift(n) { const d = new Date(year,month-1+n,1); const next = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; setYm(next); setSelected(`${next}-01`) }
-  return <div className="space-y-4"><PageHeader art eyebrow="Agenda keuangan" title="Kalender" subtitle="Aktivitas jurnal per hari." />
+  return <div className="space-y-4"><PageHeader dataTour="calendar-page" art eyebrow="Agenda keuangan" title="Kalender" subtitle="Aktivitas jurnal per hari." />
     <div className="grid grid-cols-2 gap-3">{isLoading ? <><Skeleton className="h-28 rounded-2xl" /><Skeleton className="h-28 rounded-2xl" /></> : <><InsightCard icon={FiCalendar} label="Transaksi bulan ini" value={journals.filter(j => j.date.startsWith(ym)).length} detail={ym} /><InsightCard icon={FiActivity} label="Hari aktif" value={Object.keys(counts).filter(key => key.startsWith(ym)).length} detail="Ada catatan jurnal" tone="violet" /></>}</div>
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="mb-4 flex items-center justify-between"><button type="button" aria-label="Bulan sebelumnya" onClick={() => shift(-1)} className="cursor-pointer rounded-lg p-2 hover:bg-slate-100"><FiChevronLeft /></button><h2 className="font-semibold">{new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric'}).format(new Date(year,month-1,1))}</h2><button type="button" aria-label="Bulan berikutnya" onClick={() => shift(1)} className="cursor-pointer rounded-lg p-2 hover:bg-slate-100"><FiChevronRight /></button></div>

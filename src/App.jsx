@@ -1,5 +1,5 @@
-import { lazy } from 'react'
-import { Routes, Route } from 'react-router'
+import { lazy, useEffect } from 'react'
+import { Routes, Route, useNavigate } from 'react-router'
 import ProtectedRoute from './components/layout/ProtectedRoute.jsx'
 import AppShell from './components/layout/AppShell.jsx'
 import PriceListPage from './pages/license/PriceListPage.jsx'
@@ -43,10 +43,26 @@ const HelpPage = lazy(() => import('./pages/help/HelpPage.jsx'))
 const BugReportPage = lazy(() => import('./pages/help/BugReportPage.jsx'))
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
+function NotificationActionBridge() {
+  const navigate = useNavigate()
+  useEffect(() => {
+    const openReminder = event => {
+      const path = event.detail?.path
+      if (['/notifications', '/storage', '/settings'].includes(path)) navigate(path)
+    }
+    window.addEventListener('accupro:notification-opened', openReminder)
+    void import('./services/localNotifications.js').then(({ registerNotificationActionListener }) => registerNotificationActionListener()).catch(() => {})
+    return () => window.removeEventListener('accupro:notification-opened', openReminder)
+  }, [navigate])
+  return null
+}
+
 /** Semua rute di belakang gate lisensi offline; backend juga memverifikasi setiap API. */
 export default function App() {
   return (
-    <Routes>
+    <>
+      <NotificationActionBridge />
+      <Routes>
       {/* Katalog publik: dapat dibuka sebelum dan sesudah aktivasi. */}
       <Route path="pricelist" element={<PriceListPage />} />
       {/* Butuh lisensi aktif */}
@@ -104,6 +120,7 @@ export default function App() {
       </Route>
 
       <Route element={<ProtectedRoute />}><Route path="*" element={<NotFoundPage />} /></Route>
-    </Routes>
+      </Routes>
+    </>
   )
 }

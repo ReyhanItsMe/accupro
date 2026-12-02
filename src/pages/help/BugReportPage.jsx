@@ -38,7 +38,7 @@ export default function BugReportPage() {
     showToast('Laporan diunduh · belum dikirim')
   }
   return <div className="space-y-5">
-    <div className="space-y-2.5"><BackLink to="/help" label="Kembali ke Pusat Bantuan" /><PageHeader art eyebrow="Pusat bantuan" title="Lapor Bug" subtitle="Bantu kami memahami kendalanya. Tidak ada data yang dikirim tanpa tindakanmu." /></div>
+    <div className="space-y-2.5"><BackLink to="/help" label="Kembali ke Pusat Bantuan" /><PageHeader dataTour="bug-report-page" art eyebrow="Pusat bantuan" title="Lapor Bug" subtitle="Bantu kami memahami kendalanya. Tidak ada data yang dikirim tanpa tindakanmu." /></div>
     <div className="flex items-start gap-2 rounded-xl bg-blue-50 p-3 text-xs leading-relaxed text-blue-900"><FiShield className="mt-0.5 shrink-0" aria-hidden /><span>Jangan tulis PIN, token, alamat pribadi, atau nominal transaksi sensitif. Formulir hanya menyusun laporan lokal; salin, unduh, atau kirim sendiri lewat halaman issue proyek.</span></div>
     <form onSubmit={event => event.preventDefault()} noValidate className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <Select id="bug-kind" label="Jenis laporan" value={kind} onChange={event => setKind(event.target.value)}><option value="Bug">Bug / aplikasi bermasalah</option><option value="Tampilan">Tampilan / interaksi</option><option value="Saran">Saran fitur</option></Select>

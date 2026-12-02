@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { callBackend, isRealBackend } from '../../services/tauriBridge.js'
+import { syncLocalNotifications } from '../../services/localNotifications.js'
 import { formatRupiah } from '../../utils/formatters.js'
 import PageHeader from '../../components/molecules/PageHeader.jsx'
 import Input from '../../components/atoms/Input.jsx'
@@ -116,6 +117,7 @@ export default function OpenItemsPage({ kind, mode }) {
       setDescription('')
       setAmount('')
       await load()
+      void syncLocalNotifications({ appLocked: false }).catch(() => {})
     } catch (createError) {
       setError(createError.message)
     } finally {
@@ -143,6 +145,7 @@ export default function OpenItemsPage({ kind, mode }) {
       setSelected('')
       setPayAmount('')
       await load()
+      void syncLocalNotifications({ appLocked: false }).catch(() => {})
     } catch (paymentError) {
       setError(paymentError.message)
     } finally {
@@ -160,7 +163,7 @@ export default function OpenItemsPage({ kind, mode }) {
   const visibleItems = data?.items ?? []
 
   return <div className="space-y-5">
-    <PageHeader art eyebrow={page.eyebrow} title={page.title} subtitle={page.subtitle} />
+    <PageHeader dataTour={mode === 'invoice' ? 'invoice-page' : mode === 'bill' ? 'bills-page' : mode === 'receivable' ? 'receivable-aging-page' : 'payable-aging-page'} art eyebrow={page.eyebrow} title={page.title} subtitle={page.subtitle} />
     <nav aria-label="Penjualan kredit dan pembelian kredit" className="grid grid-cols-2 gap-2">
       <Link to="/invoice" aria-current={mode === 'invoice' ? 'page' : undefined} className={`rounded-xl border px-3 py-2.5 text-center text-xs font-semibold transition-colors ${mode === 'invoice' ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-blue-50'}`}>Invoice / Piutang</Link>
       <Link to="/bills" aria-current={mode === 'bill' ? 'page' : undefined} className={`rounded-xl border px-3 py-2.5 text-center text-xs font-semibold transition-colors ${mode === 'bill' ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-blue-50'}`}>Tagihan / Utang</Link>

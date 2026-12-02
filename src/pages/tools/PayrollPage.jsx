@@ -166,7 +166,7 @@ export default function PayrollPage() {
   const finalPeriodLocked = profileLocked && (!selectedProfile || lastPayrollMonth >= selectedProfile.end_month)
   const profileMatches = profilesYear === taxYear && selectedProfile?.ptkp === ptkp && selectedProfile?.start_month === Number(employmentStart) && selectedProfile?.end_month === Number(employmentEnd) && selectedProfile?.tax_subject_full_year === taxSubjectFullYear
   return <div className="space-y-5">
-    <PageHeader art eyebrow="Operasional" title="Gaji Karyawan" subtitle="Catat gaji dan hitung PPh 21 berdasarkan masa kerja karyawan." />
+    <PageHeader dataTour="payroll-page" art eyebrow="Operasional" title="Gaji Karyawan" subtitle="Catat gaji dan hitung PPh 21 berdasarkan masa kerja karyawan." />
 
     <details className="rounded-2xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-950" role="note">
       <summary className="cursor-pointer font-semibold text-blue-800">Panduan cakupan PPh 21 otomatis, pegawai masuk/keluar, dan pengembalian</summary>

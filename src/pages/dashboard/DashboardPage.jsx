@@ -145,7 +145,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Kartu saldo menjembatani hero & area putih */}
-        <div className="relative z-10 -mt-14 px-4">
+        <div data-tour="dashboard-balance" className="relative z-10 -mt-14 px-4">
           <motion.div {...enter} transition={easeOut}>
             {error ? (
               <EmptyState
@@ -164,7 +164,7 @@ export default function DashboardPage() {
       </div>
 
       {/* 3. Menu cepat */}
-      <motion.div {...enter} transition={{ ...easeOut, delay: 0.08 }} className="mt-6">
+      <motion.div data-tour="quick-actions" {...enter} transition={{ ...easeOut, delay: 0.08 }} className="mt-6">
         <QuickActions onUnavailable={showUnavailable} />
       </motion.div>
 

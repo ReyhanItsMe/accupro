@@ -1,4 +1,4 @@
-name: AccuPro 0.25.0 Go Capacitor APK preview
+name: AccuPro 0.26.0 Go Capacitor APK preview
 on:
   push:
     branches: [main]
@@ -122,22 +122,22 @@ jobs:
           RAW_APK="$(find android/app/build/outputs/apk/release -name '*.apk' -type f -print -quit)"
           [[ -n "$RAW_APK" ]]
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f 4 "$RAW_APK" aligned.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks release.keystore --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEY_PASSWORD --out AccuPro-0.25.0-go-capacitor-PREVIEW.apk aligned.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify AccuPro-0.25.0-go-capacitor-PREVIEW.apk
-          sha256sum AccuPro-0.25.0-go-capacitor-PREVIEW.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks release.keystore --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEY_PASSWORD --out AccuPro-0.26.0-go-capacitor-PREVIEW.apk aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify AccuPro-0.26.0-go-capacitor-PREVIEW.apk
+          sha256sum AccuPro-0.26.0-go-capacitor-PREVIEW.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: AccuPro-0.25.0-go-capacitor-PREVIEW
-          path: AccuPro-0.25.0-go-capacitor-PREVIEW.apk
+          name: AccuPro-0.26.0-go-capacitor-PREVIEW
+          path: AccuPro-0.26.0-go-capacitor-PREVIEW.apk
           if-no-files-found: error
       - name: Create draft release after successful signed APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.25.0-build.${{ github.run_number }}
-          name: AccuPro 0.25.0 preview (build ${{ github.run_number }})
+          tag_name: v0.26.0-build.${{ github.run_number }}
+          name: AccuPro 0.26.0 preview (build ${{ github.run_number }})
           draft: true
           prerelease: true
           make_latest: false
-          files: AccuPro-0.25.0-go-capacitor-PREVIEW.apk
+          files: AccuPro-0.26.0-go-capacitor-PREVIEW.apk
           fail_on_unmatched_files: true
           generate_release_notes: true

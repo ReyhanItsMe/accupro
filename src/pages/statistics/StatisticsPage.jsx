@@ -52,7 +52,7 @@ export default function StatisticsPage() {
   const periodLabel = period === 'all' ? 'Seluruh periode' : months.find(item => item.key === period)?.label ?? period
 
   return <div className="space-y-5">
-    <PageHeader art eyebrow="Pusat wawasan" title="Statistik" subtitle="Satu pandangan untuk transaksi, posisi usaha, arus kas, serta catatan yang perlu ditindaklanjuti." />
+    <PageHeader dataTour="statistics-page" art eyebrow="Pusat wawasan" title="Statistik" subtitle="Satu pandangan untuk transaksi, posisi usaha, arus kas, serta catatan yang perlu ditindaklanjuti." />
     {error ? <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700"><FiAlertCircle className="mr-2 inline" aria-hidden />Gagal memuat statistik: {error.message}<Button size="sm" variant="secondary" className="ml-2" onClick={refresh}>Coba lagi</Button></div> : <>
       <div className="grid gap-3 sm:grid-cols-[1fr_190px] sm:items-end"><div><h2 className="text-base font-bold">Ringkasan usaha</h2><p className="text-xs text-slate-500">{periodLabel} · {connected ? 'jurnal dan rincian piutang/utang' : 'contoh jurnal dan catatan lama'}.</p></div><Select id="statistics-period" label="Periode analisis" value={period} onChange={event => setPeriod(event.target.value)}><option value="all">Seluruh periode</option>{months.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}</Select></div>
       {isLoading ? <div aria-busy="true" className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-32 rounded-2xl" />)}</div> : <>
