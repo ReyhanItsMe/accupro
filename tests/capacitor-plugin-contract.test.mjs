@@ -19,6 +19,8 @@ test('Kotlin imports agree with the installed Capacitor Android API', () => {
   assert.match(plugin, /Mobile\.biometricUnlock\(\)/)
   assert.match(plugin, /BiometricPrompt\.CryptoObject\(cipher\)/)
   assert.match(plugin, /doFinal\("AccuPro biometric gate v1"/)
+  assert.match(plugin, /check\(proof != null && proof\.isNotEmpty\(\)\)/)
+  assert.doesNotMatch(plugin, /proof\.isNullOrEmpty\(\)/)
   assert.match(plugin, /AccuProBiometricKey\.cipherForPrompt\(allowCreateOrRotate = enable\)/)
   assert.match(biometricKey, /setUserAuthenticationRequired\(true\)/)
   assert.match(biometricKey, /setInvalidatedByBiometricEnrollment\(true\)/)

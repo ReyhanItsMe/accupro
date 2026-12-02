@@ -97,7 +97,7 @@ class AccuProPlugin: Plugin() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     try {
                         val proof = result.cryptoObject?.cipher?.doFinal("AccuPro biometric gate v1".toByteArray(Charsets.UTF_8))
-                        check(!proof.isNullOrEmpty()) { "Verifikasi kriptografis biometrik gagal" }
+                        check(proof != null && proof.isNotEmpty()) { "Verifikasi kriptografis biometrik gagal" }
                         val response = if (enable) Mobile.biometricSet(pin, true) else Mobile.biometricUnlock()
                         ok(call, response)
                     } catch (e: Exception) { call.reject(e.message ?: "Biometrik ditolak oleh backend") }

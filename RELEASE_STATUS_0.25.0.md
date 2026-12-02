@@ -57,6 +57,8 @@ Pemeriksaan ini menjadi dasar untuk **petunjuk dan batas produk**, bukan pendapa
 
 Pemeriksaan kontrak JavaScript tidak menggantikan kompilasi Android/Kotlin atau tes perangkat.
 
+GitHub Actions run yang dilaporkan pengguna berhasil menjalankan Capacitor sync tetapi gagal pada `:app:compileReleaseKotlin`: `ByteArray?` tidak mendukung extension `isNullOrEmpty()`. Source kini memeriksa `proof != null && proof.isNotEmpty()` dan kontrak regresinya lulus lokal; **rerun CI belum tersedia**.
+
 ## Belum diverifikasi
 
-Belum ada build Gradle lokal/APK, tanda tangan rilis, uji perangkat, uji biometric prompt/key invalidation/screenshot, uji upgrade database nyata, restore Android SAF, hasil GitHub Actions, maupun fresh source ZIP. Jangan gunakan checkpoint ini sebagai bukti siap produksi; jangan hapus aplikasi/data lama sebelum ekspor serta restore perangkat diuji.
+Belum ada build Gradle/APK yang berhasil, tanda tangan rilis, uji perangkat, uji biometric prompt/key invalidation/screenshot, uji upgrade database nyata, atau restore Android SAF. Source ZIP terbaru sudah disiapkan; jangan gunakan checkpoint ini sebagai bukti siap produksi dan jangan hapus aplikasi/data lama sebelum ekspor serta restore perangkat diuji.
