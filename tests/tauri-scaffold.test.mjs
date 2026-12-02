@@ -16,6 +16,8 @@ test('Capacitor + Go preview configured without deleting Rust reference', () => 
   assert.ok(existsSync(new URL('../android/app/src/main/java/com/accupro/app/AccuProPlugin.kt', import.meta.url)))
   assert.ok(existsSync(new URL('../src-tauri/src/lib.rs', import.meta.url)))
   assert.match(read('backend-go/go.mod'), /modernc.org\/sqlite/)
+  assert.match(read('backend-go/go.mod'), /golang.org\/x\/mobile v0\.0\.0-20250408133729-978277e7eaf7/)
+  assert.match(read('backend-go/mobile/tools.go'), /import _ "golang.org\/x\/mobile\/bind"/)
   assert.doesNotMatch(read('backend-go/go.mod'), /mattn\/go-sqlite3/)
   assert.match(read('backend-go/internal/db/db.go'), /Serialize\(\)/)
   assert.match(read('backend-go/internal/db/db.go'), /Seal\(s.key\[:\], magic, b\)/)

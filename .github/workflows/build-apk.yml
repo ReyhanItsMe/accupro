@@ -65,6 +65,10 @@ jobs:
         run: |
           GOMEMLIMIT=256MiB go install -p 2 golang.org/x/mobile/cmd/gomobile@v0.0.0-20250408133729-978277e7eaf7
           GOMEMLIMIT=256MiB go install -p 2 golang.org/x/mobile/cmd/gobind@v0.0.0-20250408133729-978277e7eaf7
+          cd backend-go
+          # gobind resolves this package from backend-go/go.mod, not from the tool install.
+          GOMEMLIMIT=256MiB go list -p 2 golang.org/x/mobile/bind
+          cd ..
           export PATH="$(GOMEMLIMIT=256MiB go env GOPATH)/bin:$PATH"
           GOMEMLIMIT=256MiB GOFLAGS=-p=2 gomobile init
           # An empty app/libs directory is not retained by Git on fresh runners.
