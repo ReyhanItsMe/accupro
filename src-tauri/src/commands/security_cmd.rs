@@ -97,6 +97,23 @@ pub fn lock_app(
     svc::status(&c, &session, now()).map_err(|e| e.to_string())
 }
 #[tauri::command]
+pub fn set_external_picker_active(
+    db: State<'_, Mutex<Connection>>,
+    device: State<'_, DeviceIdentity>,
+    session: State<'_, SecuritySession>,
+    enabled: bool,
+) -> Result<(), String> {
+    if enabled {
+        let c = db.lock().map_err(|_| "Database terkunci".to_string())?;
+        active(&c, &device)?;
+        svc::require_unlocked(&c, &session).map_err(|e| e.to_string())?;
+        session.start_external_picker();
+    } else {
+        session.end_external_picker();
+    }
+    Ok(())
+}
+#[tauri::command]
 pub fn set_biometric_enabled(
     app: AppHandle,
     db: State<'_, Mutex<Connection>>,
@@ -104,16 +121,52 @@ pub fn set_biometric_enabled(
     session: State<'_, SecuritySession>,
     payload: BiometricSettingPayload,
 ) -> Result<SecurityStatus, String> {
-    let c = db.lock().map_err(|_| "Database terkunci".to_string())?;
-    active(&c, &device)?;
+    {
+        let c = db.lock().map_err(|_| "Database terkunci".to_string())?;
+        active(&c, &device)?;
+        // Verify the current PIN (including its cooldown) before opening Android's prompt.
+        svc::unlock_pin(&c, &session, &payload.pin, now()).map_err(|e| e.to_string())?;
+    }
     if payload.enabled {
         #[cfg(target_os = "android")]
         {
-            use tauri_plugin_biometric::BiometricExt;
+            use tauri_plugin_biometric::{AuthOptions, BiometricExt};
             let st = app.biometric().status().map_err(|e| e.to_string())?;
             if !st.is_available {
                 return Err("Biometrik tidak tersedia pada perangkat ini.".into());
             }
+            session
+                .start_biometric_prompt()
+                .map_err(|e| e.to_string())?;
+            let options = AuthOptions {
+                allow_device_credential: false,
+                data_to_encrypt: None,
+                data_to_decrypt: None,
+                cancel_title: Some("Batal".into()),
+                fallback_title: None,
+                title: Some("Aktifkan biometrik AccuPro".into()),
+                subtitle: Some("Verifikasi sidik jari atau wajah untuk melanjutkan".into()),
+                confirmation_required: Some(true),
+            };
+            let authentication = app
+                .biometric()
+                .authenticate("Verifikasi biometrik".into(), options);
+            if let Err(e) = authentication {
+                session.end_biometric_prompt();
+                return Err(format!(
+                    "Verifikasi biometrik dibatalkan atau gagal: {e}. Biometrik tidak diaktifkan."
+                ));
+            }
+            // Persist only after a successful OS authentication. Always release the
+            // focus guard, even if the database/license changed during the prompt.
+            let result = (|| {
+                let c = db.lock().map_err(|_| "Database terkunci".to_string())?;
+                active(&c, &device)?;
+                svc::set_biometric(&c, &session, &payload.pin, true, now())
+                    .map_err(|e| e.to_string())
+            })();
+            session.end_biometric_prompt();
+            return result;
         }
         #[cfg(not(target_os = "android"))]
         {
@@ -122,8 +175,9 @@ pub fn set_biometric_enabled(
         }
     }
     let _ = &app;
-    svc::set_biometric(&c, &session, &payload.pin, payload.enabled, now())
-        .map_err(|e| e.to_string())
+    let c = db.lock().map_err(|_| "Database terkunci".to_string())?;
+    active(&c, &device)?;
+    svc::set_biometric(&c, &session, &payload.pin, false, now()).map_err(|e| e.to_string())
 }
 #[tauri::command]
 pub fn unlock_biometric(
@@ -142,6 +196,9 @@ pub fn unlock_biometric(
     #[cfg(target_os = "android")]
     {
         use tauri_plugin_biometric::{AuthOptions, BiometricExt};
+        session
+            .start_biometric_prompt()
+            .map_err(|e| e.to_string())?;
         let options = AuthOptions {
             allow_device_credential: false,
             data_to_encrypt: None,
@@ -152,9 +209,11 @@ pub fn unlock_biometric(
             subtitle: Some("Verifikasi biometrik".into()),
             confirmation_required: Some(true),
         };
-        app.biometric()
-            .authenticate("Buka AccuPro".into(), options)
-            .map_err(|e| e.to_string())?;
+        let authentication = app.biometric().authenticate("Buka AccuPro".into(), options);
+        if let Err(e) = authentication {
+            session.end_biometric_prompt();
+            return Err(format!("Biometrik gagal: {e}. Gunakan PIN atau coba lagi."));
+        }
     }
     #[cfg(not(target_os = "android"))]
     {
@@ -163,8 +222,13 @@ pub fn unlock_biometric(
     }
     #[cfg(target_os = "android")]
     {
-        let c = db.lock().map_err(|_| "Database terkunci".to_string())?;
-        active(&c, &device)?;
-        svc::biometric_success(&c, &session, now()).map_err(|e| e.to_string())
+        // Always clear the guard, including database/license failures after the prompt.
+        let result = (|| {
+            let c = db.lock().map_err(|_| "Database terkunci".to_string())?;
+            active(&c, &device)?;
+            svc::biometric_success(&c, &session, now()).map_err(|e| e.to_string())
+        })();
+        session.end_biometric_prompt();
+        result
     }
 }

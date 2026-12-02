@@ -4,8 +4,8 @@ use accupro_lib::{
     error::AppError,
     models::*,
     services::{
-        accounting_service as accounting, license_service as license, security_service as security,
-        storage_service as storage,
+        accounting_service as accounting, encrypted_backup, license_service as license,
+        portable_backup, security_service as security, storage_service as storage,
     },
 };
 use rusqlite::Connection;
@@ -13,7 +13,7 @@ use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use std::{env, io::Read, path::PathBuf};
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
-const MAX_BODY: u64 = 256 * 1024;
+const MAX_BODY: u64 = 22 * 1024 * 1024;
 const BIND: &str = "127.0.0.1:3030";
 fn header(name: &str, value: &str) -> Header {
     Header::from_bytes(name.as_bytes(), value.as_bytes()).expect("constant header")
@@ -58,6 +58,7 @@ fn dispatch(
     path: &PathBuf,
     device: &str,
     session: &security::SecuritySession,
+    key: &str,
 ) -> Result<Value, (u16, String, String)> {
     let p = args.get("payload").unwrap_or(args);
     if !matches!(
@@ -172,8 +173,33 @@ fn dispatch(
             let p = from_json::<SetSettingPayload>(p)?;
             convert(storage::set_setting(c, &p.key, &p.value))
         }
-        "get_storage_info" => convert(storage::get_storage_info(c, path)),
-        "backup_database" => convert(storage::backup_database(c, path)),
+        "get_storage_info" => {
+            let mut info = convert(storage::get_storage_info(c, path))?;
+            info["backups"] = convert(encrypted_backup::list(path))?;
+            Ok(info)
+        }
+        "backup_database" => convert(encrypted_backup::backup(c, path, key)),
+        "export_portable_database" => convert(portable_backup::export(c)),
+        "import_portable_database" => {
+            let p = from_json::<PortableImportPayload>(p)?;
+            convert(security::confirm_sensitive_pin(
+                c,
+                session,
+                &p.pin,
+                chrono::Utc::now().timestamp(),
+            ))?;
+            let result = convert(portable_backup::import(
+                c,
+                path,
+                key,
+                &p.encrypted_data,
+                &p.recovery_code,
+            ));
+            if result.is_ok() {
+                session.lock();
+            }
+            result
+        }
         "restore_database" => {
             let p = from_json::<RestorePayload>(p)?;
             convert(security::confirm_sensitive_pin(
@@ -182,7 +208,7 @@ fn dispatch(
                 &p.pin,
                 chrono::Utc::now().timestamp(),
             ))?;
-            let result = convert(storage::restore_database(c, path, &p.backup_filename));
+            let result = convert(encrypted_backup::restore(c, path, &p.backup_filename, key));
             if result.is_ok() {
                 session.lock();
             }
@@ -201,6 +227,7 @@ fn handle(
     path: &PathBuf,
     device: &str,
     session: &security::SecuritySession,
+    key: &str,
 ) {
     let origin = req
         .headers()
@@ -283,7 +310,7 @@ fn handle(
             return;
         }
     };
-    match dispatch(&url[5..], &args, c, path, device, session) {
+    match dispatch(&url[5..], &args, c, path, device, session, key) {
         Ok(value) => respond(req, 200, value),
         Err((status, code, error)) => respond(req, status, json!({"code":code,"error":error})),
     }
@@ -295,8 +322,9 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let device = license::dev_device_id(&root)?;
     let db_path = root.join("dev_local.db");
     let storage = root.join("dev_app_files/backups");
-    let mut c = db::open_database(&db_path)?;
-    storage::migrate_legacy_backups(&root.join("dev_custom_storage"), &storage)?;
+    let key = db::key::device_key(&root)?;
+    let mut c = db::open_encrypted_database(&db_path, &key)?;
+    // Legacy plaintext backups are not copied into the encrypted backup folder.
     let session = security::SecuritySession::default();
     let server = Server::http(BIND)?;
     println!(
@@ -305,7 +333,7 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         storage.display()
     );
     for req in server.incoming_requests() {
-        handle(req, &mut c, &storage, &device, &session)
+        handle(req, &mut c, &storage, &device, &session, &key)
     }
     Ok(())
 }

@@ -42,6 +42,7 @@ impl fmt::Display for AppError {
                     "PIN_NOT_SET" => "Buat PIN terlebih dahulu.",
                     "PIN_ALREADY_SET" => "PIN sudah diatur.",
                     "BIOMETRIC_DISABLED" => "Biometrik belum diaktifkan atau tidak tersedia.",
+                    "BIOMETRIC_BUSY" => "Verifikasi biometrik masih berlangsung.",
                     "SECURITY_ERROR" => "Verifikasi keamanan gagal.",
                     _ => "Token lisensi tidak valid.",
                 }

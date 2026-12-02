@@ -10,19 +10,77 @@ use argon2::{
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use rand::{RngCore, rngs::OsRng};
 use rusqlite::{Connection, OptionalExtension, params};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 
-#[derive(Default)]
-pub struct SecuritySession(AtomicBool);
+pub struct SecuritySession {
+    unlocked: AtomicBool,
+    biometric_prompt: AtomicBool,
+    post_biometric_focus_grace_ms: AtomicI64,
+    external_picker_deadline_ms: AtomicI64,
+}
+impl Default for SecuritySession {
+    fn default() -> Self {
+        Self {
+            unlocked: AtomicBool::new(false),
+            biometric_prompt: AtomicBool::new(false),
+            post_biometric_focus_grace_ms: AtomicI64::new(0),
+            external_picker_deadline_ms: AtomicI64::new(0),
+        }
+    }
+}
 impl SecuritySession {
     pub fn is_unlocked(&self) -> bool {
-        self.0.load(Ordering::SeqCst)
+        self.unlocked.load(Ordering::SeqCst)
     }
     pub fn lock(&self) {
-        self.0.store(false, Ordering::SeqCst);
+        self.unlocked.store(false, Ordering::SeqCst);
+        self.post_biometric_focus_grace_ms
+            .store(0, Ordering::SeqCst);
+        self.external_picker_deadline_ms.store(0, Ordering::SeqCst);
+    }
+    pub fn start_external_picker(&self) {
+        // Bounded exception: a system document picker legitimately steals focus.
+        self.external_picker_deadline_ms.store(
+            chrono::Utc::now()
+                .timestamp_millis()
+                .saturating_add(120_000),
+            Ordering::SeqCst,
+        );
+    }
+    pub fn end_external_picker(&self) {
+        self.external_picker_deadline_ms.store(0, Ordering::SeqCst);
+        if self.is_unlocked() {
+            self.post_biometric_focus_grace_ms.store(
+                chrono::Utc::now().timestamp_millis().saturating_add(1000),
+                Ordering::SeqCst,
+            );
+        }
+    }
+    pub fn system_activity_active(&self) -> bool {
+        let now = chrono::Utc::now().timestamp_millis();
+        self.biometric_prompt.load(Ordering::SeqCst)
+            || now < self.post_biometric_focus_grace_ms.load(Ordering::SeqCst)
+            || now < self.external_picker_deadline_ms.load(Ordering::SeqCst)
+    }
+    pub fn start_biometric_prompt(&self) -> Result<(), AppError> {
+        self.biometric_prompt
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .map(|_| ())
+            .map_err(|_| AppError::License("BIOMETRIC_BUSY"))
+    }
+    pub fn end_biometric_prompt(&self) {
+        // Android's BiometricActivity may dispatch a delayed Focused(false) after
+        // returning a successful result. Ignore only that short transition.
+        if self.is_unlocked() {
+            self.post_biometric_focus_grace_ms.store(
+                chrono::Utc::now().timestamp_millis().saturating_add(800),
+                Ordering::SeqCst,
+            );
+        }
+        self.biometric_prompt.store(false, Ordering::SeqCst);
     }
     fn unlock(&self) {
-        self.0.store(true, Ordering::SeqCst);
+        self.unlocked.store(true, Ordering::SeqCst);
     }
 }
 #[derive(Debug)]
@@ -227,6 +285,40 @@ pub fn biometric_success(
 mod tests {
     use super::*;
     use crate::{db, services::accounting_service};
+    #[test]
+    fn system_picker_guard_is_bounded_and_manual_lock_clears_it() {
+        let session = SecuritySession::default();
+        session.start_external_picker();
+        assert!(session.system_activity_active());
+        session.end_external_picker();
+        assert!(!session.system_activity_active());
+        session.start_external_picker();
+        session.lock();
+        assert!(!session.system_activity_active());
+    }
+    #[test]
+    fn biometric_prompt_focus_guard_does_not_undo_successful_unlock() {
+        let c = crate::db::in_memory().unwrap();
+        let session = SecuritySession::default();
+        setup(&c, &session, "123456", 1_800_000_000).unwrap();
+        set_biometric(&c, &session, "123456", true, 1_800_000_000).unwrap();
+        session.lock();
+        session.start_biometric_prompt().unwrap();
+        assert!(session.system_activity_active());
+        // This is where Android's biometric Activity sends Focused(false).
+        if !session.system_activity_active() {
+            session.lock()
+        }
+        assert!(
+            biometric_success(&c, &session, 1_800_000_000)
+                .unwrap()
+                .unlocked
+        );
+        session.end_biometric_prompt();
+        assert!(status(&c, &session, 1_800_000_000).unwrap().unlocked);
+        session.lock();
+        assert!(!session.is_unlocked());
+    }
     #[test]
     fn pin_is_optional_until_enabled_and_can_be_disabled_with_verification() {
         let c = db::in_memory().unwrap();

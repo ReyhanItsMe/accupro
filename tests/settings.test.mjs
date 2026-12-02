@@ -9,7 +9,7 @@ globalThis.localStorage = {
 }
 
 const { DEFAULT_SETTINGS, SETTINGS_KEY, updateSettings, getSettings } = await import('../src/services/settingsService.js')
-const { createBackup, validateBackup, restoreBackup, resetFinancialData, eraseAllLocalData, JOURNALS_KEY, RATE_KEY } = await import('../src/services/backupService.js')
+const { createBackup, validateBackup, encryptBrowserBackup, decryptBrowserBackup, restoreBackup, resetFinancialData, eraseAllLocalData, JOURNALS_KEY, RATE_KEY } = await import('../src/services/backupService.js')
 const { formatRupiah } = await import('../src/utils/formatters.js')
 const { readCachedRate, fetchUsdIdrRate } = await import('../src/services/rateService.js')
 
@@ -36,6 +36,20 @@ test('backup v2 mencakup data & preferensi, tetapi tidak membawa kunci di luar d
   assert.ok(snapshot.data[SETTINGS_KEY].business)
   assert.equal(JSON.stringify(snapshot).includes('SECRET'), false)
   assert.equal(validateBackup(snapshot)[JOURNALS_KEY].length, 1)
+})
+
+test('backup JSON terenkripsi tidak memuat isi mentah dan menolak kode salah/tamper', async () => {
+  const original = createBackup()
+  const { envelope, recoveryCode } = await encryptBrowserBackup(original)
+  assert.equal(recoveryCode.length, 24)
+  assert.equal(envelope.format, 'accupro-encrypted-browser-backup')
+  assert.doesNotMatch(JSON.stringify(envelope), /J-1|Toko|accupro.journals.local/)
+  assert.deepEqual(await decryptBrowserBackup(envelope, recoveryCode), validateBackup(original))
+  await assert.rejects(decryptBrowserBackup(envelope, 'x'.repeat(24)), /salah|rusak/)
+  // Change a significant base64url character, not the final unused padding bits.
+  const index = 4
+  const altered = { ...envelope, ciphertext: `${envelope.ciphertext.slice(0, index)}${envelope.ciphertext[index] === 'A' ? 'B' : 'A'}${envelope.ciphertext.slice(index + 1)}` }
+  await assert.rejects(decryptBrowserBackup(altered, recoveryCode), /salah|rusak/)
 })
 
 test('restore, reset keuangan, dan hapus semua data lokal tidak mengubah kunci browser lain', () => {

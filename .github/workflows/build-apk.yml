@@ -1,0 +1,83 @@
+name: AccuPro 0.21 Go Capacitor APK preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      ACCU_PUBLIC_KEY_HEX: ${{ vars.ACCU_PUBLIC_KEY_HEX || secrets.ACCU_PUBLIC_KEY_HEX }}
+      VITE_ADMIN_WHATSAPP: ${{ vars.VITE_ADMIN_WHATSAPP }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.5'
+          cache-dependency-path: backend-go/go.sum
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+      - name: Install Android SDK + NDK
+        run: sdkmanager --install 'ndk;27.2.12479018' 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Validate public key
+        shell: bash
+        run: |
+          [[ "$ACCU_PUBLIC_KEY_HEX" =~ ^[a-fA-F0-9]{64}$ ]] || { echo 'Set ACCU_PUBLIC_KEY_HEX to the operator PUBLIC key only'; exit 1; }
+          printf '%s' "$ACCU_PUBLIC_KEY_HEX" > android/app/src/main/assets/accu_public_key.hex
+      - name: Frontend / Go checks
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+          cd backend-go
+          GOMEMLIMIT=256MiB go mod tidy
+          GOMEMLIMIT=256MiB go build -p 2 ./...
+          GOMEMLIMIT=256MiB go test -p 2 ./...
+      - name: Build Go mobile AAR
+        shell: bash
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: |
+          GOMEMLIMIT=256MiB go install -p 2 golang.org/x/mobile/cmd/gomobile@v0.0.0-20250408133729-978277e7eaf7
+          GOMEMLIMIT=256MiB go install -p 2 golang.org/x/mobile/cmd/gobind@v0.0.0-20250408133729-978277e7eaf7
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          GOMEMLIMIT=256MiB GOFLAGS=-p=2 gomobile init
+          cd backend-go
+          GOMEMLIMIT=256MiB GOFLAGS=-p=2 gomobile bind -target=android/arm64 -androidapi=23 -javapkg=com.accupro.gobackend -o ../android/app/libs/accupro-backend.aar ./mobile
+      - name: Sync Capacitor and build (not a security release)
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon --max-workers=2 assembleRelease
+      - name: Sign preview APK
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [[ -n "$KEYSTORE_BASE64" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]] || { echo 'Missing Android signing secrets'; exit 1; }
+          trap 'rm -f release.keystore aligned.apk' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > release.keystore
+          chmod 600 release.keystore
+          RAW_APK="$(find android/app/build/outputs/apk/release -name '*.apk' -type f -print -quit)"
+          [[ -n "$RAW_APK" ]]
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f 4 "$RAW_APK" aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks release.keystore --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEY_PASSWORD --out AccuPro-0.21.0-go-capacitor-PREVIEW.apk aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify AccuPro-0.21.0-go-capacitor-PREVIEW.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AccuPro-0.21.0-go-capacitor-PREVIEW
+          path: AccuPro-0.21.0-go-capacitor-PREVIEW.apk
+          if-no-files-found: error

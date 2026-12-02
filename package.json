@@ -1,9 +1,9 @@
 {
   "name": "accupro-frontend",
   "private": true,
-  "version": "0.19.0-dev.3",
+  "version": "0.21.0-dev.1",
   "type": "module",
-  "description": "AccuPro — React + Tauri 2 / Termux shared Rust SQLite accounting core",
+  "description": "AccuPro Capacitor + Go migration preview (not a security release)",
   "engines": {
     "node": ">=22.22.0"
   },
@@ -18,6 +18,11 @@
     "dev:tauri": "vite --mode development"
   },
   "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/browser": "^7.0.5",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/local-notifications": "^7.0.7",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "motion": "^14.14.0",
@@ -25,9 +30,11 @@
     "react-dom": "^19.3.1",
     "react-icons": "^5.7.0",
     "react-router": "^8.5.3",
-    "recharts": "^3.11.3"
+    "recharts": "^3.11.3",
+    "tauri-plugin-android-fs-api": "31.0.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2.13.0",

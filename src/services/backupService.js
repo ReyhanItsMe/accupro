@@ -2,6 +2,9 @@
  * Rust nanti mengimplementasikan dialog folder, scheduler, backup SQLite/foto dan Drive.
  */
 import { SETTINGS_KEY, refreshSettings, getSettings } from './settingsService.js'
+import { isTauri } from './tauriBridge.js'
+import * as AndroidFs from 'tauri-plugin-android-fs-api'
+import { withAndroidPicker } from '../hooks/useSecurity.js'
 
 const RECORD_KEYS = ['invoice', 'bills', 'receivable', 'payable'].map(kind => `accupro.records.${kind}`)
 export const JOURNALS_KEY = 'accupro.journals.local'
@@ -22,22 +25,73 @@ export function createBackup() {
   }
 }
 
+/** Portable browser-only backup: authenticated encryption, fresh 144-bit code per file.
+ * This encrypts the exported JSON, not the browser's live localStorage.
+ */
+const ENCRYPTED_FORMAT = 'accupro-encrypted-browser-backup'
+const encode = bytes => {
+  let binary = ''
+  for (let offset = 0; offset < bytes.length; offset += 8192) binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192))
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+const decode = text => {
+  if (!/^[A-Za-z0-9_-]+$/.test(text)) throw new Error('Kode atau file backup tidak valid.')
+  const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'))
+  return Uint8Array.from(binary, ch => ch.charCodeAt(0))
+}
+const backupCrypto = () => {
+  if (!globalThis.crypto?.subtle || !globalThis.crypto?.getRandomValues) throw new Error('Enkripsi backup memerlukan browser dengan WebCrypto pada konteks aman (HTTPS/localhost).')
+  return globalThis.crypto
+}
+async function backupKey(code, salt) {
+  const crypto = backupCrypto()
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey'])
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', iterations: 250000, salt }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+}
+export async function encryptBrowserBackup(plain = createBackup()) {
+  const crypto = backupCrypto()
+  const code = encode(crypto.getRandomValues(new Uint8Array(18)))
+  const salt = crypto.getRandomValues(new Uint8Array(16))
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const plaintext = new TextEncoder().encode(JSON.stringify(plain))
+  if (plaintext.length > 15_000_000) throw new Error('Backup JSON terlalu besar untuk format ini (maksimal 15 MB).')
+  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(ENCRYPTED_FORMAT) }, await backupKey(code, salt), plaintext)
+  return { recoveryCode: code, envelope: { format: ENCRYPTED_FORMAT, version: 1, salt: encode(salt), iv: encode(iv), ciphertext: encode(new Uint8Array(encrypted)) } }
+}
+export async function decryptBrowserBackup(envelope, code) {
+  if (!envelope || envelope.format !== ENCRYPTED_FORMAT || envelope.version !== 1 || typeof code !== 'string' || code.length < 20) throw new Error('Kode pemulihan atau format backup tidak valid.')
+  const salt = decode(envelope.salt); const iv = decode(envelope.iv); const ciphertext = decode(envelope.ciphertext)
+  if (salt.length !== 16 || iv.length !== 12 || ciphertext.length > 16_000_000) throw new Error('Ukuran atau format backup terenkripsi tidak valid.')
+  try {
+    const plain = await backupCrypto().subtle.decrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(ENCRYPTED_FORMAT) }, await backupKey(code.trim(), salt), ciphertext)
+    return validateBackup(JSON.parse(new TextDecoder().decode(plain)))
+  } catch { throw new Error('Kode pemulihan salah atau backup terenkripsi rusak.') }
+}
+
 /** Save dialog bila didukung; selain itu browser mengunduh ke folder unduhan default. */
 export async function saveBackupFile() {
-  const content = JSON.stringify(createBackup(), null, 2)
-  const filename = `accupro-backup-${new Date().toISOString().slice(0, 10)}.json`
+  const { envelope, recoveryCode } = await encryptBrowserBackup()
+  const content = JSON.stringify(envelope)
+  const filename = `accupro-browser-${new Date().toISOString().slice(0, 10)}.apjson`
+  if (isTauri() && /Android/i.test(navigator.userAgent)) {
+    const uri = await withAndroidPicker(() => AndroidFs.showSaveFilePicker(filename, 'application/json'))
+    if (!uri) throw new DOMException('Simpan dibatalkan', 'AbortError')
+    await AndroidFs.writeTextFile(uri, content)
+    if (await AndroidFs.readTextFile(uri) !== content) throw new Error('Verifikasi file JSON gagal; jangan hapus data lokal.')
+    return { mode: 'folder', recoveryCode }
+  }
   if (typeof window.showSaveFilePicker === 'function') {
-    const handle = await window.showSaveFilePicker({ suggestedName: filename, types: [{ description: 'AccuPro JSON', accept: { 'application/json': ['.json'] } }] })
+    const handle = await window.showSaveFilePicker({ suggestedName: filename, types: [{ description: 'AccuPro backup terenkripsi', accept: { 'application/json': ['.apjson'] } }] })
     const stream = await handle.createWritable()
     await stream.write(content)
     await stream.close()
-    return 'folder'
+    return { mode: 'folder', recoveryCode }
   }
   const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 3000)
-  return 'downloads'
+  return { mode: 'downloads', recoveryCode }
 }
 
 /** V1 dari 0.8–0.9 ditransformasikan ke skema V2 tanpa menimpa preferensi yang sudah ada. */
@@ -66,10 +120,14 @@ export function validateBackup(parsed) {
   return Object.fromEntries(BACKUP_KEYS.map(key => [key, key in data ? data[key] : readJSON(key, key === SETTINGS_KEY ? getSettings() : key === RATE_KEY ? null : [])]))
 }
 
-export async function readBackupFile(file) {
-  if (!file || file.size > 10_000_000) throw new Error('Pilih file JSON dengan ukuran maksimal 10 MB.')
+export async function readBackupFile(file, recoveryCode = '') {
+  if (!file || file.size > 22_000_000) throw new Error('Pilih file JSON terenkripsi dengan ukuran maksimal 22 MB.')
   let parsed
   try { parsed = JSON.parse(await file.text()) } catch { throw new Error('File bukan JSON yang bisa dibaca.') }
+  if (parsed?.format === ENCRYPTED_FORMAT) {
+    if (!recoveryCode) throw new Error('Masukkan kode pemulihan backup JSON terenkripsi.')
+    return decryptBrowserBackup(parsed, recoveryCode)
+  }
   return validateBackup(parsed)
 }
 

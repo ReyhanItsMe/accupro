@@ -87,10 +87,19 @@ export function patchActivity(input) {
 }
 
 export function patchManifest(input) {
-  if (input.includes('android.permission.USE_BIOMETRIC')) return input
   const start = input.match(/<manifest\b[^>]*>/)
   if (!start) throw new Error('Template Tauri berubah: AndroidManifest.xml tidak valid.')
-  return input.replace(start[0], `${start[0]}\n  <uses-permission android:name="android.permission.USE_BIOMETRIC" />`)
+  let output = input
+  if (!output.includes('android.permission.USE_BIOMETRIC')) {
+    output = output.replace(start[0], `${start[0]}\n  <uses-permission android:name="android.permission.USE_BIOMETRIC" />`)
+  }
+  // Never let Android auto-backup device-bound wrapped keys without their Keystore key.
+  if (/android:allowBackup="[^"]*"/.test(output)) {
+    output = output.replace(/android:allowBackup="[^"]*"/, 'android:allowBackup="false"')
+  } else {
+    output = output.replace(/<application\b/, '<application android:allowBackup="false"')
+  }
+  return output
 }
 
 function findActivity(directory) {
@@ -114,6 +123,11 @@ export function prepareAndroid(root) {
   const before = readFileSync(activity, 'utf8')
   const after = patchActivity(before)
   if (before !== after) writeFileSync(activity, after)
+  const appPackage = after.match(/^package ([A-Za-z][\w.]*)$/m)?.[1]
+  if (!appPackage) throw new Error('Package Android tidak ditemukan di MainActivity.')
+  const keyHelper = readFileSync(new URL('./AccuProDbKey.kt', import.meta.url), 'utf8')
+    .replace(/^package [^\n]+/m, `package ${appPackage}`)
+  writeFileSync(join(activity.slice(0, activity.lastIndexOf('/')), 'AccuProDbKey.kt'), keyHelper)
   const manifest = join(android, 'app/src/main/AndroidManifest.xml')
   const originalManifest = readFileSync(manifest, 'utf8')
   const newManifest = patchManifest(originalManifest)

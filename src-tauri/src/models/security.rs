@@ -32,3 +32,10 @@ pub struct BiometricSettingPayload {
     pub pin: String,
     pub enabled: bool,
 }
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PortableImportPayload {
+    pub encrypted_data: String,
+    pub recovery_code: String,
+    #[serde(default)]
+    pub pin: String,
+}

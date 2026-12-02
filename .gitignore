@@ -53,4 +53,18 @@ src-tauri/.dev_device_id
 **/*.v2-pre-migration.db*
 **/dev_local.db*
 **/.dev_device_id
+**/.dev_db_key_hex
 **/issued_licenses.csv
+
+# Capacitor-generated files and Go development secrets
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+android/app/libs/*.aar
+android/app/src/main/assets/public/
+android/app/src/main/assets/accu_public_key.hex
+backend-go/.license_private.key
+backend-go/issued_licenses.csv
+**/.dev_go_key_hex
+**/accupro-go-v21.enc

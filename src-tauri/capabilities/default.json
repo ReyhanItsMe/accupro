@@ -8,6 +8,13 @@
   "permissions": [
     "core:default",
     "core:event:default",
-    "opener:default"
+    "opener:default",
+    "android-fs:allow-show-save-file-picker",
+    "android-fs:allow-write-file",
+    "android-fs:allow-read-file",
+    "android-fs:allow-show-open-file-picker",
+    "android-fs:allow-get-file-byte-length",
+    "android-fs:allow-write-text-file",
+    "android-fs:allow-read-text-file"
   ]
 }

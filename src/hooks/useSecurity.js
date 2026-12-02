@@ -2,6 +2,8 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { callBackend, isTauri } from '../services/tauriBridge.js'
 let snapshot = { ready: false, status: null, error: '', recoveryCode: '' }
 let pending
+let biometricInProgress = false
+let biometricFocusGraceUntil = 0
 const listeners = new Set()
 const subscribe = listener => { listeners.add(listener); return () => listeners.delete(listener) }
 const current = () => snapshot
@@ -13,11 +15,35 @@ export async function refreshSecurity() {
     .finally(() => { pending = null })
   return pending
 }
+export async function withAndroidPicker(action) {
+  biometricInProgress = true
+  try {
+    await callBackend('set_external_picker_active', { enabled: true })
+    try { return await action() }
+    finally { await callBackend('set_external_picker_active', { enabled: false }) }
+  } finally {
+    biometricFocusGraceUntil = Date.now() + 1000
+    biometricInProgress = false
+  }
+}
+export async function setBiometricSetting(pin, enabled) {
+  if (!isTauri()) throw new Error('Biometrik hanya tersedia pada Android.')
+  biometricInProgress = true
+  try {
+    const next = await callBackend('set_biometric_enabled', { pin, enabled })
+    publish({ status: next, error: '' })
+    return next
+  } finally {
+    biometricFocusGraceUntil = Date.now() + 1000
+    biometricInProgress = false
+  }
+}
 export function useSecurity() {
   const { ready, status, error, recoveryCode } = useSyncExternalStore(subscribe, current, current)
   useEffect(() => {
     void refreshSecurity().catch(() => {})
     const visibility = () => {
+      if (biometricInProgress || Date.now() < biometricFocusGraceUntil) return
       if (document.hidden) {
         void callBackend('lock_app').then(next => publish({ status: next, ready: true })).catch(() => publish({ status: null, ready: true }))
       } else void refreshSecurity().catch(() => {})
@@ -39,7 +65,17 @@ export function useSecurity() {
   }, [])
   const biometric = useCallback(async () => {
     if (!isTauri()) throw new Error('Biometrik hanya tersedia pada Android.')
-    const next = await callBackend('unlock_biometric'); publish({ status: next, error: '' }); return next
+    biometricInProgress = true
+    try {
+      const next = await callBackend('unlock_biometric')
+      // Resume/visibility events from Android's biometric Activity can race the command.
+      // Fetch the backend's authoritative session state after authentication completes.
+      publish({ status: next, error: '' })
+      return next
+    } finally {
+      biometricFocusGraceUntil = Date.now() + 1000
+      biometricInProgress = false
+    }
   }, [])
   const lock = useCallback(async () => {
     const next = await callBackend('lock_app'); publish({ status: next, ready: true }); return next

@@ -1,0 +1,6 @@
+{
+  "appId": "com.accupro.app",
+  "appName": "AccuPro",
+  "webDir": "dist",
+  "server": { "androidScheme": "https" }
+}

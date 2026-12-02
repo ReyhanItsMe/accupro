@@ -1,7 +1,9 @@
 use crate::{
-    models::{RestorePayload, SetSettingPayload, StorageInfo},
+    models::{PortableImportPayload, RestorePayload, SetSettingPayload, StorageInfo},
     services::{
+        encrypted_backup::{self, DatabaseKey},
         license_service::{self, DeviceIdentity},
+        portable_backup,
         security_service::{self, SecuritySession},
         storage_service as svc,
     },
@@ -21,57 +23,9 @@ fn storage(app: &AppHandle) -> Result<std::path::PathBuf, String> {
         std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o700))
             .map_err(|e| e.to_string())?;
     }
-    if let Ok(legacy) = legacy_storage(app) {
-        if let Err(e) = svc::migrate_legacy_backups(&legacy, &target) {
-            eprintln!("Backup lama belum berhasil diimpor (tetap di lokasi lama): {e}");
-        }
-    }
+    // Never copy plaintext legacy .db backups into the v0.20 encrypted folder.
+    // Originals remain untouched for an explicit, recoverable legacy import later.
     Ok(target)
-}
-#[cfg(not(target_os = "android"))]
-fn legacy_storage(app: &AppHandle) -> Result<std::path::PathBuf, String> {
-    Ok(app
-        .path()
-        .app_data_dir()
-        .map_err(|e| e.to_string())?
-        .join("custom"))
-}
-
-/// Android: request Context.getExternalFilesDir(null), not a hardcoded /storage path.
-/// Adapter alone touches JNI; portable storage service only receives a Path.
-#[cfg(target_os = "android")]
-fn legacy_storage(_app: &AppHandle) -> Result<std::path::PathBuf, String> {
-    use jni::{
-        JavaVM,
-        objects::{JObject, JString, JValue},
-    };
-    let context = ndk_context::android_context();
-    let vm = unsafe { JavaVM::from_raw(context.vm().cast()) }.map_err(|e| e.to_string())?;
-    let mut env = vm.attach_current_thread().map_err(|e| e.to_string())?;
-    let app_context =
-        std::mem::ManuallyDrop::new(unsafe { JObject::from_raw(context.context().cast()) });
-    let dir = env
-        .call_method(
-            &*app_context,
-            "getExternalFilesDir",
-            "(Ljava/lang/String;)Ljava/io/File;",
-            &[JValue::Object(&JObject::null())],
-        )
-        .and_then(|value| value.l())
-        .map_err(|e| e.to_string())?;
-    if dir.is_null() {
-        return Err("Penyimpanan eksternal khusus aplikasi tidak tersedia.".into());
-    }
-    let value = env
-        .call_method(dir, "getAbsolutePath", "()Ljava/lang/String;", &[])
-        .and_then(|value| value.l())
-        .map_err(|e| e.to_string())?;
-    let path: String = env
-        .get_string(&JString::from(value))
-        .map_err(|e| e.to_string())?
-        .into();
-    // ManuallyDrop keeps ndk_context's global ref owned by the Android runtime.
-    Ok(std::path::PathBuf::from(path).join("custom"))
 }
 #[tauri::command]
 pub fn get_all_settings(
@@ -106,11 +60,15 @@ pub fn get_storage_info(
     let c = db.lock().map_err(|_| "Database terkunci".to_string())?;
     license_service::require_active(&c, &device.0).map_err(|e| e.to_string())?;
     security_service::require_unlocked(&c, &session).map_err(|e| e.to_string())?;
-    svc::get_storage_info(&c, &storage(&app)?).map_err(|e| e.to_string())
+    let root = storage(&app)?;
+    let mut info = svc::get_storage_info(&c, &root).map_err(|e| e.to_string())?;
+    info.backups = encrypted_backup::list(&root).map_err(|e| e.to_string())?;
+    Ok(info)
 }
 #[tauri::command]
 pub fn backup_database(
     app: AppHandle,
+    key: State<'_, DatabaseKey>,
     db: State<'_, Mutex<Connection>>,
     device: State<'_, DeviceIdentity>,
     session: State<'_, SecuritySession>,
@@ -118,11 +76,12 @@ pub fn backup_database(
     let c = db.lock().map_err(|_| "Database terkunci".to_string())?;
     license_service::require_active(&c, &device.0).map_err(|e| e.to_string())?;
     security_service::require_unlocked(&c, &session).map_err(|e| e.to_string())?;
-    svc::backup_database(&c, &storage(&app)?).map_err(|e| e.to_string())
+    encrypted_backup::backup(&c, &storage(&app)?, &key.0).map_err(|e| e.to_string())
 }
 #[tauri::command]
 pub fn restore_database(
     app: AppHandle,
+    key: State<'_, DatabaseKey>,
     db: State<'_, Mutex<Connection>>,
     device: State<'_, DeviceIdentity>,
     session: State<'_, SecuritySession>,
@@ -138,8 +97,50 @@ pub fn restore_database(
         chrono::Utc::now().timestamp(),
     )
     .map_err(|e| e.to_string())?;
-    svc::restore_database(&mut c, &storage(&app)?, &payload.backup_filename)
+    encrypted_backup::restore(&mut c, &storage(&app)?, &payload.backup_filename, &key.0)
         .map_err(|e| e.to_string())?;
+    session.lock();
+    Ok(())
+}
+
+/// Portable export: encrypted payload may be saved to a user-selected file; key shown once.
+#[tauri::command]
+pub fn export_portable_database(
+    db: State<'_, Mutex<Connection>>,
+    device: State<'_, DeviceIdentity>,
+    session: State<'_, SecuritySession>,
+) -> Result<portable_backup::PortableExport, String> {
+    let c = db.lock().map_err(|_| "Database terkunci".to_string())?;
+    license_service::require_active(&c, &device.0).map_err(|e| e.to_string())?;
+    security_service::require_unlocked(&c, &session).map_err(|e| e.to_string())?;
+    portable_backup::export(&c).map_err(|e| e.to_string())
+}
+#[tauri::command]
+pub fn import_portable_database(
+    app: AppHandle,
+    key: State<'_, DatabaseKey>,
+    db: State<'_, Mutex<Connection>>,
+    device: State<'_, DeviceIdentity>,
+    session: State<'_, SecuritySession>,
+    payload: PortableImportPayload,
+) -> Result<(), String> {
+    let mut c = db.lock().map_err(|_| "Database terkunci".to_string())?;
+    license_service::require_active(&c, &device.0).map_err(|e| e.to_string())?;
+    security_service::confirm_sensitive_pin(
+        &c,
+        &session,
+        &payload.pin,
+        chrono::Utc::now().timestamp(),
+    )
+    .map_err(|e| e.to_string())?;
+    portable_backup::import(
+        &mut c,
+        &storage(&app)?,
+        &key.0,
+        &payload.encrypted_data,
+        &payload.recovery_code,
+    )
+    .map_err(|e| e.to_string())?;
     session.lock();
     Ok(())
 }

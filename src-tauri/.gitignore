@@ -10,6 +10,7 @@ key.properties
 /.license_private.key
 /issued_licenses.csv
 /.dev_device_id
+/.dev_db_key_hex
 /dev_local.db*
 /dev_custom_storage/
 /dev_app_files/

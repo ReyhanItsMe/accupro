@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "AccuPro",
-  "version": "0.19.0-dev.3",
+  "version": "0.20.0-dev.1",
   "identifier": "com.prixmastudio.accupro",
   "build": {
     "frontendDist": "../dist",
