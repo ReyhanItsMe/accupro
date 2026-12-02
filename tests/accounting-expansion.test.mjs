@@ -21,9 +21,11 @@ test('akun numerik Go terklasifikasi, laba rugi tidak hilang setelah penutupan',
  assert.equal(monthlySeries(sample,1)[0].pemasukan,400)
 })
 
-test('rute modul akuntansi dan mode toko tersedia, namun kasir placeholder', () => {
+test('rute modul akuntansi tersedia dan halaman kasir menyatakan Coming Soon', () => {
  const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8')
  for(const path of ['receivable','payable','assets','inventory','banking','payroll','reports/equity-changes','reports/trial-balance','reports/budget','shop']) assert.ok(app.includes(`path="${path}"`))
- const shop=readFileSync(new URL('../src/pages/tools/ShopPlaceholderPage.jsx',import.meta.url),'utf8')
- assert.match(shop,/placeholder/)
+ const shop=readFileSync(new URL('../src/pages/tools/ShopComingSoonPage.jsx',import.meta.url),'utf8')
+ assert.match(shop,/COMING SOON/)
+ assert.match(shop,/Kasir AccuPro segera hadir/)
+ assert.doesNotMatch(shop,/placeholder|error/i)
 })

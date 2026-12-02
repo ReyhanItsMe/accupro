@@ -45,7 +45,7 @@ export function useTrashRecord(onTrashed) {
 
   const dialog = target ? <ConfirmDialog
     title="Pindahkan ke Sampah?"
-    description={`“${target.label}” akan disembunyikan dari daftar aktif dan laporan terkait. Jurnal/subbuku yang terhubung—jika ada—ditangani bersama agar pembukuan tetap konsisten. Pulihkan sebelum masa simpan berakhir; setelah itu catatan akan dihapus permanen.${target.scope ? ` ${target.scope}` : ''}`}
+    description={`“${target.label}” akan disembunyikan dari daftar aktif dan laporan terkait. Jurnal/subbuku yang terhubung (jika ada) ditangani bersama agar pembukuan tetap konsisten. Pulihkan sebelum masa simpan berakhir; setelah itu catatan akan dihapus permanen.${target.scope ? ` ${target.scope}` : ''}`}
     confirmLabel="Pindahkan ke Sampah"
     danger
     busy={busy}

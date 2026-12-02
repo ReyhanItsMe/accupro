@@ -123,7 +123,7 @@ export default function JournalForm({ accounts = [], onSubmit, onCancel, submitt
                   <optgroup key={type} label={type}>
                     {items.map((account) => (
                       <option key={account.code} value={account.code}>
-                        {account.code} — {account.name}
+                        {account.code} · {account.name}
                       </option>
                     ))}
                   </optgroup>

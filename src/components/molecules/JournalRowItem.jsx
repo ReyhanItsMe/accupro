@@ -1,4 +1,4 @@
-/** Gabungan beberapa atom — satu baris daftar jurnal (dipakai di Dashboard & JournalList). */
+/** Gabungan beberapa atom - satu baris daftar jurnal (dipakai di Dashboard & JournalList). */
 import { FiChevronRight } from 'react-icons/fi'
 import { formatDate, formatRupiah } from '../../utils/formatters.js'
 

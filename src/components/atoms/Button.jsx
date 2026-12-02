@@ -1,4 +1,4 @@
-/** Elemen UI dasar (tanpa logika bisnis) — tombol. Varian: primary | secondary | ghost | danger. */
+/** Elemen UI dasar (tanpa logika bisnis) - tombol. Varian: primary | secondary | ghost | danger. */
 
 const variantClasses = {
   primary: 'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800',

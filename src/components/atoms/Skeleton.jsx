@@ -1,4 +1,4 @@
-/** Elemen UI dasar (tanpa logika bisnis) — placeholder shimmer saat data sedang dimuat. */
+/** Elemen UI dasar (tanpa logika bisnis) - placeholder shimmer saat data sedang dimuat. */
 export default function Skeleton({ className = '' }) {
   return (
     <div

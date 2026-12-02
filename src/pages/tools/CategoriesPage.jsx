@@ -1,4 +1,4 @@
-/** Daftar kategori/akun dari chart of accounts — untuk jurnal, neraca, laba rugi. */
+/** Daftar kategori/akun dari chart of accounts - untuk jurnal, neraca, laba rugi. */
 import { useState } from 'react'
 import { Link } from 'react-router'
 import Input from '../../components/atoms/Input.jsx'

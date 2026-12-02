@@ -1,4 +1,4 @@
-/** Elemen UI dasar (tanpa logika bisnis) — label status kecil. Tone: neutral | info | success | warning | danger. */
+/** Elemen UI dasar (tanpa logika bisnis) - label status kecil. Tone: neutral | info | success | warning | danger. */
 
 const toneClasses = {
   neutral: 'bg-slate-100 text-slate-700',

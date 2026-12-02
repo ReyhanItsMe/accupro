@@ -44,7 +44,7 @@ export default function LedgerPage() {
           <Select label="Akun" value={code ?? ''} onChange={(event) => setSelectedCode(event.target.value)}>
             {accounts.map((item) => (
               <option key={item.code} value={item.code}>
-                {item.code} — {item.name}
+                {item.code} · {item.name}
               </option>
             ))}
           </Select>
@@ -83,10 +83,10 @@ export default function LedgerPage() {
                         <p className="text-xs text-slate-400">{row.ref}</p>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
-                        {row.debit ? formatRupiah(row.debit) : '—'}
+                        {row.debit ? formatRupiah(row.debit) : '-'}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
-                        {row.credit ? formatRupiah(row.credit) : '—'}
+                        {row.credit ? formatRupiah(row.credit) : '-'}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums">
                         {formatRupiah(row.balance)}

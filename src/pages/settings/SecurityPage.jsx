@@ -72,8 +72,8 @@ export default function SecurityPage() {
     <SettingsHeader dataTour="security-page" title="Keamanan perangkat" subtitle="Opsional: aktifkan PIN dan biometrik hanya jika kamu menginginkannya." />
     <section className="rounded-2xl border border-blue-100 bg-white p-5 text-sm shadow-sm">
       <h2 className="flex items-center gap-2 font-bold"><FiShield className="text-blue-600" aria-hidden /> Status aplikasi</h2>
-      <p className="mt-3">Kode perangkat: <strong>{license?.device_id || '—'}</strong></p>
-      <p>Status aktivasi: <strong>{license?.status || '—'}</strong></p>
+      <p className="mt-3">Kode perangkat: <strong>{license?.device_id || '-'}</strong></p>
+      <p>Status aktivasi: <strong>{license?.status || '-'}</strong></p>
       <p>PIN: <strong>{configured ? 'Aktif' : 'Nonaktif (opsional)'}</strong> · Biometrik: <strong>{status?.biometric_enabled ? 'Aktif' : 'Nonaktif'}</strong></p>
       {!configured && <p className="mt-3 rounded-xl bg-blue-50 p-3 text-xs text-blue-800">Tanpa PIN, lisensi aktif langsung membuka aplikasi. Kamu dapat mengaktifkan keamanan kapan saja di halaman ini.</p>}
     </section>

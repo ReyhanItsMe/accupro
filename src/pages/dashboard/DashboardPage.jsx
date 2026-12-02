@@ -1,9 +1,9 @@
 /**
  * Halaman utama (atas → bawah):
  *   1. Hero berbackground (potongan 16:9) + sapaan & tanggal
- *   2. Kartu Saldo Kas — menjembatani hero dan area putih (setengah menumpang)
- *   3. Menu Cepat — grid 2 baris geser horizontal (18 ikon + Semua/Atur)
- *   4. Ringkasan — chart batang 6 bulan + donat komposisi pengeluaran (tanpa kotak)
+ *   2. Kartu Saldo Kas - menjembatani hero dan area putih (setengah menumpang)
+ *   3. Menu Cepat - grid 2 baris geser horizontal (18 ikon + Semua/Atur)
+ *   4. Ringkasan - chart batang 6 bulan + donat komposisi pengeluaran (tanpa kotak)
  *   5. Transaksi terbaru
  */
 import { lazy, Suspense, useState } from 'react'
@@ -91,7 +91,7 @@ function RowsSkeleton({ count }) {
   )
 }
 
-/** Judul seksi chart — tanpa kotak/border. */
+/** Judul seksi chart - tanpa kotak/border. */
 function SectionTitle({ title, subtitle }) {
   return (
     <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
@@ -124,7 +124,7 @@ export default function DashboardPage() {
   return (
     <MotionConfig reducedMotion="user">
       {license?.is_expiring_soon && !bannerDismissed && <div role="status" className="flex items-center justify-between gap-3 rounded-xl bg-amber-100 p-3 text-sm text-amber-950"><span>Lisensi berakhir dalam {license.days_remaining} hari. <Link className="font-bold underline" to="/settings">Perpanjang sekarang</Link></span><button type="button" aria-label="Tutup pengingat" onClick={() => setBannerDismissed(true)}>✕</button></div>}
-      {/* 1 + 2. Hero & kartu saldo — full-bleed (menutupi padding <main>) */}
+      {/* 1 + 2. Hero & kartu saldo - full-bleed (menutupi padding <main>) */}
       <div className="-mx-4 -mt-5">
         <div className="relative h-56 overflow-hidden">
           <img
@@ -168,7 +168,7 @@ export default function DashboardPage() {
         <QuickActions onUnavailable={showUnavailable} />
       </motion.div>
 
-      {/* 4. Ringkasan — chart langsung di atas latar, tanpa kotak */}
+      {/* 4. Ringkasan - chart langsung di atas latar, tanpa kotak */}
       <motion.div {...enter} transition={{ ...easeOut, delay: 0.16 }} className="mt-6 space-y-6">
         <div className="flex items-center justify-between px-1">
           <h2 className="text-sm font-semibold">Ringkasan</h2>

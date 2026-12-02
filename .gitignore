@@ -63,7 +63,7 @@ android/build/
 android/app/build/
 android/app/libs/*.aar
 android/app/src/main/assets/public/
-android/app/src/main/assets/accu_public_key.hex
+backend-go/mobile/key_generated.go
 backend-go/.license_private.key
 backend-go/issued_licenses.csv
 **/.dev_go_key_hex

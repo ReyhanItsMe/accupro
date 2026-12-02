@@ -50,7 +50,7 @@ export default function SaldoKasCard({ kas, bank, netFlow, periodLabel }) {
           </p>
         </div>
 
-        {/* Ikon dompet — mengambang halus (micro-animation) */}
+        {/* Ikon dompet - mengambang halus (micro-animation) */}
         <motion.div
           aria-hidden
           animate={{ y: [0, -6, 0] }}

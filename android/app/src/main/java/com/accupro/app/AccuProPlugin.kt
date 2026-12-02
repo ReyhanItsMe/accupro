@@ -31,9 +31,8 @@ class AccuProPlugin: Plugin() {
                 ?: error("ANDROID_ID unavailable")
             val digest = MessageDigest.getInstance("SHA-256").digest("accupro-v1$rawId".toByteArray(Charsets.UTF_8))
             val deviceId = "AP-" + digest.take(4).joinToString("") { "%02X".format(it.toInt() and 0xff) }
-            val publicKey = context.assets.open("accu_public_key.hex").bufferedReader().use { it.readText().trim() }
-            require(publicKey.matches(Regex("[0-9a-fA-F]{64}"))) { "License public key not configured" }
-            Mobile.init(context.applicationInfo.dataDir, deviceId, key, publicKey)
+            // Keep the fourth ABI argument for compatibility; the release AAR embeds the key.
+            Mobile.init(context.applicationInfo.dataDir, deviceId, key, "")
         } catch (e: Exception) { initError = e.message ?: "Native backend initialization failed" }
     }
     private fun ready(call: PluginCall): Boolean {

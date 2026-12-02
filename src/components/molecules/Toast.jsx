@@ -1,4 +1,4 @@
-/** Notifikasi singkat di bawah layar (toast) — muncul/hilang dengan animasi. Sumber data: hooks/useToast.js. */
+/** Notifikasi singkat di bawah layar (toast) - muncul/hilang dengan animasi. Sumber data: hooks/useToast.js. */
 import { AnimatePresence, motion } from 'motion/react'
 import { useToast } from '../../hooks/useToast.js'
 

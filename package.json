@@ -1,9 +1,9 @@
 {
   "name": "accupro-frontend",
   "private": true,
-  "version": "0.27.0",
+  "version": "1.0.0",
   "type": "module",
-  "description": "AccuPro Go + Capacitor offline accounting preview (0.27.0 source checkpoint)",
+  "description": "AccuPro offline accounting application built with Go and Capacitor",
   "engines": {
     "node": ">=22.22.0"
   },

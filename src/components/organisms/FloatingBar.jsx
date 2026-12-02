@@ -1,8 +1,8 @@
 /**
- * Floating bar di bawah layar — portrait: memanjang penuh selebar layar
+ * Floating bar di bawah layar - portrait: memanjang penuh selebar layar
  * (landscape: diseimbangkan di tengah dengan lebar maksimal, rapian menyusul).
  *
- *   [ (4 ikon navigasi — item aktif "tumbuh" & menampilkan label) ]  (+)  ← tombol utama, terpisah di kanan
+ *   [ (4 ikon navigasi - item aktif "tumbuh" & menampilkan label) ]  (+)  ← tombol utama, terpisah di kanan
  *
  * Tombol ☰ untuk sidebar ada di TopHeader.
  */
@@ -53,7 +53,7 @@ export default function FloatingBar() {
           })}
         </nav>
 
-        {/* Tombol utama (+) — terpisah dari bar */}
+        {/* Tombol utama (+) - terpisah dari bar */}
         <Link
           to={PRIMARY_ACTION.to}
           aria-label={PRIMARY_ACTION.label}

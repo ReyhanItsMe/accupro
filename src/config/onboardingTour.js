@@ -246,7 +246,7 @@ export const ONBOARDING_STEPS = [
     path: '/settings/business',
     target: 'business-page',
     title: 'Profil usaha',
-    description: 'Atur identitas usaha yang disimpan di perangkat; mode toko/kasir masih placeholder untuk transaksi POS.',
+    description: 'Atur identitas usaha yang disimpan di perangkat. Halaman Toko/Kasir menampilkan status Coming Soon; transaksi POS belum tersedia.',
   },
   {
     path: '/settings/fiscal',

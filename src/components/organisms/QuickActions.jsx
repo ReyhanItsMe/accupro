@@ -1,9 +1,9 @@
 /**
  * Aksi cepat Dashboard (maks. 20 tile):
- *  - Ringkas : grid 2 baris yang bisa digeser horizontal — sampai MAX_VISIBLE_MAIN ikon utama,
+ *  - Ringkas : grid 2 baris yang bisa digeser horizontal - sampai MAX_VISIBLE_MAIN ikon utama,
  *              lalu 2 ikon opsi FIXED di kanan: "Semua" & "Atur" (tidak ikut diatur ulang).
  *  - Semua   : semua aksi ditampilkan (grid 4 kolom, tanpa geser).
- *  - Atur    : mode urut ulang — seret (drag) untuk memindahkan ikon utama; urutan disimpan di localStorage.
+ *  - Atur    : mode urut ulang - seret (drag) untuk memindahkan ikon utama; urutan disimpan di localStorage.
  */
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -37,7 +37,7 @@ function saveOrder(order) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(order))
   } catch {
-    // abaikan — urutan hanya tidak tersimpan permanen
+    // abaikan - urutan hanya tidak tersimpan permanen
   }
 }
 
@@ -76,7 +76,7 @@ export default function QuickActions({ onUnavailable }) {
   const actions = order.map((id) => byId.get(id)).filter(Boolean)
   const visible = actions.slice(0, MAX_VISIBLE_MAIN)
 
-  // Dua ikon opsi — selalu ada, tidak ikut diatur ulang.
+  // Dua ikon opsi - selalu ada, tidak ikut diatur ulang.
   const allAction = { id: 'all', label: expanded ? 'Ringkas' : 'Semua', icon: expanded ? FiMinimize2 : FiGrid }
   const customizeAction = { id: 'customize', label: 'Atur', icon: FiMove }
 

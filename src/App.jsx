@@ -33,7 +33,7 @@ const NotificationsPage = lazy(() => import('./pages/tools/NotificationsPage.jsx
 const StoragePage = lazy(() => import('./pages/settings/StoragePage.jsx'))
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage.jsx'))
 const BusinessPage = lazy(() => import('./pages/settings/BusinessPage.jsx'))
-const ShopPlaceholderPage = lazy(() => import('./pages/tools/ShopPlaceholderPage.jsx'))
+const ShopComingSoonPage = lazy(() => import('./pages/tools/ShopComingSoonPage.jsx'))
 const FormatPage = lazy(() => import('./pages/settings/FormatPage.jsx'))
 const FiscalPage = lazy(() => import('./pages/settings/FiscalPage.jsx'))
 const SecurityPage = lazy(() => import('./pages/settings/SecurityPage.jsx'))
@@ -109,7 +109,7 @@ export default function App() {
           <Route path="storage" element={<StoragePage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="settings/business" element={<BusinessPage />} />
-          <Route path="shop" element={<ShopPlaceholderPage />} />
+          <Route path="shop" element={<ShopComingSoonPage />} />
           <Route path="settings/format" element={<FormatPage />} />
           <Route path="settings/fiscal" element={<FiscalPage />} />
           <Route path="settings/security" element={<SecurityPage />} />

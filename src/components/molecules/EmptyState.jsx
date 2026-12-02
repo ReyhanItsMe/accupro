@@ -1,4 +1,4 @@
-/** Gabungan beberapa atom — keadaan kosong (belum ada data / belum ada hasil filter). */
+/** Gabungan beberapa atom - keadaan kosong (belum ada data / belum ada hasil filter). */
 
 export default function EmptyState({ icon: Icon, title, description, action }) {
   return (

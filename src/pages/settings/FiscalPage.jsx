@@ -244,7 +244,7 @@ export default function FiscalPage() {
     </section>}
     <form onSubmit={saveDraft} noValidate className="space-y-4">
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold">Saldo awal per akun · {year || '—'}</h2>{opening?.posted && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Sudah dicatat</span>}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold">Saldo awal per akun · {year || '-'}</h2>{opening?.posted && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Sudah dicatat</span>}</div>
         {balanceAccounts.map(account => {
           const key = keyFor(account)
           const current = draft[key] ?? { debit: 0, credit: 0 }

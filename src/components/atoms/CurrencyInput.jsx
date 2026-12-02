@@ -1,5 +1,5 @@
 /**
- * Elemen UI dasar (tanpa logika bisnis) — input nominal.
+ * Elemen UI dasar (tanpa logika bisnis) - input nominal.
  * Format tampilan Rp otomatis ("Rp 1.500.000"), kirim angka murni (number) ke state.
  *
  * TODO: jaga posisi kursor saat menyisipkan angka di tengah string.

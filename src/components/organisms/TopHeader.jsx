@@ -33,7 +33,7 @@ export default function TopHeader({ isSidebarOpen, onToggleSidebar }) {
             <FiBell className="h-5 w-5 group-hover:animate-ring" aria-hidden />
           </Link>
 
-          {/* Tombol sidebar — ikon berubah ☰ → ✕ (micro-animation) */}
+          {/* Tombol sidebar - ikon berubah ☰ → ✕ (micro-animation) */}
           <button
             type="button"
             onClick={onToggleSidebar}

@@ -51,7 +51,7 @@ export default function Sidebar({ open, onClose }) {
 
   return (
     <>
-      {/* Latar gelap — klik untuk menutup */}
+      {/* Latar gelap - klik untuk menutup */}
       <div
         aria-hidden
         onClick={onClose}
@@ -88,7 +88,7 @@ export default function Sidebar({ open, onClose }) {
         <div>
           <img
             src={banner}
-            alt="AccuPro — Accounting Professional"
+            alt="AccuPro - Accounting Professional"
             width={768}
             height={432}
             draggable={false}

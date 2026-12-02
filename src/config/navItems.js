@@ -1,5 +1,5 @@
 /**
- * Definisi item navigasi — satu sumber untuk FloatingBar & Sidebar.
+ * Definisi item navigasi - satu sumber untuk FloatingBar & Sidebar.
  */
 import {
   FiHome,
@@ -34,7 +34,7 @@ export const NAV_ITEMS = [
 export const PRIMARY_ACTION = { to: '/journal/new', label: 'Jurnal Baru', icon: FiPlus }
 
 /**
- * Navigasi Sidebar — dikelompokkan per label seksi (tanpa sub-kategori/accordion).
+ * Navigasi Sidebar - dikelompokkan per label seksi (tanpa sub-kategori/accordion).
  * - `to`        : rute internal (klik → navigasi). Aktif = pencocokan persis dengan rute saat ini.
  * - Semua item kini punya halaman.
  */

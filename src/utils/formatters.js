@@ -48,7 +48,7 @@ export function formatNumber(value) {
   return numberFormatter.format(Number.isFinite(n) ? n : 0)
 }
 
-/** 1500000 → "1,5 jt" · 500000 → "500 rb" — untuk sumbu chart & label ringkas. */
+/** 1500000 → "1,5 jt" · 500000 → "500 rb" - untuk sumbu chart & label ringkas. */
 export function compactRupiah(value) {
   const n = Number(value)
   return compactFormatter.format(Number.isFinite(n) ? n : 0)

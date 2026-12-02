@@ -2,7 +2,7 @@
 
 /* ------------------------------------------------------------------
    Font lokal (.woff2) agar tampil 100% offline.
-   Inter Variable — SIL Open Font License 1.1
+   Inter Variable - SIL Open Font License 1.1
    (lihat assets/fonts/Inter-OFL-LICENSE.txt).
    Ganti file & nama family di bawah bila memakai font lain.
 ------------------------------------------------------------------- */
@@ -32,7 +32,7 @@
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Noto Sans", sans-serif;
 
-  /* Micro-animations — dipakai lewat utility animate-* */
+  /* Micro-animations - dipakai lewat utility animate-* */
   --animate-fade-up: fade-up 0.3s ease-out both;
   --animate-fade-in: fade-in 0.2s ease-out both;
   --animate-pop-spring: pop-spring 0.46s cubic-bezier(0.22, 1.15, 0.36, 1) both;
@@ -143,6 +143,38 @@
   *::-webkit-scrollbar-thumb { background: #9dbce6; border: 2px solid #edf4ff; border-radius: 999px; }
   *::-webkit-scrollbar-thumb:hover { background: #558bdd; }
   *::-webkit-scrollbar-corner { background: #edf4ff; }
+
+  /* Stop accidental long-press selection; editable or explicitly copyable values opt in. */
+  body,
+  body * {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"],
+  [contenteditable="plaintext-only"],
+  .select-text,
+  [data-selectable="true"] {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+  }
+
+  .select-all {
+    -webkit-user-select: all !important;
+    user-select: all !important;
+  }
+
+  img,
+  picture,
+  svg,
+  video,
+  canvas {
+    -webkit-user-drag: none;
+    user-drag: none;
+    -webkit-touch-callout: none;
+  }
 
   /* Permukaan kontrol konsisten di Android System WebView / iOS WKWebView.
      Picker sistem berkas/kamera dan papan ketik tetap dikelola OS. */

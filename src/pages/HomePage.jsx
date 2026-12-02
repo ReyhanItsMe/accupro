@@ -38,7 +38,7 @@ export default function HomePage() {
                   <strong>{item.name}</strong>
                   <small>{item.role}</small>
                 </div>
-                <code>{item.version ?? '—'}</code>
+                <code>{item.version ?? '-'}</code>
               </li>
             ))}
           </ul>

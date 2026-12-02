@@ -49,10 +49,10 @@ export default function LedgerTable({ journals = [], onTrash }) {
                 <p className="text-xs text-slate-500">{row.id}</p>
               </td>
               <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">
-                {row.debit ? formatRupiah(row.debit) : '—'}
+                {row.debit ? formatRupiah(row.debit) : '-'}
               </td>
               <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">
-                {row.credit ? formatRupiah(row.credit) : '—'}
+                {row.credit ? formatRupiah(row.credit) : '-'}
               </td>
               {onTrash && row.firstLine && <td rowSpan={row.lineCount} className="px-2 py-2.5 text-center align-middle">
                 <button type="button" onClick={() => onTrash(row.journal)} aria-label={`Pindahkan jurnal ${row.journal.referenceNo || row.journal.id.slice(0, 8)} ke Sampah`} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none">

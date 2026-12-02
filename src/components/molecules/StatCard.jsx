@@ -1,4 +1,4 @@
-/** Gabungan beberapa atom — kartu ringkasan angka (saldo, pemasukan, pengeluaran). */
+/** Gabungan beberapa atom - kartu ringkasan angka (saldo, pemasukan, pengeluaran). */
 
 const toneClasses = {
   default: 'bg-blue-50 text-blue-600',

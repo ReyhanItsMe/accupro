@@ -8,7 +8,7 @@ export default function RootLayout() {
     <div className="app-shell">
       <header className="app-header">
         <div className="container app-header__inner">
-          <NavLink to="/" className="brand" aria-label="AccuPro — ke beranda">
+          <NavLink to="/" className="brand" aria-label="Beranda AccuPro">
             <span className="brand__mark" aria-hidden="true">
               A
             </span>

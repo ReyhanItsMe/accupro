@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 /**
  * Deteksi koneksi internet perangkat secara real-time.
- * Mengembalikan { isOnline, isOffline } — reaktif terhadap event `online` / `offline` window.
+ * Mengembalikan { isOnline, isOffline } - reaktif terhadap event `online` / `offline` window.
  */
 export function useNetworkStatus() {
   const [isOnline, setIsOnline] = useState(() =>

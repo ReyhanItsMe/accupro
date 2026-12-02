@@ -45,7 +45,7 @@ export default function LicenseActivation({ renewal = false }) {
     <div>
       <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-600"><FiSmartphone className="text-blue-600" aria-hidden /> Device ID perangkat ini</div>
       <div className="flex min-w-0 items-center gap-2 rounded-2xl border border-blue-100 bg-blue-50/80 p-3 sm:p-4">
-        <code className="min-w-0 flex-1 select-all overflow-x-auto whitespace-nowrap font-mono text-base font-bold tracking-wide text-blue-900 sm:text-lg">{device || 'Memuat…'}</code>
+        <code data-selectable="true" className="min-w-0 flex-1 select-all overflow-x-auto whitespace-nowrap font-mono text-base font-bold tracking-wide text-blue-900 sm:text-lg">{device || 'Memuat…'}</code>
         <button type="button" onClick={copy} disabled={!device} aria-label="Salin Device ID" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 shadow-sm transition hover:bg-blue-50 active:scale-[.98] disabled:opacity-50">
           {copied ? <FiCheck aria-hidden /> : <FiCopy aria-hidden />}{copied ? 'Tersalin' : 'Salin'}
         </button>

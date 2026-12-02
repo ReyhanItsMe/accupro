@@ -1,8 +1,8 @@
-# AccuPro 0.27.0 — source checkpoint (belum rilis APK)
+# AccuPro 1.0.0
 
-React/Vite + Capacitor Android + Go offline (`modernc.org/sqlite`, tanpa CGO). **Tidak ada lagi backend Rust maupun folder `src-tauri/` dalam source ini.** APK menggunakan applicationId `com.prixmastudio.accupro`, versionName `0.27.0`, versionCode `270000`. Fitur utama versi ini mencakup Sampah pembukuan dengan pemulihan dan penghapusan berjangka, animasi tur/halaman, serta tombol Back yang menutup aksi UI sebelum navigasi. Rincian fitur dan batas validasi ada pada [catatan status source 0.27.0](RELEASE_STATUS_0.27.0.md).
+React/Vite + Capacitor Android + Go offline (`modernc.org/sqlite`, tanpa CGO). **Tidak ada lagi backend Rust maupun folder `src-tauri/` dalam source ini.** Android memakai applicationId `com.prixmastudio.accupro`, versionName `1.0.0`, dan versionCode `1000000`. Rilis ini mempertahankan Sampah pembukuan dengan pemulihan dan penghapusan berjangka, serta menambahkan pembatasan seleksi teks/gambar dan layar Toko/Kasir berstatus **Coming Soon**. Kunci publik lisensi di-embed ke Go mobile binary melalui code generation CI; APK tidak menyimpan file kunci terpisah di assets.
 
-Ringkasan perubahan versi ada di [CHANGELOG.md](CHANGELOG.md). Build APK, tes perangkat, dan kompatibilitas upgrade tetap harus diverifikasi sebelum rilis.
+**Status rilis:** paket source v1.0.0 disiapkan, tetapi APK bertanda tangan belum dibangun atau diuji di perangkat. Push tag `v1.0.0` menjalankan CI untuk membangun APK dan menyiapkan draft GitHub Release. Jangan publikasikan sebelum pemeriksaan CI, instalasi, dan kompatibilitas upgrade selesai. Lihat [catatan status rilis 1.0.0](RELEASE_STATUS_1.0.0.md) dan [CHANGELOG.md](CHANGELOG.md).
 
 ## Penting sebelum upgrade
 
@@ -38,7 +38,8 @@ Backup SQLite terenkripsi dan ekspor portabel `.apbak` mencakup tabel detail aku
 
 - `npm ci && npm run lint && npm test && npm run build` (Node >=22.22).
 - Go: `cd backend-go && GOMEMLIMIT=256MiB go test -p 2 ./...` (Go 1.25.x). Setiap perintah Go wajib diawali `GOMEMLIMIT=256MiB`; build/test batasi `-p 2`.
+- AAR Android release mengambil `ACCU_PUBLIC_KEY_HEX` dari GitHub Secrets/Variables, lalu menjalankan `go run gen_key.go` dan `gomobile bind` dengan tag `accupro_release_key`. Hasil `mobile/key_generated.go` di-ignore Git; file kunci terpisah tidak disalin ke Android assets.
 - Untuk backend dev lihat `backend-go/cmd/dev_server`; `npm run dev` hanya UI di Termux. Bridge memakai `/api/invoke` same-origin dan Vite mem-proxy ke Go di `127.0.0.1:8080`; jalankan backend di terminal terpisah. Jika port Vite sudah terpakai, hentikan proses lama atau pilih port lain.
 - Push `main` memicu `.github/workflows/build-apk.yml`: lint/test/build frontend, build Go AAR, Gradle build, tanda tangan APK, upload artifact, lalu draft Release **hanya setelah sukses**. CI memerlukan public key `ACCU_PUBLIC_KEY_HEX` dan secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; private seed/keystore tidak ikut ZIP. Tidak ada Gradle build lokal pada checkpoint ini.
 
-Status, batasan upgrade, dan hasil validasi: [RELEASE_STATUS_0.27.0.md](RELEASE_STATUS_0.27.0.md).
+Status rilis, batasan upgrade, dan hasil validasi: [RELEASE_STATUS_1.0.0.md](RELEASE_STATUS_1.0.0.md).
