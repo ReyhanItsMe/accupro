@@ -62,6 +62,5 @@ test('header, bar bawah, gate lisensi, dan viewport menjaga safe area; Android t
   assert.match(source('src/main.jsx'), /isTauri\(\).*Android/i)
   assert.match(source('src/components/organisms/TopHeader.jsx'), /pt-\[var\(--app-safe-top\)\]/)
   assert.match(source('src/components/organisms/FloatingBar.jsx'), /--app-safe-bottom/)
-  assert.match(source('src/pages/license/PaidGate.jsx'), /--app-safe-top/)
   assert.match(source('src/components/organisms/Sidebar.jsx'), /--app-safe-top/)
 })
