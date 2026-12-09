@@ -2,7 +2,6 @@ import { lazy, useEffect } from 'react'
 import { Routes, Route, useNavigate } from 'react-router'
 import ProtectedRoute from './components/layout/ProtectedRoute.jsx'
 import AppShell from './components/layout/AppShell.jsx'
-import PriceListPage from './pages/license/PriceListPage.jsx'
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage.jsx'))
 const JournalListPage = lazy(() => import('./pages/journal/JournalListPage.jsx'))
 const JournalCreatePage = lazy(() => import('./pages/journal/JournalCreatePage.jsx'))
@@ -33,7 +32,7 @@ const NotificationsPage = lazy(() => import('./pages/tools/NotificationsPage.jsx
 const StoragePage = lazy(() => import('./pages/settings/StoragePage.jsx'))
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage.jsx'))
 const BusinessPage = lazy(() => import('./pages/settings/BusinessPage.jsx'))
-const ShopComingSoonPage = lazy(() => import('./pages/tools/ShopComingSoonPage.jsx'))
+const ShopPage = lazy(() => import('./pages/shop/ShopPage.jsx'))
 const FormatPage = lazy(() => import('./pages/settings/FormatPage.jsx'))
 const FiscalPage = lazy(() => import('./pages/settings/FiscalPage.jsx'))
 const SecurityPage = lazy(() => import('./pages/settings/SecurityPage.jsx'))
@@ -58,15 +57,12 @@ function NotificationActionBridge() {
   return null
 }
 
-/** Semua rute di belakang gate lisensi offline; backend juga memverifikasi setiap API. */
+/** Semua rute di belakang gerbang keamanan lokal (PIN/biometrik, opsional). */
 export default function App() {
   return (
     <>
       <NotificationActionBridge />
       <Routes>
-      {/* Katalog publik: dapat dibuka sebelum dan sesudah aktivasi. */}
-      <Route path="pricelist" element={<PriceListPage />} />
-      {/* Butuh lisensi aktif */}
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
@@ -109,7 +105,13 @@ export default function App() {
           <Route path="storage" element={<StoragePage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="settings/business" element={<BusinessPage />} />
-          <Route path="shop" element={<ShopComingSoonPage />} />
+          <Route path="shop" element={<ShopPage section="kasir" />} />
+          <Route path="shop/produk" element={<ShopPage section="produk" />} />
+          <Route path="shop/riwayat" element={<ShopPage section="riwayat" />} />
+          <Route path="shop/shift" element={<ShopPage section="shift" />} />
+          <Route path="shop/pelanggan" element={<ShopPage section="pelanggan" />} />
+          <Route path="shop/laporan" element={<ShopPage section="laporan" />} />
+          <Route path="shop/pengaturan" element={<ShopPage section="pengaturan" />} />
           <Route path="settings/format" element={<FormatPage />} />
           <Route path="settings/fiscal" element={<FiscalPage />} />
           <Route path="settings/security" element={<SecurityPage />} />

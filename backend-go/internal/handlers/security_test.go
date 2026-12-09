@@ -1,29 +1,19 @@
 package handlers
 
 import (
-	"accupro/backend/internal/models"
-	"accupro/backend/internal/services"
 	"bytes"
-	"crypto/ed25519"
-	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestOptionalPINRecoveryAndNoPlaintext(t *testing.T) {
-	pub, priv, _ := ed25519.GenerateKey(nil)
 	dir := t.TempDir()
 	key := bytes.Repeat([]byte{0x45}, 32)
-	a, e := New(dir, "AP-12345678", key, hex.EncodeToString(pub))
+	a, e := New(dir, "AP-12345678", key)
 	if e != nil {
-		t.Fatal(e)
-	}
-	token, _ := services.LicenseSign(models.LicensePayload{LicenseID: "id", DeviceID: a.Device, Plan: "MONTHLY", IssuedAt: time.Now().Unix() - 100, ExpiresAt: time.Now().Unix() + 86400}, priv)
-	if _, e = a.Invoke("activate_license", mustJSON(map[string]any{"payload": map[string]any{"license_token": token}})); e != nil {
 		t.Fatal(e)
 	}
 	for _, command := range []struct {
@@ -85,7 +75,7 @@ func TestOptionalPINRecoveryAndNoPlaintext(t *testing.T) {
 		t.Fatal("plaintext leaked")
 	}
 	a.Store.Close()
-	a, e = New(dir, "AP-12345678", key, hex.EncodeToString(pub))
+	a, e = New(dir, "AP-12345678", key)
 	if e != nil {
 		t.Fatal(e)
 	}

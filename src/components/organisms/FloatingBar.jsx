@@ -14,12 +14,16 @@ function isActivePath(pathname, { to, end }) {
   return end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`)
 }
 
-export default function FloatingBar() {
+export default function FloatingBar({ docked = false }) {
   const { pathname } = useLocation()
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[calc(0.75rem+var(--app-safe-bottom))]">
-      <div data-tour="primary-navigation" className="pointer-events-auto flex w-full max-w-3xl items-center gap-3">
+    <div
+      className={`pointer-events-none fixed bottom-0 z-30 flex justify-center px-3 pb-[calc(0.75rem+var(--app-safe-bottom))] ${
+        docked ? 'left-72 right-0' : 'inset-x-0'
+      }`}
+    >
+      <div data-tour="primary-navigation" className="pointer-events-auto flex w-full max-w-3xl items-center gap-3 md:max-w-4xl xl:max-w-6xl">
         {/* Navigasi utama */}
         <nav
           aria-label="Navigasi utama"

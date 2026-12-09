@@ -416,6 +416,9 @@ func MoveToTrash(c *sql.DB, requestedType, requestedID string) (TrashEntry, erro
 	if err = validateTrashJournals(tx, journalIDs); err != nil {
 		return TrashEntry{}, err
 	}
+	if err = guardShopTrash(tx, recordType, recordID, journalIDs); err != nil {
+		return TrashEntry{}, err
+	}
 	days, err := trashRetentionDays(tx)
 	if err != nil {
 		return TrashEntry{}, err
@@ -626,4 +629,28 @@ func purgeTrashItemTx(tx *sql.Tx, id string) error {
 	}
 	_, err = tx.Exec("DELETE FROM trash_items WHERE id=?", id)
 	return err
+}
+
+// guardShopTrash keeps the cashier's audit trail intact: sale journals and products that sell from a stock
+// item cannot go to Trash. Cashier sales are voided, and products are archived instead.
+func guardShopTrash(tx *sql.Tx, recordType, recordID string, journalIDs []string) error {
+	for _, journalID := range journalIDs {
+		var n int
+		if err := tx.QueryRow("SELECT count(*) FROM shop_sales WHERE journal_id=? OR void_journal_id=?", journalID, journalID).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			return errors.New("Jurnal penjualan kasir tidak dapat dipindahkan ke Sampah; gunakan Batalkan transaksi di Riwayat kasir")
+		}
+	}
+	if recordType == "inventory_item" {
+		var n int
+		if err := tx.QueryRow("SELECT count(*) FROM shop_products WHERE inventory_item_id=?", recordID).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			return errors.New("Stok produk kasir tidak dapat dipindahkan ke Sampah; arsipkan produknya saja")
+		}
+	}
+	return nil
 }

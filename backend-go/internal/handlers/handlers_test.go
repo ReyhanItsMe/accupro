@@ -5,39 +5,22 @@ import (
 	"accupro/backend/internal/models"
 	"accupro/backend/internal/services"
 	"bytes"
-	"crypto/ed25519"
-	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestOfflineAccountingEncryptionAndPortableCrossDevice(t *testing.T) {
 	dir := t.TempDir()
-	pub, priv, e := ed25519.GenerateKey(nil)
-	if e != nil {
-		t.Fatal(e)
-	}
 	key := bytes.Repeat([]byte{42}, 32)
 	dev := "AP-1234ABCD"
-	a, e := New(dir, dev, key, hex.EncodeToString(pub))
+	a, e := New(dir, dev, key)
 	if e != nil {
 		t.Fatal(e)
 	}
 	call := func(cmd string, p any) (json.RawMessage, error) { b, _ := json.Marshal(p); return a.Invoke(cmd, b) }
-	if _, e = call("get_accounts", map[string]any{}); e == nil {
-		t.Fatal("license gate bypassed")
-	}
-	token, e := services.LicenseSign(models.LicensePayload{LicenseID: "first", DeviceID: dev, Plan: "MONTHLY", IssuedAt: time.Now().Unix() - 100, ExpiresAt: time.Now().Unix() + 86400}, priv)
-	if e != nil {
-		t.Fatal(e)
-	}
-	if _, e = call("activate_license", map[string]any{"payload": map[string]any{"license_token": token}}); e != nil {
-		t.Fatal(e)
-	}
 	raw, e := call("get_accounts", map[string]any{})
 	if e != nil {
 		t.Fatal(e)
@@ -78,23 +61,15 @@ func TestOfflineAccountingEncryptionAndPortableCrossDevice(t *testing.T) {
 	if e = json.Unmarshal(portable, &exported); e != nil {
 		t.Fatal(e)
 	}
-	second, e := New(t.TempDir(), "AP-6543ABCD", bytes.Repeat([]byte{43}, 32), hex.EncodeToString(pub))
+	second, e := New(t.TempDir(), "AP-6543ABCD", bytes.Repeat([]byte{43}, 32))
 	if e != nil {
 		t.Fatal(e)
 	}
 	if _, e = second.Invoke("import_portable_database", []byte(`{"payload":{}}`)); e == nil {
-		t.Fatal("unlicensed restore accepted")
-	}
-	secondToken, _ := services.LicenseSign(models.LicensePayload{LicenseID: "second", DeviceID: "AP-6543ABCD", Plan: "MONTHLY", IssuedAt: time.Now().Unix() - 100, ExpiresAt: time.Now().Unix() + 86400}, priv)
-	if _, e = second.Invoke("activate_license", mustJSON(map[string]any{"payload": map[string]any{"license_token": secondToken}})); e != nil {
-		t.Fatal(e)
+		t.Fatal("empty restore accepted")
 	}
 	if _, e = second.Invoke("import_portable_database", mustJSON(map[string]any{"payload": map[string]any{"encrypted_data": exported.EncryptedData, "recovery_code": exported.RecoveryCode}})); e != nil {
 		t.Fatal(e)
-	}
-	st, e := second.Invoke("get_license_status", nil)
-	if e != nil || !bytes.Contains(st, []byte(`"ACTIVE"`)) {
-		t.Fatalf("target license lost: %s %v", st, e)
 	}
 	rows, e := second.Invoke("get_journals", nil)
 	if e != nil || !bytes.Contains(rows, []byte("private purchase")) {

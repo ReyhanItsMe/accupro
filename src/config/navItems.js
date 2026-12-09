@@ -19,6 +19,12 @@ import {
   FiPlus,
   FiHelpCircle,
   FiMessageSquare,
+  FiShoppingCart,
+  FiPackage,
+  FiClock,
+  FiUserCheck,
+  FiUsers,
+  FiSettings,
 } from 'react-icons/fi'
 import { MdCalculate } from 'react-icons/md'
 
@@ -29,6 +35,24 @@ export const NAV_ITEMS = [
   { to: '/reports', label: 'Laporan', icon: FiBarChart2 },
   { to: '/statistics', label: 'Statistik', icon: FiActivity },
 ]
+
+/**
+ * Menu Toko: satu item per halaman. Tampil di sidebar utama bila "Menu Toko" di Pengaturan Usaha dinyalakan.
+ * Setiap item punya rute sendiri (/shop, /shop/produk, ...), jadi tautan langsung dan tombol kembali tetap bekerja.
+ */
+export const SHOP_SIDEBAR_SECTION = {
+  id: 'toko',
+  label: 'Toko',
+  items: [
+    { id: 'toko-kasir', label: 'Kasir', icon: FiShoppingCart, to: '/shop' },
+    { id: 'toko-produk', label: 'Produk & stok', icon: FiPackage, to: '/shop/produk' },
+    { id: 'toko-riwayat', label: 'Riwayat transaksi', icon: FiClock, to: '/shop/riwayat' },
+    { id: 'toko-shift', label: 'Shift & kas', icon: FiUserCheck, to: '/shop/shift' },
+    { id: 'toko-pelanggan', label: 'Pelanggan & piutang', icon: FiUsers, to: '/shop/pelanggan' },
+    { id: 'toko-laporan', label: 'Laporan kasir', icon: FiBarChart2, to: '/shop/laporan' },
+    { id: 'toko-pengaturan', label: 'Pengaturan toko', icon: FiSettings, to: '/shop/pengaturan' },
+  ],
+}
 
 /** Tujuan tombol utama (+) di floating bar. */
 export const PRIMARY_ACTION = { to: '/journal/new', label: 'Jurnal Baru', icon: FiPlus }

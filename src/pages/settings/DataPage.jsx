@@ -40,17 +40,17 @@ export default function DataPage() {
     </section>
     <section className="space-y-3 rounded-2xl border border-red-200 bg-white p-4 shadow-sm">
       <div className="flex items-center gap-2"><FiTrash2 className="text-red-600" aria-hidden /><h2 className="font-semibold">Hapus catatan & pengaturan tambahan</h2></div>
-      <p className="text-sm text-slate-600">Hapus catatan dan pengaturan AccuPro dari perangkat ini. Pembukuan utama dan status aktivasi tidak ikut terhapus.</p>
+      <p className="text-sm text-slate-600">Hapus catatan dan pengaturan AccuPro dari perangkat ini. Pembukuan utama tidak ikut terhapus.</p>
       <Button variant="danger" onClick={() => setAction('erase')}>Hapus data lokal</Button>
     </section>
     <section className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4">
       <div className="flex items-center gap-2"><FiUserX className="text-slate-500" aria-hidden /><h2 className="font-semibold">Hapus akun</h2></div>
-      <p className="mt-2 text-sm text-slate-600">AccuPro tidak memakai akun online. Tombol ini tidak menghapus pembukuan utama atau status aktivasi perangkat.</p>
+      <p className="mt-2 text-sm text-slate-600">AccuPro tidak memakai akun online. Tombol ini tidak menghapus pembukuan utama.</p>
       <Button variant="secondary" disabled className="mt-3">Belum tersedia</Button>
     </section>
     {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
     {action && <ConfirmDialog title={action === 'reset' ? 'Reset catatan tambahan?' : 'Hapus catatan & pengaturan tambahan?'}
-      description={action === 'reset' ? (isRealBackend() ? 'Jurnal dan catatan tambahan yang kamu buat di perangkat ini akan dihapus. Pembukuan utama tetap ada. Lanjutkan?' : 'Jurnal dan catatan yang kamu buat di pratinjau ini akan dihapus. Contoh bawaan tetap ada. Lanjutkan?') : 'Semua catatan tambahan dan pengaturan AccuPro akan dihapus dari perangkat ini. Pembukuan utama dan status aktivasi tetap ada. Pastikan file cadangan sudah disimpan.'}
+      description={action === 'reset' ? (isRealBackend() ? 'Jurnal dan catatan tambahan yang kamu buat di perangkat ini akan dihapus. Pembukuan utama tetap ada. Lanjutkan?' : 'Jurnal dan catatan yang kamu buat di pratinjau ini akan dihapus. Contoh bawaan tetap ada. Lanjutkan?') : 'Semua catatan tambahan dan pengaturan AccuPro akan dihapus dari perangkat ini. Pembukuan utama tetap ada. Pastikan file cadangan sudah disimpan.'}
       confirmLabel={action === 'reset' ? 'Ya, reset' : 'Ya, hapus semua'} danger onClose={() => { setAction(null); setPin('') }} onConfirm={confirm}>{pinRequired && <label className="mt-3 block text-sm font-semibold text-blue-900">Masukkan ulang PIN untuk menghapus data<input type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={e => setPin(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-200 p-3" /></label>}</ConfirmDialog>}
   </div>
 }

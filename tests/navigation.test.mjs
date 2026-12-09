@@ -18,6 +18,6 @@ test('setiap item menu samping dan menu cepat punya rute terdaftar', () => {
 test('Bantuan, Lapor Bug dan wallpaper offline terdaftar', () => {
   assert.ok(paths.has('/help'))
   assert.ok(paths.has('/help/bug'))
-  assert.ok(existsSync(new URL('../src/assets/backgrounds/finance-wallpaper.png', import.meta.url)))
+  assert.ok(!existsSync(new URL('../src/assets/backgrounds/finance-wallpaper.png', import.meta.url)), 'wallpaper ships as WebP only')
   assert.ok(existsSync(new URL('../src/assets/backgrounds/finance-wallpaper.webp', import.meta.url)))
 })

@@ -34,27 +34,6 @@ type CreateEntry struct {
 	Credit    int64   `json:"credit"`
 	Memo      *string `json:"memo"`
 }
-type LicensePayload struct {
-	LicenseID string `json:"license_id"`
-	DeviceID  string `json:"device_id"`
-	Plan      string `json:"plan"`
-	IssuedAt  int64  `json:"issued_at"`
-	ExpiresAt int64  `json:"expires_at"`
-}
-type LicenseState struct {
-	LicensePayload
-	Token       string `json:"license_token"`
-	LastSeenAt  int64  `json:"last_seen_at"`
-	ActivatedAt int64  `json:"activated_at"`
-}
-type LicenseStatus struct {
-	Status         string  `json:"status"`
-	LicenseID      *string `json:"license_id"`
-	DeviceID       string  `json:"device_id"`
-	ExpiresAt      *int64  `json:"expires_at"`
-	DaysRemaining  *int64  `json:"days_remaining"`
-	IsExpiringSoon bool    `json:"is_expiring_soon"`
-}
 type SecurityStatus struct {
 	Configured        bool  `json:"configured"`
 	Unlocked          bool  `json:"unlocked"`

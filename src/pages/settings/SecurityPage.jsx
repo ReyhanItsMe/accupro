@@ -3,7 +3,6 @@ import { MdFingerprint } from 'react-icons/md'
 import { FiLock, FiShield } from 'react-icons/fi'
 import SettingsHeader from '../../components/molecules/SettingsHeader.jsx'
 import ConfirmDialog from '../../components/atoms/ConfirmDialog.jsx'
-import { useLicense } from '../../hooks/useLicense.js'
 import { useSecurity, refreshSecurity, setBiometricSetting } from '../../hooks/useSecurity.js'
 import { callBackend, isTauri } from '../../services/tauriBridge.js'
 
@@ -17,7 +16,6 @@ function friendlySecurityError(error) {
   return 'Perubahan belum berhasil. Periksa isian dan coba lagi.'
 }
 export default function SecurityPage() {
-  const { status: license } = useLicense()
   const { status, setup, lock } = useSecurity()
   const [newPin, setNewPin] = useState('')
   const [confirmPin, setConfirmPin] = useState('')
@@ -72,14 +70,12 @@ export default function SecurityPage() {
     <SettingsHeader dataTour="security-page" title="Keamanan perangkat" subtitle="Opsional: aktifkan PIN dan biometrik hanya jika kamu menginginkannya." />
     <section className="rounded-2xl border border-blue-100 bg-white p-5 text-sm shadow-sm">
       <h2 className="flex items-center gap-2 font-bold"><FiShield className="text-blue-600" aria-hidden /> Status aplikasi</h2>
-      <p className="mt-3">Kode perangkat: <strong>{license?.device_id || '-'}</strong></p>
-      <p>Status aktivasi: <strong>{license?.status || '-'}</strong></p>
-      <p>PIN: <strong>{configured ? 'Aktif' : 'Nonaktif (opsional)'}</strong> · Biometrik: <strong>{status?.biometric_enabled ? 'Aktif' : 'Nonaktif'}</strong></p>
-      {!configured && <p className="mt-3 rounded-xl bg-blue-50 p-3 text-xs text-blue-800">Tanpa PIN, lisensi aktif langsung membuka aplikasi. Kamu dapat mengaktifkan keamanan kapan saja di halaman ini.</p>}
+      <p className="mt-3">PIN: <strong>{configured ? 'Aktif' : 'Nonaktif (opsional)'}</strong> · Biometrik: <strong>{status?.biometric_enabled ? 'Aktif' : 'Nonaktif'}</strong></p>
+      {!configured && <p className="mt-3 rounded-xl bg-blue-50 p-3 text-xs text-blue-800">Tanpa PIN, aplikasi langsung terbuka. Kamu dapat mengaktifkan keamanan kapan saja di halaman ini.</p>}
     </section>
     <form onSubmit={savePin} noValidate className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
       <h2 className="flex items-center gap-2 font-bold"><FiLock className="text-blue-600" aria-hidden /> {configured ? 'Ganti PIN' : 'Aktifkan PIN (opsional)'}</h2>
-      <p className="text-xs text-slate-600">{configured ? 'Gunakan PIN sekarang untuk menggantinya.' : 'Jika diaktifkan, PIN akan diminta saat aplikasi dibuka atau setelah dikunci. Kode pemulihan akan ditampilkan satu kali setelah aktivasi.'}</p>
+      <p className="text-xs text-slate-600">{configured ? 'Gunakan PIN sekarang untuk menggantinya.' : 'Jika diaktifkan, PIN akan diminta saat aplikasi dibuka atau setelah dikunci. Kode pemulihan akan ditampilkan satu kali setelah PIN diaktifkan.'}</p>
       {configured && <label className="block text-sm">PIN saat ini<input required type="password" inputMode="numeric" autoComplete="off" value={oldPin} onChange={e => setOldPin(e.target.value)} className={pinInput} /></label>}
       <label className="block text-sm">PIN {configured ? 'baru' : 'pilihanmu'} (6–12 angka)<input required type="password" inputMode="numeric" pattern="[0-9]{6,12}" autoComplete="off" value={newPin} onChange={e => setNewPin(e.target.value)} className={pinInput} /></label>
       {!configured && <label className="block text-sm">Ulangi PIN<input required type="password" inputMode="numeric" pattern="[0-9]{6,12}" autoComplete="off" value={confirmPin} onChange={e => setConfirmPin(e.target.value)} className={pinInput} /></label>}
@@ -102,6 +98,6 @@ export default function SecurityPage() {
     {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     <p className="text-xs text-amber-800">PIN dan sidik jari/wajah membatasi siapa yang dapat membuka aplikasi. Untuk memindahkan pembukuan ke HP lain, gunakan file cadangan dan kode pemulihannya; simpan keduanya di tempat terpisah. Jangan hapus aplikasi sebelum memastikan cadangan berhasil dibuat dan dapat dibuka.</p>
-    {removing && <ConfirmDialog title="Nonaktifkan keamanan aplikasi?" description="PIN dan biometrik akan dihapus. Setelah itu lisensi aktif dapat langsung membuka aplikasi tanpa PIN. Data pembukuan tidak akan dihapus." confirmLabel="Ya, nonaktifkan" danger busy={busy} onClose={() => setRemoving(false)} onConfirm={disable} />}
+    {removing && <ConfirmDialog title="Nonaktifkan keamanan aplikasi?" description="PIN dan biometrik akan dihapus. Setelah itu aplikasi langsung terbuka tanpa PIN. Data pembukuan tidak akan dihapus." confirmLabel="Ya, nonaktifkan" danger busy={busy} onClose={() => setRemoving(false)} onConfirm={disable} />}
   </div>
 }

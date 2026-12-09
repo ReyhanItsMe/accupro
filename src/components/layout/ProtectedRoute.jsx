@@ -2,9 +2,7 @@ import { Outlet } from 'react-router'
 import { useEffect, useState } from 'react'
 import { callBackend } from '../../services/capacitorBridge.js'
 import LegacyMigrationGate from '../../pages/license/LegacyMigrationGate.jsx'
-import { useLicense } from '../../hooks/useLicense.js'
 import { useSecurity } from '../../hooks/useSecurity.js'
-import PaidGate from '../../pages/license/PaidGate.jsx'
 import SecurityGate from '../../pages/license/SecurityGate.jsx'
 
 function SecurityRoute() {
@@ -25,7 +23,5 @@ function SecurityRoute() {
   return (!status.configured || status.unlocked) && !recoveryCode ? <Outlet /> : <SecurityGate />
 }
 export default function ProtectedRoute() {
-  const { ready, active } = useLicense()
-  if (!ready) return <div role="status" className="grid min-h-dvh place-items-center bg-[#f8faff] px-4 pt-[var(--app-safe-top)] pb-[var(--app-safe-bottom)] text-sm font-medium text-blue-700"><span className="rounded-2xl border border-blue-100 bg-white px-5 py-4 shadow-sm">Memeriksa lisensi offline…</span></div>
-  return active ? <SecurityRoute /> : <PaidGate />
+  return <SecurityRoute />
 }

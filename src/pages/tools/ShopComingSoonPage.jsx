@@ -4,7 +4,7 @@ import PageHeader from '../../components/molecules/PageHeader.jsx'
 
 export default function ShopComingSoonPage() {
   return <div className="space-y-5">
-    <PageHeader art eyebrow="Mode toko" title="Toko / Kasir" subtitle="Fitur kasir AccuPro sedang disiapkan." />
+    <PageHeader art eyebrow="Toko" title="Toko / Kasir" subtitle="Fitur kasir AccuPro sedang disiapkan." />
     <section aria-labelledby="cashier-coming-soon-title" className="relative isolate overflow-hidden rounded-[2rem] border border-blue-100 bg-linear-to-br from-white via-blue-50 to-indigo-100 p-6 shadow-sm sm:p-10">
       <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 h-64 w-64 rounded-full bg-blue-200/50 blur-3xl" />
       <div className="relative grid gap-7 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">

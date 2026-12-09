@@ -21,7 +21,6 @@ import {
 } from '../../services/localNotifications.js'
 import {
   DUE_REMINDER_OFFSETS,
-  LICENSE_REMINDER_OFFSETS,
   normalizeReminderSettings,
 } from '../../services/notificationSchedule.js'
 import { formatRupiah } from '../../utils/formatters.js'
@@ -34,7 +33,6 @@ const legacyKinds = {
 }
 
 const dueOffsetLabels = { 7: 'H-7', 3: 'H-3', 1: 'H-1', 0: 'Hari jatuh tempo' }
-const licenseOffsetLabels = { 30: 'H-30', 7: 'H-7', 3: 'H-3', 1: 'H-1', 0: 'Hari berakhir' }
 const permissionLabels = {
   granted: 'Diizinkan',
   denied: 'Diblokir',
@@ -98,7 +96,7 @@ function OffsetChoices({ choices, selected, disabled, onToggle, ariaLabel }) {
   return <fieldset disabled={disabled} className="flex flex-wrap gap-2 disabled:opacity-60" aria-label={ariaLabel}>
     {choices.map(offset => <label key={offset} className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">
       <Checkbox checked={selected.includes(offset)} onChange={() => onToggle(offset)} />
-      {ariaLabel === 'Jadwal jatuh tempo' ? dueOffsetLabels[offset] : licenseOffsetLabels[offset]}
+      {dueOffsetLabels[offset]}
     </label>)}
   </fieldset>
 }
@@ -230,7 +228,6 @@ export default function NotificationsPage() {
         <SettingsToggle checked={settings.enabled} disabled={settingsLoading || savingSettings} label="Aktifkan pengingat lokal" detail="Matikan untuk membatalkan seluruh pengingat AccuPro yang belum tampil." onChange={event => { void saveSettings({ enabled: event.target.checked }).catch(() => {}) }} />
         <div className="grid gap-3 sm:grid-cols-2">
           <SettingsToggle checked={settings.dueReminders} disabled={settingsLoading || savingSettings || !settings.enabled} label="Jatuh tempo invoice & tagihan" detail="Mengikuti sisa piutang pelanggan dan utang pemasok yang belum lunas." onChange={event => { void saveSettings({ dueReminders: event.target.checked }).catch(() => {}) }} />
-          <SettingsToggle checked={settings.licenseReminders} disabled={settingsLoading || savingSettings || !settings.enabled} label="Lisensi AccuPro" detail="Ingatkan sebelum masa berlaku lisensi habis." onChange={event => { void saveSettings({ licenseReminders: event.target.checked }).catch(() => {}) }} />
         </div>
         {settings.dueReminders && <div className="space-y-3 rounded-xl bg-white p-3">
           <h3 className="text-sm font-semibold text-slate-800">Jadwal jatuh tempo</h3>
@@ -239,10 +236,6 @@ export default function NotificationsPage() {
             <SettingsToggle checked={settings.payableReminders} disabled={settingsLoading || savingSettings || !settings.enabled} label="Tagihan / utang" onChange={event => { void saveSettings({ payableReminders: event.target.checked }).catch(() => {}) }} />
           </div>
           <OffsetChoices choices={DUE_REMINDER_OFFSETS} selected={settings.dueOffsets} disabled={settingsLoading || savingSettings || !settings.enabled} ariaLabel="Jadwal jatuh tempo" onToggle={offset => toggleOffset('dueOffsets', offset)} />
-        </div>}
-        {settings.licenseReminders && <div className="space-y-3 rounded-xl bg-white p-3">
-          <h3 className="text-sm font-semibold text-slate-800">Jadwal masa berlaku lisensi</h3>
-          <OffsetChoices choices={LICENSE_REMINDER_OFFSETS} selected={settings.licenseOffsets} disabled={settingsLoading || savingSettings || !settings.enabled} ariaLabel="Jadwal masa berlaku lisensi" onToggle={offset => toggleOffset('licenseOffsets', offset)} />
         </div>}
         <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
           <Input id="local-reminder-time" type="time" label="Jam pengingat (waktu HP)" value={settings.reminderTime} disabled={settingsLoading || savingSettings || !settings.enabled} onChange={event => { void saveSettings({ reminderTime: event.target.value }).catch(() => {}) }} />

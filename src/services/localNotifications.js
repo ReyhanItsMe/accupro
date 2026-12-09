@@ -51,7 +51,6 @@ function readSourceCache() {
     sources: {
       receivables: Array.isArray(value.receivables) ? value.receivables : [],
       payables: Array.isArray(value.payables) ? value.payables : [],
-      licenseStatus: value.licenseStatus && typeof value.licenseStatus === 'object' ? value.licenseStatus : null,
     },
   }
 }
@@ -88,7 +87,7 @@ async function ensureNotificationChannel() {
     await LocalNotifications.createChannel({
       id: CHANNEL_ID,
       name: 'Pengingat AccuPro',
-      description: 'Jadwal jatuh tempo, lisensi, dan pengingat cadangan.',
+      description: 'Jadwal jatuh tempo dan pengingat cadangan.',
       importance: 3,
       // Android may show notifications on its lock screen; the scheduled text
       // is redacted by AccuPro itself whenever the app's PIN gate is locked.
@@ -137,24 +136,21 @@ async function loadOpenItems(kind) {
 
 async function loadSources() {
   const cached = readSourceCache()
-  const [arResult, apResult, licenseResult] = await Promise.all([
+  const [arResult, apResult] = await Promise.all([
     loadOpenItems('AR').then(value => ({ ok: true, value })).catch(() => ({ ok: false, value: null })),
     loadOpenItems('AP').then(value => ({ ok: true, value })).catch(() => ({ ok: false, value: null })),
-    callBackend('get_license_status').then(value => ({ ok: true, value })).catch(() => ({ ok: false, value: null })),
   ])
   const sources = {
     receivables: arResult.ok ? arResult.value : cached.sources.receivables ?? [],
     payables: apResult.ok ? apResult.value : cached.sources.payables ?? [],
-    licenseStatus: licenseResult.ok ? licenseResult.value : cached.sources.licenseStatus ?? null,
   }
-  if (arResult.ok || apResult.ok || licenseResult.ok || !cached.available) {
+  if (arResult.ok || apResult.ok || !cached.available) {
     // Keep only due date, category, and an aggregate count in the lock-state
     // cache. Never persist party names, descriptions, or monetary amounts here.
     try {
       writeJson(SOURCE_CACHE_KEY, {
         receivables: summarizeForLockedSchedule(sources.receivables),
         payables: summarizeForLockedSchedule(sources.payables),
-        licenseStatus: sources.licenseStatus?.expires_at ? { expires_at: sources.licenseStatus.expires_at } : null,
       })
     } catch (error) {
       console.warn('AccuPro: private lock-state reminder cache could not be saved.', error)
@@ -227,8 +223,8 @@ function coalesceAtSameTime(notifications) {
 
 function limitSchedule(notifications) {
   const categories = notification => notification.extra?.categories ?? [notification.extra?.category]
-  const important = notifications.filter(notification => categories(notification).some(category => ['license', 'backup'].includes(category)))
-  const others = notifications.filter(notification => !categories(notification).some(category => ['license', 'backup'].includes(category)))
+  const important = notifications.filter(notification => categories(notification).some(category => ['backup'].includes(category)))
+  const others = notifications.filter(notification => !categories(notification).some(category => ['backup'].includes(category)))
   return [...important, ...others.slice(0, Math.max(0, MAX_SCHEDULED - important.length))]
     .sort((a, b) => a.schedule.at - b.schedule.at || a.id - b.id)
     .map(notification => ({ ...notification, channelId: CHANNEL_ID }))
@@ -249,7 +245,7 @@ async function syncNow() {
   let appLocked = desiredAppLocked
   let cached = appLocked ? readSourceCache() : null
   let sources = appLocked
-    ? (cached?.sources ?? { receivables: [], payables: [], licenseStatus: null })
+    ? (cached?.sources ?? { receivables: [], payables: [] })
     : await loadSources()
   const latestSettings = readSettings()
   appLocked = desiredAppLocked
@@ -334,8 +330,6 @@ export async function updateLocalNotificationSettings(patch) {
     payableReminders: updated.payableReminders,
     dueOffsets: updated.dueOffsets,
     reminderTime: updated.reminderTime,
-    licenseReminders: updated.licenseReminders,
-    licenseOffsets: updated.licenseOffsets,
     backupReminders: updated.backupReminders,
     backupIntervalDays: updated.backupIntervalDays,
   }

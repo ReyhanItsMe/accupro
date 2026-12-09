@@ -15,7 +15,7 @@ const LEDGER_EYEBROWS = new Set([
 ])
 const OPERATIONS_EYEBROWS = new Set([
   'Aset tetap', 'Administrasi', 'Administrasi terhubung', 'Agenda keuangan',
-  'Dokumen transaksi', 'Kas & bank', 'Mode toko aktif', 'Operasional', 'Pajak',
+  'Dokumen transaksi', 'Kas & bank', 'Toko', 'Operasional', 'Pajak',
   'Pengelolaan kas', 'Persediaan', 'Portabilitas data', 'Tools · kurs',
 ])
 
@@ -26,8 +26,9 @@ function resolveWallpaper(eyebrow, variant) {
   return WALLPAPERS.finance
 }
 
-export default function PageHeader({ title, subtitle, action, eyebrow, art = false, artVariant, className = '', dataTour }) {
-  const wallpaper = resolveWallpaper(eyebrow, artVariant)
+/** `banner` memakai gambar khusus halaman (WebP) dan menggantikan wallpaper bersama. */
+export default function PageHeader({ title, subtitle, action, eyebrow, art = false, artVariant, banner, className = '', dataTour }) {
+  const wallpaper = banner ?? resolveWallpaper(eyebrow, artVariant)
   return <header data-tour={dataTour} className={`relative isolate flex min-w-0 items-start justify-between gap-3 overflow-hidden rounded-[1.6rem] border border-blue-100/80 p-5 shadow-sm shadow-blue-900/5 sm:p-6 ${art ? 'min-h-40' : 'bg-linear-to-br from-white via-white to-blue-50/75'} ${className}`}>
     {art && <><img src={wallpaper} alt="" aria-hidden="true" draggable={false} className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_35%]" /><div className="absolute inset-0 -z-10 bg-linear-to-r from-white/95 via-white/80 to-white/35" /></>}
     {!art && <span aria-hidden="true" className="pointer-events-none absolute -top-16 -right-12 -z-10 h-40 w-40 rounded-full bg-blue-100/45 blur-2xl" />}

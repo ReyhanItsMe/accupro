@@ -19,7 +19,6 @@ test('app-owned confirmations never call browser-native alert, confirm, or promp
   }
 
   const pages = [
-    'src/pages/settings/SettingsPage.jsx',
     'src/pages/tools/InventoryPage.jsx',
     'src/pages/tools/TaxPage.jsx',
     'src/pages/tools/PayrollPage.jsx',

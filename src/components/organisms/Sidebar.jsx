@@ -5,14 +5,14 @@
  * Nama item panjang dipotong satu baris dengan elipsis (…). Isi menu tidak memakai animasi berurutan.
  */
 import { Link, NavLink, useLocation } from 'react-router'
-import { FiX, FiSettings, FiShoppingBag } from 'react-icons/fi'
+import { FiX, FiSettings } from 'react-icons/fi'
 import { useSettings } from '../../hooks/useSettings.js'
-import { PRIMARY_ACTION as PRIMARY, SIDEBAR_SECTIONS } from '../../config/navItems.js'
+import { PRIMARY_ACTION as PRIMARY, SHOP_SIDEBAR_SECTION, SIDEBAR_SECTIONS } from '../../config/navItems.js'
 import { useNetworkStatus } from '../../hooks/useNetworkStatus.js'
 import { showToast } from '../../hooks/useToast.js'
 import { useBackAction } from '../../context/backActionStack.js'
-import logoStacked from '../../assets/logo/accupro-logo-stacked.png'
-import banner from '../../assets/banner/sidebar-banner.png'
+import logoStacked from '../../assets/logo/accupro-logo-stacked.webp'
+import banner from '../../assets/banner/sidebar-banner.webp'
 
 /** Satu baris: ikon + label (elipsis) + tag "Segera" bila belum ada halaman. */
 const rowClass = (active) =>
@@ -30,13 +30,16 @@ function RowContent({ icon: Icon, label, comingSoon }) {
   )
 }
 
-export default function Sidebar({ open, onClose }) {
+export default function Sidebar({ open, onClose, docked = false }) {
   const { isOnline } = useNetworkStatus()
   const { pathname } = useLocation()
   const { business } = useSettings()
   const sections = business.cashierMode === true
-    ? [...SIDEBAR_SECTIONS.slice(0, -1), { id: 'toko', label: 'Mode toko', items: [{ id: 'toko-kasir', label: 'Toko / Kasir', icon: FiShoppingBag, to: '/shop' }] }, SIDEBAR_SECTIONS.at(-1)]
+    ? [...SIDEBAR_SECTIONS.slice(0, -1), SHOP_SIDEBAR_SECTION, SIDEBAR_SECTIONS.at(-1)]
     : SIDEBAR_SECTIONS
+
+  // Sidebar tetap (docked) tidak perlu latar gelap, tidak inert, dan tidak memakai peran dialog modal.
+  const hidden = !docked && !open
 
   useBackAction(onClose, open)
 
@@ -47,41 +50,40 @@ export default function Sidebar({ open, onClose }) {
 
   const displayName = 'AccuPro'
   const initial = displayName.charAt(0).toUpperCase()
-  const methodLabel = 'Lisensi lokal'
 
   return (
     <>
-      {/* Latar gelap - klik untuk menutup */}
-      <div
+      {/* Latar gelap - klik untuk menutup (hanya mode drawer) */}
+      {!docked && <div
         aria-hidden
         onClick={onClose}
         className={`fixed inset-0 z-30 bg-slate-900/40 transition-opacity duration-300 ${
           open ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
-      />
+      />}
 
       <aside
         id="app-sidebar"
-        role="dialog"
-        aria-modal="true"
+        role={docked ? 'navigation' : 'dialog'}
+        aria-modal={docked ? undefined : true}
         aria-label="Menu"
-        aria-hidden={!open}
-        inert={!open}
-        className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col bg-white pt-[var(--app-safe-top)] pb-[var(--app-safe-bottom)] shadow-2xl transition-[translate] duration-300 ease-out ${
-          open ? 'translate-x-0' : '-translate-x-full'
+        aria-hidden={hidden}
+        inert={hidden}
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col bg-white pt-[var(--app-safe-top)] pb-[var(--app-safe-bottom)] transition-[translate] duration-300 ease-out ${
+          docked ? 'translate-x-0 border-r border-slate-200' : `shadow-2xl ${open ? 'translate-x-0' : '-translate-x-full'}`
         }`}
       >
         {/* Header sidebar */}
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
           <img src={logoStacked} alt="AccuPro" width={400} height={287} className="h-10 w-auto" draggable={false} />
-          <button
+          {!docked && <button
             type="button"
             onClick={onClose}
             aria-label="Tutup menu"
             className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-slate-500 transition-[background-color,color,scale] duration-200 hover:bg-slate-100 hover:text-slate-900 active:scale-95"
           >
             <FiX className="h-5 w-5" aria-hidden />
-          </button>
+          </button>}
         </div>
 
         {/* Banner */}
@@ -163,7 +165,6 @@ export default function Sidebar({ open, onClose }) {
                     />
                     <span className="truncate">
                       {isOnline ? 'Online' : 'Offline'}
-                      {methodLabel ? ` · ${methodLabel}` : ''}
                     </span>
                   </span>
                 </span>

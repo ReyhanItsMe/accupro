@@ -72,6 +72,9 @@ func New(dir string, rawKey []byte) (*Store, error) {
 	} else if !os.IsNotExist(err) {
 		return nil, err
 	}
+	if err = s.backupBeforeV16(image); err != nil {
+		return nil, fmt.Errorf("pre-migration backup failed; original database untouched: %w", err)
+	}
 	if err = s.Migrate(); err != nil {
 		return nil, err
 	}
@@ -81,6 +84,29 @@ func New(dir string, rawKey []byte) (*Store, error) {
 	return s, nil
 }
 func (s *Store) Close() error { return s.DB.Close() }
+
+// backupBeforeV16 copies the encrypted file exactly as it was before the first v16 migration.
+// It runs only for an existing database below schema 16 and never overwrites an existing backup,
+// so a failed upgrade can be undone by restoring this file.
+func (s *Store) backupBeforeV16(image []byte) error {
+	if image == nil {
+		return nil
+	}
+	var version int
+	if err := s.DB.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+		return err
+	}
+	if version >= 16 {
+		return nil
+	}
+	bak := s.path + ".pre-v16.bak"
+	if _, err := os.Stat(bak); err == nil {
+		return nil
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	return Atomic(bak, image)
+}
 
 // Deserialize uses sqlite3_malloc64 in modernc/sqlite v1.57+; older releases
 // allocated in TLS and could double-free when an upgraded schema resized it.

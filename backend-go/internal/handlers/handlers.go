@@ -5,7 +5,6 @@ import (
 	"accupro/backend/internal/models"
 	"accupro/backend/internal/repositories"
 	"accupro/backend/internal/services"
-	"crypto/ed25519"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -14,27 +13,21 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"time"
 )
 
 type Engine struct {
 	Store            *db.Store
 	Device           string
-	Public           ed25519.PublicKey
 	Session          services.Session
 	MigrationPending bool // legacy SQLCipher found; no financial reads until authenticated portable import
 }
 
-func New(dir, device string, key []byte, public string) (*Engine, error) {
-	pub, e := services.PublicKey(public)
-	if e != nil {
-		return nil, e
-	}
+func New(dir, device string, key []byte) (*Engine, error) {
 	store, e := db.New(dir, key)
 	if e != nil {
 		return nil, e
 	}
-	return &Engine{Store: store, Device: device, Public: pub}, nil
+	return &Engine{Store: store, Device: device}, nil
 }
 
 // Called at native startup after scanning the private app-data directory.
@@ -81,15 +74,12 @@ func (a *Engine) mutates(cmd string) bool {
 func (a *Engine) dispatch(cmd string, raw json.RawMessage, c *sql.DB) (any, error) {
 	if a.MigrationPending {
 		switch cmd {
-		case "get_device_id", "get_license_status", "activate_license", "clear_license", "get_migration_status", "get_security_status", "unlock_pin", "import_portable_database", "lock_app":
+		case "get_device_id", "get_migration_status", "get_security_status", "unlock_pin", "import_portable_database", "lock_app":
 		default:
 			return nil, errors.New("LEGACY_MIGRATION_REQUIRED: impor backup portabel v0.20 sebelum memakai pembukuan")
 		}
 	}
-	if cmd != "get_device_id" && cmd != "get_migration_status" && cmd != "get_license_status" && cmd != "activate_license" && cmd != "clear_license" {
-		if e := services.RequireLicense(c, a.Device, a.Public); e != nil {
-			return nil, e
-		}
+	if cmd != "get_device_id" && cmd != "get_migration_status" {
 		switch cmd {
 		case "get_security_status", "setup_pin", "unlock_pin", "reset_pin", "change_pin", "disable_pin", "lock_app", "set_biometric_enabled", "unlock_biometric", "set_external_picker_active":
 		default:
@@ -99,34 +89,20 @@ func (a *Engine) dispatch(cmd string, raw json.RawMessage, c *sql.DB) (any, erro
 		}
 	}
 	switch cmd {
-	case "get_device_id", "get_migration_status", "get_license_status", "activate_license", "clear_license", "get_security_status", "setup_pin", "unlock_pin", "reset_pin", "change_pin", "disable_pin", "lock_app", "set_biometric_enabled", "unlock_biometric", "set_external_picker_active":
+	case "get_device_id", "get_migration_status", "get_security_status", "setup_pin", "unlock_pin", "reset_pin", "change_pin", "disable_pin", "lock_app", "set_biometric_enabled", "unlock_biometric", "set_external_picker_active":
 	default:
 		if e := services.PurgeExpiredTrash(c); e != nil {
 			return nil, e
 		}
+	}
+	if shopCommands[cmd] {
+		return a.dispatchShop(cmd, raw, c)
 	}
 	switch cmd {
 	case "get_device_id":
 		return map[string]string{"device_id": a.Device}, nil
 	case "get_migration_status":
 		return map[string]bool{"required": a.MigrationPending}, nil
-	case "get_license_status":
-		return services.LicenseStatus(c, a.Device, a.Public, time.Now().Unix())
-	case "activate_license":
-		var p struct {
-			Token string `json:"license_token"`
-		}
-		if e := decode(raw, &p); e != nil {
-			return nil, e
-		}
-		v, e := services.Activate(c, a.Device, p.Token, a.Public)
-		if e == nil {
-			a.Session.Unlocked = false
-		}
-		return v, e
-	case "clear_license":
-		a.Session.Unlocked = false
-		return services.Clear(c, a.Device, a.Public)
 	case "get_security_status":
 		return services.SecurityStatus(c, &a.Session)
 	case "setup_pin":
@@ -741,9 +717,6 @@ func (a *Engine) confirm(c *sql.DB, pin string) error {
 func (a *Engine) NativeBiometricSet(pin string, enabled bool) error {
 	_, err := a.Store.WithLock(func() (any, error) {
 		c := a.Store.DB
-		if e := services.RequireLicense(c, a.Device, a.Public); e != nil {
-			return nil, e
-		}
 		if _, e := services.UnlockPIN(c, &a.Session, pin); e != nil {
 			return nil, e
 		}
@@ -754,9 +727,6 @@ func (a *Engine) NativeBiometricSet(pin string, enabled bool) error {
 func (a *Engine) NativeBiometricUnlock() error {
 	_, err := a.Store.WithLock(func() (any, error) {
 		c := a.Store.DB
-		if e := services.RequireLicense(c, a.Device, a.Public); e != nil {
-			return nil, e
-		}
 		st, e := services.SecurityStatus(c, &a.Session)
 		if e != nil {
 			return nil, e

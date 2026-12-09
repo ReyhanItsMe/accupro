@@ -69,11 +69,9 @@ test('pengingat saat app terbuka menyebut kategori, tanggal, dan total tanpa nam
   assert.doesNotMatch(notice.body, /Pelanggan Rahasia|Pemasok Rahasia/)
 })
 
-test('isi lisensi dan cadangan juga disamarkan setelah app terkunci', () => {
+test('isi cadangan juga disamarkan setelah app terkunci', () => {
   const notifications = buildLocalNotificationSchedule({
-    licenseStatus: { expires_at: date(12, 17).getTime() / 1000 },
     settings: {
-      licenseOffsets: [1],
       backupReminders: true,
       backupReminderStartedAt: date(1).getTime(),
       lastBackupAt: date(1).getTime(),
@@ -82,18 +80,15 @@ test('isi lisensi dan cadangan juga disamarkan setelah app terkunci', () => {
     now: date(10),
     appLocked: true,
   })
-  assert.deepEqual(new Set(notifications.map(item => item.extra.category)), new Set(['license', 'backup']))
+  assert.deepEqual(new Set(notifications.map(item => item.extra.category)), new Set(['backup']))
   assert.ok(notifications.every(item => item.title === 'Pengingat AccuPro' && item.body === 'Ada pengingat AccuPro. Buka aplikasi untuk melihatnya.'))
 })
 
-test('pengingat lisensi, cadangan manual, dan semua jadwal mengikuti pilihan pengguna', () => {
-  const expiresAt = date(15, 17).getTime() / 1000
+test('pengingat cadangan manual dan semua jadwal mengikuti pilihan pengguna', () => {
   const scheduled = buildLocalNotificationSchedule({
-    licenseStatus: { expires_at: expiresAt },
     settings: {
       ...DEFAULT_REMINDER_SETTINGS,
       dueReminders: false,
-      licenseOffsets: [3, 0],
       reminderTime: '10:15',
       backupReminders: true,
       backupReminderStartedAt: date(1, 8).getTime(),
@@ -102,10 +97,7 @@ test('pengingat lisensi, cadangan manual, dan semua jadwal mengikuti pilihan pen
     },
     now: date(10),
   })
-  const license = scheduled.filter(item => item.extra.category === 'license')
   const backup = scheduled.find(item => item.extra.category === 'backup')
-  assert.equal(license.length, 2)
-  assert.ok(license.every(item => item.schedule.at.getHours() === 10 && item.schedule.at.getMinutes() === 15))
   assert.ok(backup)
   assert.equal(backup.schedule.at.getDate(), 15)
   assert.equal(backup.schedule.at.getHours(), 10)
@@ -147,7 +139,6 @@ test('pengingat tersinkron dengan izin native, penguncian app, transaksi, cadang
   assert.match(openItems, /syncLocalNotifications\(\{ appLocked: false \}\)/)
   assert.match(storage, /registerBackupCompleted/)
   assert.match(notificationsPage, /dueOffsets/)
-  assert.match(notificationsPage, /LICENSE_REMINDER_OFFSETS/)
   assert.match(notificationsPage, /type="time"/)
   assert.match(app, /accupro:notification-opened/)
   assert.match(app, /registerNotificationActionListener/)

@@ -32,8 +32,7 @@ func main() {
 	if e != nil {
 		log.Fatal(e)
 	}
-	public := os.Getenv("ACCU_PUBLIC_KEY_HEX")
-	engine, e := handlers.New(dir, id, key, public)
+	engine, e := handlers.New(dir, id, key)
 	if e != nil {
 		log.Fatal(e)
 	}

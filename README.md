@@ -1,12 +1,12 @@
-# AccuPro 1.0.0
+# AccuPro 1.1.5
 
-React/Vite + Capacitor Android + Go offline (`modernc.org/sqlite`, tanpa CGO). **Tidak ada lagi backend Rust maupun folder `src-tauri/` dalam source ini.** Android memakai applicationId `com.prixmastudio.accupro`, versionName `1.0.0`, dan versionCode `1000000`. Rilis ini mempertahankan Sampah pembukuan dengan pemulihan dan penghapusan berjangka, serta menambahkan pembatasan seleksi teks/gambar dan layar Toko/Kasir berstatus **Coming Soon**. Kunci publik lisensi di-embed ke Go mobile binary melalui code generation CI; APK tidak menyimpan file kunci terpisah di assets.
+React/Vite + Capacitor Android + Go offline (`modernc.org/sqlite`, tanpa CGO). **Tidak ada lagi backend Rust maupun folder `src-tauri/` dalam source ini.** Android memakai applicationId `com.prixmastudio.accupro`, versionName `1.0.0`, dan versionCode `1000000`. Rilis ini mempertahankan Sampah pembukuan dengan pemulihan dan penghapusan berjangka, serta menambahkan pembatasan seleksi teks/gambar dan layar Toko/Kasir berstatus **Coming Soon**. Sistem lisensi sudah dihapus; semua fitur gratis.
 
 **Status rilis:** paket source v1.0.0 disiapkan, tetapi APK bertanda tangan belum dibangun atau diuji di perangkat. Push tag `v1.0.0` menjalankan CI untuk membangun APK dan menyiapkan draft GitHub Release. Jangan publikasikan sebelum pemeriksaan CI, instalasi, dan kompatibilitas upgrade selesai. Lihat [catatan status rilis 1.0.0](RELEASE_STATUS_1.0.0.md), [audit UI 1.0.0](UI_AUDIT_1.0.0.md), dan [CHANGELOG.md](CHANGELOG.md).
 
 ## Penting sebelum upgrade
 
-Tidak ada APK yang dibangun/diuji pada perangkat dalam checkpoint ini. ID paket dan sertifikat signing yang sama **tidak** membuat Go dapat membaca database SQLCipher lama. Gerbang migrasi memerlukan `.apbak` v0.20 dan kode pemulihannya; kompatibilitas dengan ekspor asli perangkat belum dibuktikan. **Jangan hapus data/aplikasi lama; ekspor dan uji pemulihan sebelum memasang versi baru.** Lisensi/PIN lama tidak ikut impor. PIN opsional; setelah aktivasi tanpa PIN aplikasi langsung terbuka. Aplikasi bekerja offline setelah aktivasi.
+Tidak ada APK yang dibangun/diuji pada perangkat dalam checkpoint ini. ID paket dan sertifikat signing yang sama **tidak** membuat Go dapat membaca database SQLCipher lama. Gerbang migrasi memerlukan `.apbak` v0.20 dan kode pemulihannya; kompatibilitas dengan ekspor asli perangkat belum dibuktikan. **Jangan hapus data/aplikasi lama; ekspor dan uji pemulihan sebelum memasang versi baru.** PIN lama tidak ikut impor. PIN opsional; tanpa PIN aplikasi langsung terbuka. Aplikasi gratis, tanpa langganan, dan bekerja offline.
 
 ## Fitur pajak (fitur 0.23.0)
 
@@ -29,17 +29,25 @@ Backup SQLite terenkripsi dan ekspor portabel `.apbak` mencakup tabel detail aku
 
 ## Keamanan lokal dan biometrik
 
-- PIN opsional 6–12 digit disimpan sebagai hash Argon2id dengan pembatasan percobaan; tanpa PIN, aplikasi terbuka setelah lisensi aktif. Kode pemulihan PIN berbeda dari kode pemulihan ekspor `.apbak`; pemulihan PIN menerbitkan kode baru dan menonaktifkan setelan biometrik.
+- PIN opsional 6–12 digit disimpan sebagai hash Argon2id dengan pembatasan percobaan; tanpa PIN, aplikasi terbuka langsung. Kode pemulihan PIN berbeda dari kode pemulihan ekspor `.apbak`; pemulihan PIN menerbitkan kode baru dan menonaktifkan setelan biometrik.
 - Di Android, file database Go dienkripsi AES-GCM; kunci data acak dibungkus Android Keystore. PIN maupun biometrik **bukan** kunci database, dan proses aplikasi tetap memegang kunci saat berjalan.
-- Biometrik Android memakai `BIOMETRIC_STRONG` melalui `BiometricPrompt` dengan operasi cipher per-pemakaian yang terikat kunci Android Keystore. Perubahan enrolment yang membatalkan kunci memerlukan fallback PIN dan aktivasi ulang. Biometrik hanya membuka gate aplikasi; belum ada konfirmasi biometrik untuk aksi sensitif, proteksi backup, atau kunci database.
+- Biometrik Android memakai `BIOMETRIC_STRONG` melalui `BiometricPrompt` dengan operasi cipher per-pemakaian yang terikat kunci Android Keystore. Perubahan enrolment yang membatalkan kunci memerlukan fallback PIN. Biometrik hanya membuka gate aplikasi; belum ada konfirmasi biometrik untuk aksi sensitif, proteksi backup, atau kunci database.
 - `FLAG_SECURE` mencegah screenshot, screen recording, dan pratinjau recent-app saat activity Android terlihat. Pengujian Android/biometrik masih belum dilakukan pada perangkat.
+
+## Modul Toko/Kasir (dalam pengembangan)
+
+Modul kasir offline untuk satu perangkat sedang dikerjakan di branch `feature/kasir`. Status lengkap ada di `RELEASE_STATUS_KASIR.md`, dan skema tabelnya ada di `docs/kasir-schema.md`.
+
+- Sudah ada: produk dan stok masuk, penjualan dengan jurnal dan idempotensi, riwayat, serta pembatalan. Layarnya ada di menu Toko / Kasir.
+- Belum ada: struk dan cetak, retur, shift, pelanggan, piutang, PPN aktif, metode kredit, harga grosir, promo, dan backup v27.
+- Di luar cakupan rilis ini: sinkronisasi, server/client, multi-perangkat, multi-toko, peran pengguna, poin member, timbangan, foto produk, EDC, QRIS dinamis, PPOB, F&B, dan impor Excel.
 
 ## Pengembangan dan CI
 
 - `npm ci && npm run lint && npm test && npm run build` (Node >=22.22).
 - Go: `cd backend-go && GOMEMLIMIT=256MiB go test -p 2 ./...` (Go 1.25.x). Setiap perintah Go wajib diawali `GOMEMLIMIT=256MiB`; build/test batasi `-p 2`.
-- AAR Android release mengambil `ACCU_PUBLIC_KEY_HEX` dari GitHub Secrets/Variables, lalu menjalankan `go run gen_key.go` dan `gomobile bind` dengan tag `accupro_release_key`. Hasil `mobile/key_generated.go` di-ignore Git; file kunci terpisah tidak disalin ke Android assets.
+- AAR Android dibangun dengan `gomobile bind` tanpa kunci lisensi. Sistem lisensi dan langganan sudah dihapus di 1.1.5; semua fitur gratis.
 - Untuk backend dev lihat `backend-go/cmd/dev_server`; `npm run dev` hanya UI di Termux. Bridge memakai `/api/invoke` same-origin dan Vite mem-proxy ke Go di `127.0.0.1:8080`; jalankan backend di terminal terpisah. Jika port Vite sudah terpakai, hentikan proses lama atau pilih port lain.
-- Push `main` memicu `.github/workflows/build-apk.yml`: lint/test/build frontend, build Go AAR, Gradle build, tanda tangan APK, upload artifact, lalu draft Release **hanya setelah sukses**. CI memerlukan public key `ACCU_PUBLIC_KEY_HEX` dan secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; private seed/keystore tidak ikut ZIP. Tidak ada Gradle build lokal pada checkpoint ini.
+- Push `main` memicu `.github/workflows/build-apk.yml`: lint/test/build frontend, build Go AAR, Gradle build, tanda tangan APK, upload artifact, lalu draft Release **hanya setelah sukses**. CI memerlukan secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; private seed/keystore tidak ikut ZIP. Tidak ada Gradle build lokal pada checkpoint ini.
 
 Status rilis, batasan upgrade, dan hasil validasi: [RELEASE_STATUS_1.0.0.md](RELEASE_STATUS_1.0.0.md).

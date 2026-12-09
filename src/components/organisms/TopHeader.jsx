@@ -4,15 +4,15 @@
  */
 import { FiBell, FiMenu, FiX } from 'react-icons/fi'
 import { Link } from 'react-router'
-import logoHorizontal from '../../assets/logo/accupro-logo-horizontal.png'
+import logoHorizontal from '../../assets/logo/accupro-logo-horizontal.webp'
 
 const iconButton =
   'grid h-10 w-10 cursor-pointer place-items-center rounded-full text-slate-700 transition-[background-color,color,scale] duration-200 hover:bg-slate-100 hover:text-slate-900 active:scale-95'
 
-export default function TopHeader({ isSidebarOpen, onToggleSidebar }) {
+export default function TopHeader({ isSidebarOpen, onToggleSidebar, docked = false }) {
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/90 pt-[var(--app-safe-top)] backdrop-blur">
-      <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between gap-3 px-4">
+      <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between gap-3 px-4 md:max-w-4xl xl:max-w-6xl">
         <img
           src={logoHorizontal}
           alt="AccuPro"
@@ -33,8 +33,8 @@ export default function TopHeader({ isSidebarOpen, onToggleSidebar }) {
             <FiBell className="h-5 w-5 group-hover:animate-ring" aria-hidden />
           </Link>
 
-          {/* Tombol sidebar - ikon berubah ☰ → ✕ (micro-animation) */}
-          <button
+          {/* Tombol sidebar - ikon berubah ☰ → ✕ (micro-animation). Tidak dipakai saat sidebar tetap. */}
+          {!docked && <button
             type="button"
             onClick={onToggleSidebar}
             aria-label={isSidebarOpen ? 'Tutup menu' : 'Buka menu'}
@@ -54,7 +54,7 @@ export default function TopHeader({ isSidebarOpen, onToggleSidebar }) {
               }`}
               aria-hidden
             />
-          </button>
+          </button>}
         </div>
       </div>
     </header>

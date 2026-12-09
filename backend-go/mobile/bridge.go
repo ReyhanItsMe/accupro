@@ -16,7 +16,7 @@ var engine *handlers.Engine
 
 // Init must be called once with a 32-byte random key wrapped by Android Keystore.
 // The supplied device ID must be derived from Settings.Secure.ANDROID_ID.
-// publicKeyHex remains in the gomobile ABI for compatibility; release builds use the embedded key.
+// publicKeyHex is ignored. It stays in the gomobile ABI so the Android binding does not change.
 func Init(directory, deviceID, keyHex, publicKeyHex string) error {
 	_ = publicKeyHex
 	mu.Lock()
@@ -33,7 +33,7 @@ func Init(directory, deviceID, keyHex, publicKeyHex string) error {
 		return e
 	}
 	// Separate Go ciphertext from old SQLCipher files; never rename or delete originals.
-	engine, e = handlers.New(filepath.Join(directory, "files", "accupro-go-v22"), deviceID, key, embeddedLicensePublicKeyHex())
+	engine, e = handlers.New(filepath.Join(directory, "files", "accupro-go-v22"), deviceID, key)
 	if e != nil {
 		return e
 	}

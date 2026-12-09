@@ -560,7 +560,7 @@ PRAGMA user_version=13;`, emp.ID); err != nil {
 	if err = s.DB.QueryRow("SELECT tax_subject_full_year FROM employee_tax_year_profiles WHERE employee_id=? AND tax_year=2026", emp.ID).Scan(&fullYear); err != nil || fullYear != 1 {
 		t.Fatalf("legacy tax-subject default=%d err=%v", fullYear, err)
 	}
-	if err = s.DB.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 15 {
+	if err = s.DB.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 16 {
 		t.Fatalf("schema version=%d err=%v", version, err)
 	}
 }
@@ -603,7 +603,7 @@ func TestV11ToV15TaxAndTrashMigrationPreservesExistingJournal(t *testing.T) {
 	if e = reopened.DB.QueryRow("SELECT retention_days FROM trash_settings WHERE id=1").Scan(&retention); e != nil {
 		t.Fatal(e)
 	}
-	if entries != 2 || version != 15 || rules != 2 || retention != 30 {
+	if entries != 2 || version != 16 || rules != 2 || retention != 30 {
 		t.Fatalf("migration state entries=%d version=%d rules=%d retention=%d", entries, version, rules, retention)
 	}
 }

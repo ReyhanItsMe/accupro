@@ -10,8 +10,6 @@ jobs:
   android:
     runs-on: ubuntu-latest
     env:
-      ACCU_PUBLIC_KEY_HEX: ${{ vars.ACCU_PUBLIC_KEY_HEX || secrets.ACCU_PUBLIC_KEY_HEX }}
-      VITE_ADMIN_WHATSAPP: ${{ vars.VITE_ADMIN_WHATSAPP }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,19 +39,17 @@ jobs:
       - uses: android-actions/setup-android@v4
       - name: Install Android SDK + NDK
         run: sdkmanager --install 'ndk;27.2.12479018' 'platforms;android-35' 'build-tools;35.0.0'
-      - name: Validate public key and Android project
+      - name: Validate Android project
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$ACCU_PUBLIC_KEY_HEX" =~ ^[a-fA-F0-9]{64}$ ]] || { echo 'Set ACCU_PUBLIC_KEY_HEX to the operator PUBLIC key only'; exit 1; }
           [[ -f android/app/build.gradle && -f android/gradlew ]] || { echo 'Capacitor Android source is missing from the checkout; commit the android/ project.'; exit 1; }
-          # The public key is compiled into the Go mobile binary later in this workflow.
       - name: Remove obsolete files from CI checkout
         shell: bash
         run: |
           # Uploading a source ZIP to an existing branch does not delete old tracked files.
           # Remove legacy auth/Rust tests and implementation files from the ephemeral checkout;
-          # the current project uses local licensing with a Capacitor + Go backend.
+          # the current project is a local-only Capacitor + Go backend.
           rm -f -- \
             tests/auth.test.mjs \
             tests/license-gate.test.mjs \
@@ -89,15 +85,7 @@ jobs:
           cd ..
           export PATH="$(GOMEMLIMIT=256MiB go env GOPATH)/bin:$PATH"
           GOMEMLIMIT=256MiB GOFLAGS=-p=2 gomobile init
-      - name: Generate and verify embedded license public key
-        working-directory: backend-go
-        env:
-          ACCU_PUBLIC_KEY: ${{ vars.ACCU_PUBLIC_KEY_HEX || secrets.ACCU_PUBLIC_KEY_HEX }}
-        run: |
-          set -euo pipefail
-          GOMEMLIMIT=256MiB go run gen_key.go
-          GOMEMLIMIT=256MiB go test -p 2 -tags=accupro_release_key ./mobile
-      - name: Bind Go mobile AAR with embedded key
+      - name: Bind Go mobile AAR
         shell: bash
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
@@ -107,7 +95,7 @@ jobs:
           export PATH="$(GOMEMLIMIT=256MiB go env GOPATH)/bin:$PATH"
           mkdir -p android/app/libs
           cd backend-go
-          GOMEMLIMIT=256MiB GOFLAGS='-p=2 -tags=accupro_release_key' gomobile bind -target=android/arm64 -androidapi=23 -javapkg=com.accupro.gobackend -o ../android/app/libs/accupro-backend.aar ./mobile
+          GOMEMLIMIT=256MiB GOFLAGS='-p=2' gomobile bind -target=android/arm64 -androidapi=23 -javapkg=com.accupro.gobackend -o ../android/app/libs/accupro-backend.aar ./mobile
       - name: Sync Capacitor and assemble release APK
         run: |
           npx cap sync android

@@ -38,7 +38,7 @@ type Snapshot struct {
 }
 
 // Ordered by foreign-key dependency. This is the complete non-secret financial schema;
-// license/security/migration markers deliberately remain bound to the current device.
+// security/migration markers deliberately remain bound to the current device.
 type snapshotModule struct{ name, columns string }
 
 var snapshotModules = []snapshotModule{

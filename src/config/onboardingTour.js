@@ -162,7 +162,7 @@ export const ONBOARDING_STEPS = [
     path: '/notifications',
     target: 'notifications-page',
     title: 'Jatuh tempo dan pengingat',
-    description: 'Atur pengingat lokal untuk invoice/tagihan, lisensi, dan cadangan. Pilih hari serta jam; pilihan awal jatuh tempo adalah H-1 dan hari itu pukul 09.00. Saat AccuPro terkunci, notifikasi tetap generik tanpa nama pelanggan atau pemasok.',
+    description: 'Atur pengingat lokal untuk invoice/tagihan dan cadangan. Pilih hari serta jam; pilihan awal jatuh tempo adalah H-1 dan hari itu pukul 09.00. Saat AccuPro terkunci, notifikasi tetap generik tanpa nama pelanggan atau pemasok.',
   },
   {
     path: '/payroll',
@@ -239,7 +239,7 @@ export const ONBOARDING_STEPS = [
   {
     path: '/settings',
     target: 'settings-page',
-    title: 'Setelan dan lisensi',
+    title: 'Setelan',
     description: 'Temukan pengaturan profil usaha, tahun buku, format, data, dan keamanan perangkat.',
   },
   {

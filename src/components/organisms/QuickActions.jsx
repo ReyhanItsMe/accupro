@@ -157,8 +157,9 @@ export default function QuickActions({ onUnavailable }) {
         </motion.div>
       ) : (
         // Geser horizontal; scrollbar disembunyikan
-        <div className="-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="grid w-max auto-cols-[64px] grid-flow-col grid-rows-2 gap-x-3 gap-y-4">
+        // Di layar lebar (md ke atas) semua ikon tampil dalam grid yang membungkus, tidak perlu digeser.
+        <div className="-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:overflow-visible md:px-0 md:pb-0">
+          <div className="grid w-max auto-cols-[64px] grid-flow-col grid-rows-2 gap-x-3 gap-y-4 md:w-full md:grid-flow-row md:grid-cols-6 md:grid-rows-none xl:grid-cols-8">
             {visible.map((action) => (
               <ActionTile key={action.id} action={action} onTrigger={onUnavailable} />
             ))}

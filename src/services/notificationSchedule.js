@@ -1,5 +1,4 @@
 export const DUE_REMINDER_OFFSETS = Object.freeze([7, 3, 1, 0])
-export const LICENSE_REMINDER_OFFSETS = Object.freeze([30, 7, 3, 1, 0])
 export const DEFAULT_REMINDER_SETTINGS = Object.freeze({
   enabled: true,
   dueReminders: true,
@@ -7,8 +6,6 @@ export const DEFAULT_REMINDER_SETTINGS = Object.freeze({
   payableReminders: true,
   dueOffsets: Object.freeze([1, 0]),
   reminderTime: '09:00',
-  licenseReminders: true,
-  licenseOffsets: Object.freeze([7, 3, 1, 0]),
   backupReminders: true,
   backupIntervalDays: 30,
 })
@@ -37,8 +34,6 @@ export function normalizeReminderSettings(raw = {}) {
     payableReminders: settings.payableReminders !== false,
     dueOffsets: normalizedOffsets(settings.dueOffsets, DUE_REMINDER_OFFSETS, DEFAULT_REMINDER_SETTINGS.dueOffsets),
     reminderTime: validTime(settings.reminderTime),
-    licenseReminders: settings.licenseReminders !== false,
-    licenseOffsets: normalizedOffsets(settings.licenseOffsets, LICENSE_REMINDER_OFFSETS, DEFAULT_REMINDER_SETTINGS.licenseOffsets),
     backupReminders: settings.backupReminders !== false,
     backupIntervalDays: Math.max(7, Math.min(365, Math.round(Number(settings.backupIntervalDays) || DEFAULT_REMINDER_SETTINGS.backupIntervalDays))),
   }
@@ -112,34 +107,6 @@ function appendDueReminders(notifications, items, kind, settings, now, appLocked
   }
 }
 
-function expiryDate(expiresAt) {
-  if (typeof expiresAt === 'number' && Number.isFinite(expiresAt)) {
-    return new Date(expiresAt < 10_000_000_000 ? expiresAt * 1000 : expiresAt)
-  }
-  if (typeof expiresAt === 'string' && expiresAt.trim()) {
-    const parsed = new Date(expiresAt)
-    return Number.isNaN(parsed.getTime()) ? null : parsed
-  }
-  return null
-}
-
-function appendLicenseReminders(notifications, licenseStatus, settings, now, appLocked) {
-  const expires = expiryDate(licenseStatus?.expires_at)
-  if (!expires || Number.isNaN(expires.getTime()) || !settings.licenseOffsets.length) return
-  for (const daysBefore of settings.licenseOffsets) {
-    const at = reminderDate(expires, daysBefore, settings.reminderTime)
-    if (at <= now) continue
-    const when = daysBefore === 0 ? 'hari ini' : `dalam ${daysBefore} hari`
-    notifications.push({
-      id: notificationId(`license:${expires.getTime()}:${daysBefore}`),
-      title: appLocked ? LOCKED_TITLE : 'Pengingat lisensi AccuPro',
-      body: appLocked ? LOCKED_BODY : `Lisensi AccuPro berakhir ${when} (${dateLabel(expires)}). Buka Setelan untuk melihat pilihan perpanjangan.`,
-      schedule: { at, allowWhileIdle: true },
-      extra: { category: 'license', path: '/settings' },
-    })
-  }
-}
-
 export function nextBackupReminder(settings, now = new Date()) {
   const config = normalizeReminderSettings(settings)
   const startedAt = Number(settings?.backupReminderStartedAt)
@@ -175,7 +142,6 @@ function appendBackupReminder(notifications, settings, now, appLocked) {
 export function buildLocalNotificationSchedule({
   receivables = [],
   payables = [],
-  licenseStatus = null,
   settings = {},
   now = new Date(),
   appLocked = false,
@@ -188,7 +154,6 @@ export function buildLocalNotificationSchedule({
     appendDueReminders(notifications, receivables, 'AR', config, current, appLocked)
     appendDueReminders(notifications, payables, 'AP', config, current, appLocked)
   }
-  if (config.licenseReminders) appendLicenseReminders(notifications, licenseStatus, config, current, appLocked)
   appendBackupReminder(notifications, { ...settings, ...config }, current, appLocked)
   return notifications.sort((a, b) => a.schedule.at - b.schedule.at || a.id - b.id)
 }

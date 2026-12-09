@@ -2,6 +2,53 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.1.5] - 2026-11-30
+
+Sistem lisensi dan langganan dihapus. AccuPro sekarang gratis dengan semua fitur terbuka, tanpa aktivasi. Yang dihapus: gerbang lisensi di backend dan frontend, halaman aktivasi dan daftar harga (`/pricelist`), kartu lisensi dan tombol perpanjang di Pengaturan, banner lisensi berakhir di Beranda, pengingat lisensi di notifikasi, serta kunci publik yang ditanam lewat CI (`ACCU_PUBLIC_KEY_HEX`, `gen_key.go`, `cmd/keygen`, `cmd/mint_license`). Tabel `license_state` tetap ada di skema lama karena migrasi tidak diubah, tetapi tidak dipakai lagi.
+
+Pengaturan menampilkan "Gratis, tanpa langganan". PIN tetap opsional. ID paket `com.prixmastudio.accupro` tidak berubah.
+
+Status: belum dibangun APK dan belum diuji di perangkat. Lihat `RELEASE_STATUS_KASIR.md`.
+
+## [1.1.4] - 2026-11-30
+
+Tampilan kini responsif untuk tablet dan Chromebook. Di layar 1024 px ke atas, sidebar tetap terlihat di kiri dan tombol ☰ disembunyikan. Di bawah itu, sidebar tetap berupa drawer. Lebar konten bertambah di layar md dan xl. Menu Cepat di layar lebar tampil sebagai grid yang membungkus, bukan strip yang terpotong. Layout kasir dua kolom mulai dari xl. Ponsel tidak berubah.
+
+Status: belum diuji di tablet atau Chromebook sungguhan. Pengujian dilakukan di Chromium headless dengan respons backend yang di-mock. Lihat `RELEASE_STATUS_KASIR.md`.
+
+## [1.1.3] - 2026-11-30
+
+Menu Toko kini berada di sidebar utama sebagai beberapa item di bawah seksi "Toko": Kasir, Produk & stok, Riwayat transaksi, Shift & kas, Pelanggan & piutang, Laporan kasir, dan Pengaturan toko. Tiap halaman punya rute sendiri di bawah `/shop`. Rute `/kasir` tidak ada dan label "Mode toko" dihapus.
+
+Setiap halaman Toko punya banner WebP sendiri (dibuat ulang dari enam gambar yang diunggah pengguna). Banner Pengaturan dibuat dengan generator, bukan dari unggahan. Wallpaper dan logo sumber PNG di `src` diganti WebP.
+
+Kode backend Toko dipindah ke paket `internal/shop` dan perintahnya ke `handlers/shop_commands.go`. Perilaku tidak berubah. Paket `services` tinggal 17 berkas (dari 36 termasuk tes), dan logika pembukuan dan persediaan tetap satu implementasi lewat `services/shop_bridge.go`.
+
+Status: belum diuji di perangkat, belum dibangun APK, dan ESC/POS Bluetooth, plugin Android, backup v27, serta tes beban belum dikerjakan. Lihat `RELEASE_STATUS_KASIR.md`.
+
+## [1.1.2] - 2026-11-30
+
+Kasir di `/shop` kini memiliki UI untuk semua fitur backend yang sudah ada: barcode paket, harga grosir (maks 3 tier), promo, kategori, pelanggan, pembayaran CREDIT (piutang), keranjang tahan, retur sebagian, shift dan kas, laporan kasir, serta pengaturan dan PPN (nonaktif secara default).
+
+Status: belum diuji di perangkat, belum dibangun APK, dan ESC/POS Bluetooth, plugin Android, backup v27, serta tes beban belum dikerjakan. Lihat `RELEASE_STATUS_KASIR.md`.
+
+## [1.1.0] - 2026-11-30
+
+Modul Toko/Kasir masuk di 1.1.0 dalam kondisi **sebagian**. Belum semua fitur brief selesai, dan belum ada APK yang dibangun atau diuji di perangkat. Lihat `RELEASE_STATUS_KASIR.md` untuk status per milestone.
+
+### Added
+- Migrasi skema v16 (aditif): tabel kasir untuk kategori, pelanggan, shift, produk, barcode, harga grosir, promo, aturan pajak, penjualan, pembayaran, retur, keranjang tahan, kas shift, dan pergerakan stok kasir. Lihat `docs/kasir-schema.md`.
+- Cadangan `accupro-go-v21.enc.pre-v16.bak` dibuat satu kali sebelum upgrade dari skema di bawah v16. Cadangan tidak pernah ditimpa.
+- Layanan backend kasir: produk dengan validasi, stok masuk, penjualan dengan idempotensi dan jurnal, riwayat, dan pembatalan penjualan dengan pemulihan stok FIFO.
+- Layar kasir di menu Toko / Kasir (rute `/shop`): pencarian dan scan barcode, keranjang, diskon total, pembayaran multi-metode (tunai, transfer, QRIS, kartu debit), riwayat dengan pembatalan, serta produk dan stok masuk.
+
+### Changed
+- Rute `/shop` sekarang menampilkan kasir, bukan halaman Coming Soon. Tautan "Toko / Kasir" di sidebar (saat mode toko aktif) membuka `/shop`.
+- Refaktor internal `PostInventory` menjadi helper yang dipakai ulang. Pesan galat dan urutan pengecekan tidak berubah.
+
+### Not yet available
+- Struk ESC/POS, cetak Bluetooth, kamera scan, backup v27, retur, shift, pelanggan, piutang, PPN aktif, metode kredit, harga grosir, promo, dan kategori.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added

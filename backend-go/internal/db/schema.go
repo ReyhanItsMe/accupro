@@ -29,7 +29,7 @@ func (s *Store) Migrate() error {
 	if err := s.DB.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 15 {
+	if version > 16 {
 		return fmt.Errorf("future schema %d", version)
 	}
 	if version > 0 && version < 4 {
@@ -243,6 +243,20 @@ CREATE TABLE IF NOT EXISTS trash_journal_links(item_id TEXT NOT NULL REFERENCES 
 CREATE INDEX IF NOT EXISTS idx_trash_expiry ON trash_items(purge_at);
 CREATE INDEX IF NOT EXISTS idx_trash_journal_links_item ON trash_journal_links(item_id);
 PRAGMA user_version=15;`); err != nil {
+			return err
+		}
+		if err = tx.Commit(); err != nil {
+			return err
+		}
+	}
+	// v16 is additive: cashier tables and settings only. Existing rows, accounts and journals are untouched.
+	if version < 16 {
+		tx, err := s.DB.Begin()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if err = migrateShopV16(tx); err != nil {
 			return err
 		}
 		if err = tx.Commit(); err != nil {

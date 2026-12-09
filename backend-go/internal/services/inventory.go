@@ -62,6 +62,113 @@ type inventoryLayer struct {
 	Qty, Unit int64
 }
 
+// sqlRunner is satisfied by *sql.DB and *sql.Tx so the same costing rules serve single-item posting
+// and the multi-item cashier sale that runs inside one transaction.
+type sqlRunner interface {
+	Exec(query string, args ...any) (sql.Result, error)
+	Query(query string, args ...any) (*sql.Rows, error)
+	QueryRow(query string, args ...any) *sql.Row
+}
+
+// inventoryConsumeCost prices removing qty units of item without writing anything.
+// It returns the cost and, for FIFO, the layers that applyInventoryTx must decrement.
+func inventoryConsumeCost(q sqlRunner, item InventoryItem, qty int64) (int64, []inventoryLayer, error) {
+	if item.Quantity < qty {
+		return 0, nil, errors.New("Stok tidak cukup")
+	}
+	var cost int64
+	var consumed []inventoryLayer
+	if item.Method == "AVERAGE" {
+		if qty == item.Quantity {
+			cost = item.TotalCost
+		} else {
+			n := new(big.Int).Mul(big.NewInt(item.TotalCost), big.NewInt(qty))
+			cost = n.Div(n, big.NewInt(item.Quantity)).Int64()
+		}
+	} else {
+		rows, err := q.Query("SELECT id,remaining_qty,unit_cost FROM inventory_layers WHERE item_id=? AND remaining_qty>0 ORDER BY purchased_at,id", item.ID)
+		if err != nil {
+			return 0, nil, err
+		}
+		remaining := qty
+		for rows.Next() {
+			var layer inventoryLayer
+			if err = rows.Scan(&layer.ID, &layer.Qty, &layer.Unit); err != nil {
+				rows.Close()
+				return 0, nil, err
+			}
+			use := layer.Qty
+			if use > remaining {
+				use = remaining
+			}
+			if use > 0 {
+				cost += use * layer.Unit
+				consumed = append(consumed, inventoryLayer{ID: layer.ID, Qty: use})
+			}
+			remaining -= use
+			if remaining == 0 {
+				break
+			}
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return 0, nil, err
+		}
+		if remaining != 0 {
+			return 0, nil, errors.New("Lapisan FIFO tidak cocok dengan jumlah stok")
+		}
+	}
+	if cost <= 0 || cost > item.TotalCost {
+		return 0, nil, errors.New("Nilai HPP tidak konsisten dengan persediaan")
+	}
+	return cost, consumed, nil
+}
+
+// applyInventoryTx updates quantity, value and FIFO layers for one item inside the caller's transaction.
+// The guarded UPDATEs fail if another write changed the item after it was priced.
+func applyInventoryTx(tx *sql.Tx, item InventoryItem, kind string, qty, cost, unitPrice int64, consumed []inventoryLayer, date string) error {
+	if kind == "PURCHASE" {
+		if _, err := tx.Exec("UPDATE inventory_items SET quantity=quantity+?,total_cost=total_cost+? WHERE id=?", qty, cost, item.ID); err != nil {
+			return err
+		}
+		if item.Method == "FIFO" {
+			if _, err := tx.Exec("INSERT INTO inventory_layers(id,item_id,remaining_qty,unit_cost,purchased_at) VALUES(?,?,?,?,?)", uuid.NewString(), item.ID, qty, unitPrice, date); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	result, err := tx.Exec("UPDATE inventory_items SET quantity=quantity-?,total_cost=total_cost-? WHERE id=? AND quantity>=? AND total_cost>=?", qty, cost, item.ID, qty, cost)
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return errors.New("Stok berubah; ulangi transaksi")
+	}
+	for _, layer := range consumed {
+		result, err = tx.Exec("UPDATE inventory_layers SET remaining_qty=remaining_qty-? WHERE id=? AND remaining_qty>=?", layer.Qty, layer.ID, layer.Qty)
+		if err != nil {
+			return err
+		}
+		n, err = result.RowsAffected()
+		if err != nil || n != 1 {
+			return errors.New("Lapisan FIFO berubah")
+		}
+	}
+	return nil
+}
+
+// insertInventoryMovementTx records one stock movement with a unique posting key.
+func insertInventoryMovementTx(tx *sql.Tx, itemID, kind string, qty, cost, sales int64, journalID, postingKey, date string) error {
+	_, err := tx.Exec("INSERT INTO inventory_movements(id,item_id,kind,quantity,total_cost,sales_amount,journal_id,posting_key,transaction_date) VALUES(?,?,?,?,?,?,?,?,?)", uuid.NewString(), itemID, kind, qty, cost, sales, journalID, postingKey, date)
+	return err
+}
+
 func PostInventory(c *sql.DB, id, kind, date, cashID, key string, qty, unitPrice int64) (any, error) {
 	if id == "" || (kind != "PURCHASE" && kind != "SALE") || !validDate(date) || !validKey(key) || qty <= 0 || unitPrice <= 0 || qty > safe/unitPrice {
 		return nil, errors.New("Transaksi persediaan tidak valid")
@@ -73,7 +180,7 @@ FROM inventory_items i WHERE i.id=? AND NOT EXISTS (SELECT 1 FROM trash_items t 
 		return nil, e
 	}
 	var last string
-	if e = c.QueryRow("SELECT COALESCE(MAX(transaction_date),'') FROM inventory_movements WHERE item_id=?", id).Scan(&last); e != nil {
+	if e = c.QueryRow(lastStockDateSQL, id, id).Scan(&last); e != nil {
 		return nil, e
 	}
 	if date < last {
@@ -88,53 +195,10 @@ FROM inventory_items i WHERE i.id=? AND NOT EXISTS (SELECT 1 FROM trash_items t 
 	cost := money
 	var consumed []inventoryLayer
 	if kind == "SALE" {
-		if item.Quantity < qty {
-			return nil, errors.New("Stok tidak cukup")
-		}
-		if item.Method == "AVERAGE" {
-			if qty == item.Quantity {
-				cost = item.TotalCost
-			} else {
-				n := new(big.Int).Mul(big.NewInt(item.TotalCost), big.NewInt(qty))
-				cost = n.Div(n, big.NewInt(item.Quantity)).Int64()
-			}
-		} else {
-			rows, err := c.Query("SELECT id,remaining_qty,unit_cost FROM inventory_layers WHERE item_id=? AND remaining_qty>0 ORDER BY purchased_at,id", id)
-			if err != nil {
-				return nil, err
-			}
-			remaining := qty
-			cost = 0
-			for rows.Next() {
-				var layer inventoryLayer
-				if err = rows.Scan(&layer.ID, &layer.Qty, &layer.Unit); err != nil {
-					rows.Close()
-					return nil, err
-				}
-				use := layer.Qty
-				if use > remaining {
-					use = remaining
-				}
-				if use > 0 {
-					cost += use * layer.Unit
-					consumed = append(consumed, inventoryLayer{ID: layer.ID, Qty: use})
-				}
-				remaining -= use
-				if remaining == 0 {
-					break
-				}
-			}
-			err = rows.Err()
-			rows.Close()
-			if err != nil {
-				return nil, err
-			}
-			if remaining != 0 {
-				return nil, errors.New("Lapisan FIFO tidak cocok dengan jumlah stok")
-			}
-		}
-		if cost <= 0 || cost > item.TotalCost {
-			return nil, errors.New("Nilai HPP tidak konsisten dengan persediaan")
+		var err error
+		cost, consumed, err = inventoryConsumeCost(c, item, qty)
+		if err != nil {
+			return nil, err
 		}
 	} else if item.Quantity > safe-qty || item.TotalCost > safe-cost {
 		return nil, errors.New("Persediaan melebihi batas aman")
@@ -143,49 +207,15 @@ FROM inventory_items i WHERE i.id=? AND NOT EXISTS (SELECT 1 FROM trash_items t 
 	if kind == "SALE" {
 		lines = []models.CreateEntry{{AccountID: cashID, Debit: money}, {AccountID: item.RevenueID, Credit: money}, {AccountID: item.COGSID, Debit: cost}, {AccountID: item.InventoryID, Credit: cost}}
 	}
-	moveID := uuid.NewString()
 	j, e := createJournalTagged(c, date, kind+" inventory "+item.SKU, lines, "", "", func(tx *sql.Tx, j models.Journal) error {
-		var err error
-		if kind == "PURCHASE" {
-			_, err = tx.Exec("UPDATE inventory_items SET quantity=quantity+?,total_cost=total_cost+? WHERE id=?", qty, cost, id)
-			if err != nil {
-				return err
-			}
-			if item.Method == "FIFO" {
-				_, err = tx.Exec("INSERT INTO inventory_layers(id,item_id,remaining_qty,unit_cost,purchased_at) VALUES(?,?,?,?,?)", uuid.NewString(), id, qty, unitPrice, date)
-				if err != nil {
-					return err
-				}
-			}
-		} else {
-			result, e := tx.Exec("UPDATE inventory_items SET quantity=quantity-?,total_cost=total_cost-? WHERE id=? AND quantity>=? AND total_cost>=?", qty, cost, id, qty, cost)
-			if e != nil {
-				return e
-			}
-			n, e := result.RowsAffected()
-			if e != nil {
-				return e
-			}
-			if n != 1 {
-				return errors.New("Stok berubah; ulangi transaksi")
-			}
-			for _, layer := range consumed {
-				result, e = tx.Exec("UPDATE inventory_layers SET remaining_qty=remaining_qty-? WHERE id=? AND remaining_qty>=?", layer.Qty, layer.ID, layer.Qty)
-				if e != nil {
-					return e
-				}
-				n, e = result.RowsAffected()
-				if e != nil || n != 1 {
-					return errors.New("Lapisan FIFO berubah")
-				}
-			}
+		if err := applyInventoryTx(tx, item, kind, qty, cost, unitPrice, consumed, date); err != nil {
+			return err
 		}
 		sales := int64(0)
 		if kind == "SALE" {
 			sales = money
 		}
-		_, err = tx.Exec("INSERT INTO inventory_movements(id,item_id,kind,quantity,total_cost,sales_amount,journal_id,posting_key,transaction_date) VALUES(?,?,?,?,?,?,?,?,?)", moveID, id, kind, qty, cost, sales, j.ID, "stock:"+key, date)
-		return err
+		return insertInventoryMovementTx(tx, id, kind, qty, cost, sales, j.ID, "stock:"+key, date)
 	})
 	if e != nil {
 		return nil, e
