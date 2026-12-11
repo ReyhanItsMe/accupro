@@ -1,0 +1,327 @@
+name: AccuPro release build
+# Satu workflow untuk semua rilis. Satu DRAFT release berisi 6 file:
+#   1. APK Android (signed)
+#   2. Windows installer (.exe, NSIS x64)
+#   3. Linux AppImage (x64)
+#   4. Linux .deb (x64)
+#   5. accupro-v<versi>.zip (kode sumber)
+#   6. accupro-v<versi>.7z  (isi sama dengan zip)
+# iOS dan macOS tidak didukung.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Resolve and verify app version
+        id: version
+        shell: bash
+        run: |
+          version="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')).version")"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v${version}" ]]; then
+            echo "Release tag $GITHUB_REF_NAME does not match package version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.5'
+          cache-dependency-path: backend-go/go.sum
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      # Keep Gradle distribution and resolved Maven dependencies across CI runs.
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v4
+      - name: Install Android SDK + NDK
+        run: sdkmanager --install 'ndk;27.2.12479018' 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Validate Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -f android/app/build.gradle && -f android/gradlew ]] || { echo 'Capacitor Android source is missing from the checkout; commit the android/ project.'; exit 1; }
+      - name: Remove obsolete files from CI checkout
+        shell: bash
+        run: |
+          # Uploading a source ZIP to an existing branch does not delete old tracked files.
+          # Remove legacy auth/Rust tests and implementation files from the ephemeral checkout;
+          # the current project is a local-only Capacitor + Go backend.
+          rm -f -- \
+            tests/auth.test.mjs \
+            tests/license-gate.test.mjs \
+            tests/pricing.test.mjs \
+            tests/tauri-scaffold.test.mjs \
+            src/services/authService.js \
+            src/hooks/useAuth.js \
+            src/pages/auth/LoginPage.jsx \
+            src/pages/auth/AuthCallbackPage.jsx \
+            src/pages/settings/CloudPage.jsx
+      - name: Frontend / Go checks
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+          cd backend-go
+          GOMEMLIMIT=256MiB go mod tidy
+          GOMEMLIMIT=256MiB go build -p 2 ./...
+          GOMEMLIMIT=256MiB go test -p 2 ./...
+      - name: Install Go mobile tools
+        shell: bash
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: |
+          set -euo pipefail
+          GOMEMLIMIT=256MiB go install -p 2 golang.org/x/mobile/cmd/gomobile@v0.0.0-20250408133729-978277e7eaf7
+          GOMEMLIMIT=256MiB go install -p 2 golang.org/x/mobile/cmd/gobind@v0.0.0-20250408133729-978277e7eaf7
+          cd backend-go
+          # gobind resolves this package from backend-go/go.mod, not from the tool install.
+          GOMEMLIMIT=256MiB go list -p 2 golang.org/x/mobile/bind
+          cd ..
+          export PATH="$(GOMEMLIMIT=256MiB go env GOPATH)/bin:$PATH"
+          GOMEMLIMIT=256MiB GOFLAGS=-p=2 gomobile init
+      - name: Bind Go mobile AAR
+        shell: bash
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: |
+          set -euo pipefail
+          export PATH="$(GOMEMLIMIT=256MiB go env GOPATH)/bin:$PATH"
+          mkdir -p android/app/libs
+          cd backend-go
+          GOMEMLIMIT=256MiB GOFLAGS='-p=2' gomobile bind -target=android/arm64 -androidapi=23 -javapkg=com.accupro.gobackend -o ../android/app/libs/accupro-backend.aar ./mobile
+      - name: Sync Capacitor and assemble release APK
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          # Maven Central sometimes responds 429 to fresh GitHub runners. Retry
+          # only that transient rate limit; fail immediately on compile/config errors.
+          set -o pipefail
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/accupro-gradle-attempt-$attempt.log"
+            if ./gradlew --no-daemon --max-workers=2 assembleRelease 2>&1 | tee "$log"; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eq 'status code 429|Too Many Requests' "$log"; then
+              echo 'Gradle failed for a reason other than a transient Maven 429 (or retries exhausted).'
+              exit 1
+            fi
+            delay=$((attempt * 45))
+            echo "Maven rate limit (429); retry $((attempt + 1))/3 in ${delay}s."
+            sleep "$delay"
+          done
+      - name: Sign Android APK
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [[ -n "$KEYSTORE_BASE64" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]] || { echo 'Missing Android signing secrets'; exit 1; }
+          APK_NAME="AccuPro-${APP_VERSION}-go-capacitor.apk"
+          trap 'rm -f release.keystore aligned.apk' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > release.keystore
+          chmod 600 release.keystore
+          RAW_APK="$(find android/app/build/outputs/apk/release -name '*.apk' -type f -print -quit)"
+          [[ -n "$RAW_APK" ]]
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f 4 "$RAW_APK" aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks release.keystore --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEY_PASSWORD --out "$APK_NAME" aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK_NAME"
+          sha256sum "$APK_NAME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AccuPro-${{ steps.version.outputs.version }}-android
+          path: AccuPro-${{ steps.version.outputs.version }}-go-capacitor.apk
+          if-no-files-found: error
+
+  desktop-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.5'
+          cache-dependency-path: backend-go/go.sum
+      - name: Resolve and verify app version
+        id: version
+        run: |
+          version="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')).version")"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v${version}" ]]; then
+            echo "Release tag $GITHUB_REF_NAME does not match package version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Install dependencies
+        run: npm ci
+      - name: Build desktop backend and web bundle
+        run: |
+          npm run desktop:backend
+          npm run desktop:web
+      - name: Package Windows installer
+        env:
+          # Tanpa sertifikat kode, jadi jangan mencari identitas penandatangan.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win nsis --x64 --publish never
+      - name: Name Windows installer
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          installer="$(find release -maxdepth 1 -name '*.exe' -type f -print -quit)"
+          [[ -n "$installer" ]]
+          mv "$installer" "release/AccuPro-${APP_VERSION}-windows-x64-setup.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AccuPro-${{ steps.version.outputs.version }}-windows-x64
+          path: release/AccuPro-${{ steps.version.outputs.version }}-windows-x64-setup.exe
+          if-no-files-found: error
+
+  desktop-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.5'
+          cache-dependency-path: backend-go/go.sum
+      - name: Resolve and verify app version
+        id: version
+        shell: bash
+        run: |
+          version="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')).version")"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v${version}" ]]; then
+            echo "Release tag $GITHUB_REF_NAME does not match package version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Install dependencies
+        run: npm ci
+      - name: Build desktop backend and web bundle
+        run: |
+          npm run desktop:backend
+          npm run desktop:web
+      - name: Package Linux AppImage and deb
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --linux AppImage deb --x64 --publish never
+      - name: Name Linux packages
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          appimage="$(find release -maxdepth 1 -name '*.AppImage' -type f -print -quit)"
+          deb="$(find release -maxdepth 1 -name '*.deb' -type f -print -quit)"
+          [[ -n "$appimage" && -n "$deb" ]]
+          mv "$appimage" "release/AccuPro-${APP_VERSION}-linux-x64.AppImage"
+          mv "$deb" "release/AccuPro-${APP_VERSION}-linux-x64.deb"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AccuPro-${{ steps.version.outputs.version }}-linux-x64
+          path: |
+            release/AccuPro-${{ steps.version.outputs.version }}-linux-x64.AppImage
+            release/AccuPro-${{ steps.version.outputs.version }}-linux-x64.deb
+          if-no-files-found: error
+
+  source-archives:
+    # Zip dan 7z dibuat dari commit yang sama (git archive), jadi isinya pasti sama.
+    # .env.termux dan dev.sh dikecualikan, sama seperti zip rilis sebelumnya.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolve and verify app version
+        id: version
+        shell: bash
+        run: |
+          version="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')).version")"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v${version}" ]]; then
+            echo "Release tag $GITHUB_REF_NAME does not match package version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build zip and 7z from the same tree
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y p7zip-full >/dev/null
+          out="accupro-v${APP_VERSION}"
+          mkdir -p source-out stage
+          git archive --format=tar --prefix=accupro/ -o "stage/${out}.tar" HEAD -- . ':(exclude).env.termux' ':(exclude)dev.sh'
+          tar -xf "stage/${out}.tar" -C stage
+          (cd stage && 7z a -tzip "../source-out/${out}.zip" accupro >/dev/null)
+          (cd stage && 7z a -t7z "../source-out/${out}.7z" accupro >/dev/null)
+          # Verifikasi: gradlew harus executable, dan kedua arsip tidak boleh membawa file rahasia.
+          unzip -Z1 "source-out/${out}.zip" | sort > zip-list.txt
+          7z l "source-out/${out}.7z" | awk '{print $NF}' | sort > 7z-list.txt
+          grep -qx 'accupro/android/gradlew' zip-list.txt
+          if grep -Eq '(^|/)\.env\.termux$|(^|/)dev\.sh$' zip-list.txt; then echo 'Excluded file leaked into zip'; exit 1; fi
+          unzip -Zl "source-out/${out}.zip" | grep 'android/gradlew$' | grep -q -- '-rwxr-xr-x'
+          echo "zip entries: $(wc -l < zip-list.txt)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AccuPro-${{ steps.version.outputs.version }}-source
+          path: |
+            source-out/accupro-v${{ steps.version.outputs.version }}.zip
+            source-out/accupro-v${{ steps.version.outputs.version }}.7z
+          if-no-files-found: error
+
+  draft-release:
+    # Hanya untuk tag. Membuat (atau memperbarui) satu draft release dengan 6 file.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [android, desktop-windows, desktop-linux, source-archives]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: AccuPro-*
+          path: dist-release
+          merge-multiple: true
+      - name: List release files
+        run: ls -la dist-release
+      - name: Create draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: AccuPro ${{ github.ref_name }}
+          draft: true
+          prerelease: false
+          files: |
+            dist-release/*.apk
+            dist-release/*.exe
+            dist-release/*.AppImage
+            dist-release/*.deb
+            dist-release/*.zip
+            dist-release/*.7z
+          fail_on_unmatched_files: true
+          generate_release_notes: true

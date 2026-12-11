@@ -2,6 +2,17 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.5.0] - 2026-12-11
+
+Fitur baru: **AccuPro di Windows dan Linux** (Electron), dan satu draft release untuk semua platform.
+
+- Installer **Windows** (`.exe`) dan paket **Linux** (`.AppImage` dan `.deb`) untuk x64. Aplikasi desktop memakai data dan backend yang sama dengan versi Android. Data disimpan terenkripsi dengan kunci dari penyimpanan kunci sistem (GNOME Keyring atau KWallet di Linux).
+- Tampilan menyesuaikan orientasi dan lebar layar: layar sempit, tablet, landscape, dan jendela desktop yang diperkecil.
+- Satu workflow `build.yml` membuat 6 file dalam satu draft release: APK Android, `.exe` Windows, `.AppImage` Linux, `.deb` Linux, serta `accupro-v1.5.0.zip` dan `accupro-v1.5.0.7z` (isi sama).
+- iOS dan macOS **tidak didukung**. Dinyatakan di dokumentasi dan halaman unduhan.
+
+Belum diuji di perangkat Windows dan Linux. Lihat `docs/RELEASE_STATUS_KASIR.md` (keputusan 50).
+
 ## [1.4.0] - 2026-12-11
 
 Fitur baru: **Pusat Bantuan** dengan penjelasan untuk setiap form, ditulis dengan bahasa sehari-hari.

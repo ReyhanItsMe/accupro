@@ -1,7 +1,8 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 
 export const nativePlugin = registerPlugin('AccuProNative')
-const devServerEnabled = import.meta.env?.DEV === true && import.meta.env?.VITE_ACCUPRO_BACKEND === 'http'
+// Backend Go lokal dipakai oleh server dev (VITE_ACCUPRO_BACKEND=http) dan oleh build desktop (Electron).
+const devServerEnabled = (import.meta.env?.DEV === true && import.meta.env?.VITE_ACCUPRO_BACKEND === 'http') || import.meta.env?.VITE_ACCUPRO_DESKTOP === '1'
 // Browser calls same-origin; Vite proxies /api to the local Go dev server.
 const DEV_URL = '/api/invoke'
 

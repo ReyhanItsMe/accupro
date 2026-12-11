@@ -73,12 +73,24 @@ test('file selection is app-branded while the actual file chooser stays OS-contr
   assert.match(picker, /type="file"[\s\S]*sr-only/)
 })
 
-test('signed APK stays attached to a draft release on version-tag builds', () => {
-  const workflow = read('.github/workflows/build-apk.yml')
+test('signed APK and all release files stay attached to one draft release on version-tag builds', () => {
+  const workflow = read('.github/workflows/build.yml')
   assert.match(workflow, /- name: Sign Android APK[\s\S]*?- uses: actions\/upload-artifact@v4/)
-  assert.match(workflow, /- name: Create draft release after successful signed APK\s+if: startsWith\(github\.ref, 'refs\/tags\/v'\)\s+uses: softprops\/action-gh-release@v2/)
+  assert.match(workflow, /draft-release:[\s\S]*?if: startsWith\(github\.ref, 'refs\/tags\/v'\)[\s\S]*?needs: \[android, desktop-windows, desktop-linux, source-archives\]/)
+  assert.match(workflow, /- name: Create draft release\s+uses: softprops\/action-gh-release@v2/)
   assert.match(workflow, /draft: true/)
-  assert.match(workflow, /files: AccuPro-\$\{\{ steps\.version\.outputs\.version \}\}-go-capacitor\.apk/)
+  for (const pattern of ['*.apk', '*.exe', '*.AppImage', '*.deb', '*.zip', '*.7z']) {
+    assert.ok(workflow.includes(`dist-release/${pattern}`), `release should include ${pattern}`)
+  }
   assert.match(workflow, /fail_on_unmatched_files: true/)
-  assert.ok(workflow.indexOf('Sign Android APK') < workflow.indexOf('Create draft release after successful signed APK'))
+  assert.ok(workflow.indexOf('Sign Android APK') < workflow.indexOf('draft-release:'))
+})
+
+test('source ZIP and 7z come from one git tree and exclude local secrets', () => {
+  const workflow = read('.github/workflows/build.yml')
+  assert.match(workflow, /git archive --format=tar --prefix=accupro\//)
+  assert.ok(workflow.includes(":(exclude).env.termux"))
+  assert.ok(workflow.includes(":(exclude)dev.sh"))
+  assert.match(workflow, /7z a -tzip/)
+  assert.match(workflow, /7z a -t7z/)
 })

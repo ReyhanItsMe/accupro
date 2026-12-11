@@ -37,8 +37,8 @@ test('Kotlin imports agree with the installed Capacitor Android API', () => {
   assert.match(read('android/app/src/main/AndroidManifest.xml'), /android:allowBackup="false"/)
   const gradle = read('android/app/build.gradle')
   assert.match(gradle, /applicationId "com\.prixmastudio\.accupro"/)
-  assert.match(gradle, /versionCode 1004000/)
-  assert.match(gradle, /versionName "1\.4\.0"/)
+  assert.match(gradle, /versionCode 1005000/)
+  assert.match(gradle, /versionName "1\.5\.0"/)
   assert.match(read('android/app/src/main/res/values/styles.xml'), /@drawable\/accupro_launch/)
   const image = readFileSync(new URL('../android/app/src/main/res/drawable-nodpi/accupro_launch.png', import.meta.url))
   assert.equal(image.readUInt32BE(16), 841)
@@ -49,13 +49,13 @@ test('Kotlin imports agree with the installed Capacitor Android API', () => {
       assert.ok(current.length > 100, `${density}/${name} is missing`)
     }
   }
-  const workflow = read('.github/workflows/build-apk.yml')
+  const workflow = read('.github/workflows/build.yml')
   assert.match(workflow, /branches: \[main\]/)
   assert.match(workflow, /draft: true/)
   assert.match(workflow, /gradle\/actions\/setup-gradle@v4/)
   assert.match(workflow, /for attempt in 1 2 3/)
   assert.match(workflow, /status code 429\|Too Many Requests/)
-  assert.ok(workflow.indexOf('Create draft release after successful signed APK') > workflow.indexOf('actions/upload-artifact@v4'))
+  assert.ok(workflow.indexOf('draft-release:') > workflow.indexOf('actions/upload-artifact@v4'))
 })
 
 test('a locked Android app opens biometric verification automatically and permits a PIN-only fallback', () => {

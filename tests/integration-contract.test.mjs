@@ -120,7 +120,7 @@ test('browser Go bridge is same-origin and Vite proxies it server-side', async (
 })
 
 test('CI prunes legacy Rust/auth tests left behind when a source ZIP is uploaded over an older branch', async () => {
-  const workflow = await read('../.github/workflows/build-apk.yml')
+  const workflow = await read('../.github/workflows/build.yml')
   const cleanup = workflow.indexOf('Remove obsolete files from CI checkout')
   const checks = workflow.indexOf('- name: Frontend / Go checks')
   assert.ok(cleanup >= 0 && checks > cleanup)

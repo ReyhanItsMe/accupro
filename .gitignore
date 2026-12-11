@@ -19,6 +19,8 @@ dist-ssr
 !.env.example
 # Non-secret local HTTP mode switch for Vite/Termux
 !.env.termux
+# Non-secret desktop (Electron) build mode
+!.env.desktop
 
 # Rust / Tauri / Gradle (hanya source kerangka yang disimpan)
 **/target/
@@ -84,3 +86,7 @@ backend-go/issued_licenses.csv
 
 # Skrip dev lokal (tidak ikut repo dan ZIP)
 /dev.sh
+
+# Desktop build output (dibangun ulang dengan npm run desktop:dist)
+desktop/bin/
+release/
