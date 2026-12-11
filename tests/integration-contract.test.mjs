@@ -97,7 +97,7 @@ test('2026 tax guidance separates ordinary refund duties, DTP exceptions, and PP
     read('../src/pages/tools/PayrollPage.jsx'),
     read('../src/pages/tools/TaxPage.jsx'),
     read('../src/pages/help/HelpPage.jsx'),
-    read('../RELEASE_STATUS_0.25.0.md'),
+    read('../docs/RELEASE_STATUS_0.25.0.md'),
   ])
   assert.match(payroll, /paling lambat akhir bulan berikutnya setelah masa pajak terakhir/)
   assert.match(payroll, /kelebihan DTP tidak dikembalikan kepada pegawai/)
@@ -105,8 +105,9 @@ test('2026 tax guidance separates ordinary refund duties, DTP exceptions, and PP
   assert.match(tax, /PP 20\/2026 berlaku 22 April 2026/)
   assert.match(tax, /dari usaha dan pekerjaan bebas \(final maupun nonfinal, termasuk luar negeri\)/)
   assert.match(tax, /Penggabungan omzet hanya untuk memeriksa kelayakan, bukan untuk menghitung pajak semua pihak sekaligus/)
-  assert.match(help, /bukan jatah per toko/)
-  assert.match(help, /dalam kondisi tertentu, omzet pasangan\/anak belum dewasa/)
+  assert.match(help, /Pajak final 0,5% dari omzet berlaku untuk usaha kecil yang memenuhi syarat/)
+  assert.match(help, /Dalam kondisi tertentu, omzet pasangan atau anak yang belum dewasa juga ikut digabung/)
+  assert.doesNotMatch(help, /PMK|DTP|PP 20|Pasal 17/)
   assert.match(release, /PMK 105\/2025/)
   assert.match(release, /Schema SQLite terbaru: v14/)
 })

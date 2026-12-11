@@ -10,6 +10,7 @@ import Button from '../../components/atoms/Button.jsx'
 import Checkbox from '../../components/atoms/Checkbox.jsx'
 import useConfirmDialog from '../../hooks/useConfirmDialog.jsx'
 import Skeleton from '../../components/atoms/Skeleton.jsx'
+import FormHelp from '../../components/molecules/FormHelp.jsx'
 
 const today = () => {
   const date = new Date()
@@ -180,13 +181,13 @@ export default function PayrollPage() {
 
     {!ready ? <p className="text-sm text-slate-600">Untuk mengelola gaji, buka aplikasi AccuPro di Android.</p> : <>
       <form onSubmit={add} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="font-bold">Karyawan baru</h2>
+        <h2 className="font-bold">Karyawan baru</h2><FormHelp id="payroll-employee" />
         <Input id="employee-name" label="Nama" value={newName} onChange={event => setNewName(event.target.value)} />
         <Button type="submit" disabled={!newName.trim()}>Tambah karyawan</Button>
       </form>
 
       <form onSubmit={post} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="font-bold">Catat gaji</h2>
+        <h2 className="font-bold">Catat gaji</h2><FormHelp id="payroll-salary" />
         <Select id="payroll-employee" label="Karyawan" value={employee} onChange={event => setEmployee(event.target.value)}>
           <option value="">Pilih karyawan</option>
           {employees.filter(row => row.is_active).map(row => <option key={row.id} value={row.id}>{row.name}</option>)}

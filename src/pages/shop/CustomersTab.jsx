@@ -6,6 +6,7 @@ import Button from '../../components/atoms/Button.jsx'
 import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import { METHOD_LABEL, todayISO, toInt, newKey } from './shopUtils.js'
+import FormHelp from '../../components/molecules/FormHelp.jsx'
 
 const PAY_METHODS = ['CASH', 'TRANSFER', 'QRIS', 'DEBIT']
 
@@ -110,7 +111,7 @@ export default function CustomersTab() {
     {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
 
     <form onSubmit={save} noValidate className="grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2">
-      <h2 className="font-bold text-slate-900 sm:col-span-2">{form.id ? 'Ubah pelanggan' : 'Pelanggan baru'}</h2>
+      <h2 className="font-bold text-slate-900 sm:col-span-2">{form.id ? 'Ubah pelanggan' : 'Pelanggan baru'}</h2><FormHelp id="shop-customer" className="sm:col-span-2" />
       <Input id="customer-name" label="Nama" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} maxLength={120} />
       <Input id="customer-phone" label="Telepon (opsional)" inputMode="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} maxLength={30} />
       <div className="sm:col-span-2"><Input id="customer-note" label="Catatan (opsional)" value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} maxLength={300} /></div>

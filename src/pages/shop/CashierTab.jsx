@@ -9,6 +9,7 @@ import Select from '../../components/atoms/Select.jsx'
 import ShopReceipt from './ShopReceipt.jsx'
 import { priceCart, baseQtyByProduct, SOURCE_LABEL } from './shopPricing.js'
 import { METHOD_OPTIONS, newKey, todayISO, toInt } from './shopUtils.js'
+import FormHelp from '../../components/molecules/FormHelp.jsx'
 
 /**
  * Layar kasir: cari atau scan barcode (satuan atau paket), keranjang, pelanggan (kredit), keranjang tahan, lalu bayar.
@@ -402,7 +403,7 @@ export default function CashierTab({ onSaved }) {
       </div>
 
       {showPayment && <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="font-bold text-slate-900">Pembayaran</h2>
+        <h2 className="font-bold text-slate-900">Pembayaran</h2><FormHelp id="shop-payment" />
         {payments.map((p, i) => <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
           <Select id={`pay-method-${i}`} label="Metode" value={p.method} onChange={e => updatePayment(i, { method: e.target.value })}>
             {methodOptions.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}

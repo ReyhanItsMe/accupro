@@ -6,6 +6,7 @@ import Button from '../../components/atoms/Button.jsx'
 import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import { formatTime, toInt } from './shopUtils.js'
+import FormHelp from '../../components/molecules/FormHelp.jsx'
 
 function Message({ error, message }) {
   return <>
@@ -92,7 +93,7 @@ export default function ShiftTab() {
   return <section aria-label="Shift kasir" className="space-y-4">
     <Message error={error} message={message} />
     {!state.open && <form onSubmit={e => { e.preventDefault(); void run(async () => { await callBackend('open_shop_shift', { cashier_label: label.trim(), opening_float: toInt(floatText), note: '' }); setLabel(''); setFloatText('') }, 'Shift dibuka.') }} noValidate className="grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2">
-      <h2 className="font-bold text-slate-900 sm:col-span-2">Buka shift</h2>
+      <h2 className="font-bold text-slate-900 sm:col-span-2">Buka shift</h2><FormHelp id="shop-shift-open" className="sm:col-span-2" />
       <Input id="shift-label" label="Nama kasir" value={label} onChange={e => setLabel(e.target.value)} maxLength={80} />
       <Input id="shift-float" label="Kas awal (Rp)" inputMode="numeric" value={floatText} onChange={e => setFloatText(e.target.value)} />
       <div className="sm:col-span-2"><Button type="submit" disabled={busy || label.trim().length < 1}>Buka shift</Button></div>
@@ -111,7 +112,7 @@ export default function ShiftTab() {
       </div>
 
       <form onSubmit={addMovement} noValidate className="grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2">
-        <h2 className="font-bold text-slate-900 sm:col-span-2">Kas masuk / keluar</h2>
+        <h2 className="font-bold text-slate-900 sm:col-span-2">Kas masuk / keluar</h2><FormHelp id="shop-cash" className="sm:col-span-2" />
         <Select id="cash-kind" label="Jenis" value={movement.kind} onChange={e => setMovement({ ...movement, kind: e.target.value })}>
           <option value="IN">Kas masuk</option>
           <option value="OUT">Kas keluar</option>
@@ -122,7 +123,7 @@ export default function ShiftTab() {
       </form>
 
       <form onSubmit={closeShift} noValidate className="grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2">
-        <h2 className="font-bold text-slate-900 sm:col-span-2">Tutup shift</h2>
+        <h2 className="font-bold text-slate-900 sm:col-span-2">Tutup shift</h2><FormHelp id="shop-shift-close" className="sm:col-span-2" />
         <Input id="shift-counted" label="Kas dihitung (Rp)" inputMode="numeric" value={counted} onChange={e => setCounted(e.target.value)} />
         <Input id="shift-close-note" label="Catatan (opsional)" value={closeNote} onChange={e => setCloseNote(e.target.value)} maxLength={300} />
         <div className="sm:col-span-2"><Button type="submit" variant="danger" disabled={busy}>Tutup shift</Button></div>

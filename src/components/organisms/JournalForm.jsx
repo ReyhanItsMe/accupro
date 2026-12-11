@@ -13,6 +13,7 @@ import Select from '../atoms/Select.jsx'
 import CurrencyInput from '../atoms/CurrencyInput.jsx'
 import { summarizeLines, validateJournal } from '../../utils/accountingValidator.js'
 import { formatRupiah } from '../../utils/formatters.js'
+import FormHelp from '../molecules/FormHelp.jsx'
 
 const EMPTY_LINE = { accountCode: '', debit: 0, credit: 0 }
 
@@ -80,7 +81,7 @@ export default function JournalForm({ accounts = [], onSubmit, onCancel, submitt
   const balanced = totalDebit > 0 && totalDebit === totalCredit
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4"><FormHelp id="journal-new" />
       {/* Detail jurnal */}
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-[170px_1fr]">

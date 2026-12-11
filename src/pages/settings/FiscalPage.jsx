@@ -13,6 +13,7 @@ import { mockAccounts } from '../../services/mockData.js'
 import { callBackend, isRealBackend } from '../../services/tauriBridge.js'
 import { formatRupiah } from '../../utils/formatters.js'
 import { showToast } from '../../hooks/useToast.js'
+import FormHelp from '../../components/molecules/FormHelp.jsx'
 
 const EMPTY = {}
 const LEGACY_CODES = { '1-1000': '1101', '1-1100': '1102', '1-1200': '1201', '1-1300': '1301', '2-1000': '2101', '3-1000': '3101', '4-1000': '4101', '5-1000': '5101', '5-2000': '5103', '5-3000': '5104' }
@@ -229,7 +230,7 @@ export default function FiscalPage() {
       <p>Saldo awal hanya untuk akun Neraca (aset, kewajiban, dan modal). Periksa pratinjau sebelum menyimpan; saldo awal akan menjadi satu jurnal pada hari pertama tahun buku dan hanya dapat dicatat sekali. Pendapatan dan beban dimulai dari nol.</p>
     </div>
     {ready && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 className="text-sm font-semibold">Periode buku</h2>
+      <h2 className="text-sm font-semibold">Periode buku</h2><FormHelp id="fiscal-period" />
       <Select label="Awal tahun buku" id="start-month" value={startMonth} disabled={loading || busy || fiscalLocked} onChange={event => setStartMonth(event.target.value)}>
         {Array.from({ length: 12 }, (_, index) => <option key={index} value={String(index + 1)}>{new Intl.DateTimeFormat('id-ID', { month: 'long' }).format(new Date(2026, index, 1))}</option>)}
       </Select>
@@ -246,7 +247,7 @@ export default function FiscalPage() {
     </section>}
     <form onSubmit={saveDraft} noValidate className="space-y-4">
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold">Saldo awal per akun · {year || '-'}</h2>{opening?.posted && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Sudah dicatat</span>}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold">Saldo awal per akun · {year || '-'}</h2><FormHelp id="fiscal-opening" />{opening?.posted && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Sudah dicatat</span>}</div>
         {balanceAccounts.map(account => {
           const key = keyFor(account)
           const current = draft[key] ?? { debit: 0, credit: 0 }

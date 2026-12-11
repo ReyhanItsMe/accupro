@@ -5,6 +5,7 @@ import SettingsHeader from '../../components/molecules/SettingsHeader.jsx'
 import ConfirmDialog from '../../components/atoms/ConfirmDialog.jsx'
 import { useSecurity, refreshSecurity, setBiometricSetting } from '../../hooks/useSecurity.js'
 import { callBackend, isTauri } from '../../services/tauriBridge.js'
+import FormHelp from '../../components/molecules/FormHelp.jsx'
 
 const pinInput = 'mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-blue-500'
 
@@ -74,7 +75,7 @@ export default function SecurityPage() {
       {!configured && <p className="mt-3 rounded-xl bg-blue-50 p-3 text-xs text-blue-800">Tanpa PIN, aplikasi langsung terbuka. Kamu dapat mengaktifkan keamanan kapan saja di halaman ini.</p>}
     </section>
     <form onSubmit={savePin} noValidate className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
-      <h2 className="flex items-center gap-2 font-bold"><FiLock className="text-blue-600" aria-hidden /> {configured ? 'Ganti PIN' : 'Aktifkan PIN (opsional)'}</h2>
+      <h2 className="flex items-center gap-2 font-bold"><FiLock className="text-blue-600" aria-hidden /> {configured ? 'Ganti PIN' : 'Aktifkan PIN (opsional)'}</h2><FormHelp id="security" />
       <p className="text-xs text-slate-600">{configured ? 'Gunakan PIN sekarang untuk menggantinya.' : 'Jika diaktifkan, PIN akan diminta saat aplikasi dibuka atau setelah dikunci. Kode pemulihan akan ditampilkan satu kali setelah PIN diaktifkan.'}</p>
       {configured && <label className="block text-sm">PIN saat ini<input required type="password" inputMode="numeric" autoComplete="off" value={oldPin} onChange={e => setOldPin(e.target.value)} className={pinInput} /></label>}
       <label className="block text-sm">PIN {configured ? 'baru' : 'pilihanmu'} (6–12 angka)<input required type="password" inputMode="numeric" pattern="[0-9]{6,12}" autoComplete="off" value={newPin} onChange={e => setNewPin(e.target.value)} className={pinInput} /></label>

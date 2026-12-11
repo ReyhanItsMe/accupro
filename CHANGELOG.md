@@ -2,19 +2,78 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.4.0] - 2026-12-11
+
+Fitur baru: **Pusat Bantuan** dengan penjelasan untuk setiap form, ditulis dengan bahasa sehari-hari.
+
+- Setiap form yang kurang jelas punya ikon (?) kecil di bawah judulnya. Ikon itu membuka tiga bagian: isi form, cara mengisi, dan fungsinya. Ada 38 form yang sudah dijelaskan, mulai dari Jurnal Baru, Penyesuaian, Penutupan buku, Gaji, Pajak, Stok, Aset, Kas dan bank, Kasir, Shift, Pelanggan, Pengaturan kasir, Kalkulator, Pembagian Keuntungan, dan Konversi Satuan.
+- Halaman **Pusat Bantuan** (`/help`) memuat bagian baru **Panduan per form** yang bisa dibuka dan dicari. Tautan di setiap ikon mengarah langsung ke penjelasan form tersebut.
+- Pertanyaan umum ditulis ulang tanpa istilah pajak dan nomor peraturan. Isinya tetap sama: saldo awal, cadangan, PIN, dan Scan Struk.
+
+Tidak ada perubahan data, skema, atau kode Go. Penjelasan form tidak butuh internet. Lihat `docs/RELEASE_STATUS_KASIR.md` (keputusan 49).
+
+## [1.3.0] - 2026-12-11
+
+Fitur baru: **satuan dan konversi** di Pembagian Keuntungan, plus halaman **Konversi Satuan** baru.
+
+- Bahan punya satuan beli: berat (mg, g, ons, pon, kg, kuintal, ton, lb, oz), volume (ml, cl, dl, l, sdt, sdm, fl oz, galon), atau hitungan (butir, buah, biji, lembar, batang, siung, sachet, bungkus, pak, pcs). Harga dimasukkan per satuan itu, misal per kg atau per liter.
+- Setiap baris resep boleh memakai satuan lain yang sejenis, misal bahan dibeli per kg tapi resep memakai gram. Setiap baris menampilkan perhitungannya, misal `250 g = 0,25 kg` lalu `Hitung: 0,25 kg × Rp 120 = Rp 30`.
+- Harga per satuan lain ditampilkan di bawah setiap bahan dengan rumusnya, misal `Rp 120.000 ÷ 1.000 g = Rp 120 per g`.
+- Berat ke volume (misal susu: gram di resep, harga per liter) memakai berat jenis bahan (gram per ml), opsional. Tanpa berat jenis, satuan berat dan volume tidak dicampur dan resepnya diberi peringatan.
+- Data lama tetap terbaca. Satuan teks lama seperti "gram" atau "liter" dikenali otomatis. Satuan lain yang diketik bebas tetap bisa dipakai, tetapi hanya cocok dengan dirinya sendiri.
+- Halaman baru **Konversi Satuan** di menu Kalkulator (`/tools/konversi-satuan`). Mode pertama mengubah jumlah ke satuan lain dan menampilkan semua setaranya. Mode kedua menghitung harga per satuan dari total harga dan jumlahnya. Halaman ini hanya menghitung di perangkat dan tidak menyimpan apa pun.
+
+Tidak ada perubahan skema atau kode Go. Data bahan disimpan di `app_settings` seperti sebelumnya. Lihat `docs/RELEASE_STATUS_KASIR.md` (keputusan 48).
+
+## [1.2.1] - 2026-12-11
+
+Perbaikan tooling lokal: skrip `dev.sh` di root menjalankan backend Go dev dan UI Vite dalam satu terminal. Backend di `127.0.0.1:8080`, UI di `http://127.0.0.1:5173`. Ctrl+C menghentikan keduanya. Skrip ini di-ignore lewat `.gitignore`, jadi tidak ikut commit dan tidak masuk ZIP.
+
+Tidak ada perubahan perilaku aplikasi. Lihat `docs/RELEASE_STATUS_KASIR.md` (keputusan 47).
+
+## [1.2.0] - 2026-11-30
+
+Fitur baru: **Pembagian Keuntungan** di menu Kalkulator (`/tools/pembagian-keuntungan`). Halaman ini menghitung HPP per porsi dari bahan, lalu menentukan harga jual.
+
+- Bahan: nama, satuan, dan harga per satuan. Kenaikan harga bahan langsung menghitung ulang semua produk yang memakainya. Sebelum disimpan, pratinjau menampilkan dampak ke HPP, harga jual, dan laba. Riwayat harga disimpan untuk 20 perubahan terakhir.
+- Resep: jumlah pakai setiap bahan, jumlah porsi per resep, dan biaya lain per resep (kemasan, listrik, dan lainnya). Maksimal 30 bahan per resep.
+- Keuntungan: tambah nominal (Rp), persen dari HPP, atau harga jual tetap. Harga nominal dan persen dibulatkan ke atas ke Rp 100, Rp 500, atau Rp 1.000 terdekat.
+
+Fitur baru: **foto produk**. Pilih foto dari pemilih berkas, lalu foto diperkecil dan disimpan sebagai WebP. Di Android, pemilih ini membuka pemilih sistem. Galeri di dalam aplikasi yang menampilkan semua foto di HP belum tersedia.
+
+Data disimpan di database lewat pengaturan aplikasi, tanpa migrasi skema. Tidak ada perubahan perilaku modul lain.
+
+Status: `npm test` 78 dari 78 lulus. Lint, build, `go build`, `go vet`, dan `go test ./...` lulus. Uji browser 15 dari 15 lulus terhadap backend dev. Belum dibangun APK dan belum diuji di perangkat. Lihat `docs/RELEASE_STATUS_KASIR.md` (keputusan 44 sampai 46).
+
+## [1.1.7] - 2026-11-30
+
+Dokumen arsip tidak lagi dipublikasikan. Sebelas berkas arsip di `docs/` (status 0.23.0 sampai 0.27.0, `SECURITY_STATUS-*`, `ACCOUNTING_EXPANSION_STATUS`, `MIGRATION_REPORT`, `CONTRACTS-0.21`, dan `v0.19-security-migration-plan`) di-ignore lewat `.gitignore` dan dikeluarkan dari index Git. Berkasnya tetap ada di folder lokal, tetapi tidak ikut di-commit dan tidak masuk zip.
+
+Dokumen yang tetap dipublikasikan: `README.md`, `CHANGELOG.md`, `LICENSE`, `docs/RELEASE_STATUS_KASIR.md`, `docs/RELEASE_STATUS_1.0.0.md`, `docs/RELEASE_STATUS_0.25.0.md` (dibaca tes `integration-contract`), `docs/UI_AUDIT_1.0.0.md`, dan `docs/kasir-schema.md`.
+
+Tidak ada perubahan perilaku aplikasi.
+
+## [1.1.6] - 2026-11-30
+
+Perbaikan struktur dokumen. Root repo sekarang hanya berisi `README.md`, `CHANGELOG.md`, dan `LICENSE`. Dokumen status rilis dan arsip (13 berkas, termasuk `RELEASE_STATUS_KASIR.md`) dipindah ke `docs/`. Tidak ada perubahan perilaku aplikasi.
+
+Referensi di README, CHANGELOG, tes `integration-contract`, dan komentar kode diperbarui ke path baru. Aturan penomoran versi dan zip dicatat di `docs/RELEASE_STATUS_KASIR.md` (keputusan 41 dan 42).
+
+Status: `npm test` 65 dari 65 lulus, `npm run lint` dan `npm run build` lulus. Go tidak dijalankan ulang di sandbox ini karena toolchain tidak tersedia. Belum dibangun APK.
+
 ## [1.1.5] - 2026-11-30
 
 Sistem lisensi dan langganan dihapus. AccuPro sekarang gratis dengan semua fitur terbuka, tanpa aktivasi. Yang dihapus: gerbang lisensi di backend dan frontend, halaman aktivasi dan daftar harga (`/pricelist`), kartu lisensi dan tombol perpanjang di Pengaturan, banner lisensi berakhir di Beranda, pengingat lisensi di notifikasi, serta kunci publik yang ditanam lewat CI (`ACCU_PUBLIC_KEY_HEX`, `gen_key.go`, `cmd/keygen`, `cmd/mint_license`). Tabel `license_state` tetap ada di skema lama karena migrasi tidak diubah, tetapi tidak dipakai lagi.
 
 Pengaturan menampilkan "Gratis, tanpa langganan". PIN tetap opsional. ID paket `com.prixmastudio.accupro` tidak berubah.
 
-Status: belum dibangun APK dan belum diuji di perangkat. Lihat `RELEASE_STATUS_KASIR.md`.
+Status: belum dibangun APK dan belum diuji di perangkat. Lihat `docs/RELEASE_STATUS_KASIR.md`.
 
 ## [1.1.4] - 2026-11-30
 
 Tampilan kini responsif untuk tablet dan Chromebook. Di layar 1024 px ke atas, sidebar tetap terlihat di kiri dan tombol ☰ disembunyikan. Di bawah itu, sidebar tetap berupa drawer. Lebar konten bertambah di layar md dan xl. Menu Cepat di layar lebar tampil sebagai grid yang membungkus, bukan strip yang terpotong. Layout kasir dua kolom mulai dari xl. Ponsel tidak berubah.
 
-Status: belum diuji di tablet atau Chromebook sungguhan. Pengujian dilakukan di Chromium headless dengan respons backend yang di-mock. Lihat `RELEASE_STATUS_KASIR.md`.
+Status: belum diuji di tablet atau Chromebook sungguhan. Pengujian dilakukan di Chromium headless dengan respons backend yang di-mock. Lihat `docs/RELEASE_STATUS_KASIR.md`.
 
 ## [1.1.3] - 2026-11-30
 
@@ -24,17 +83,17 @@ Setiap halaman Toko punya banner WebP sendiri (dibuat ulang dari enam gambar yan
 
 Kode backend Toko dipindah ke paket `internal/shop` dan perintahnya ke `handlers/shop_commands.go`. Perilaku tidak berubah. Paket `services` tinggal 17 berkas (dari 36 termasuk tes), dan logika pembukuan dan persediaan tetap satu implementasi lewat `services/shop_bridge.go`.
 
-Status: belum diuji di perangkat, belum dibangun APK, dan ESC/POS Bluetooth, plugin Android, backup v27, serta tes beban belum dikerjakan. Lihat `RELEASE_STATUS_KASIR.md`.
+Status: belum diuji di perangkat, belum dibangun APK, dan ESC/POS Bluetooth, plugin Android, backup v27, serta tes beban belum dikerjakan. Lihat `docs/RELEASE_STATUS_KASIR.md`.
 
 ## [1.1.2] - 2026-11-30
 
 Kasir di `/shop` kini memiliki UI untuk semua fitur backend yang sudah ada: barcode paket, harga grosir (maks 3 tier), promo, kategori, pelanggan, pembayaran CREDIT (piutang), keranjang tahan, retur sebagian, shift dan kas, laporan kasir, serta pengaturan dan PPN (nonaktif secara default).
 
-Status: belum diuji di perangkat, belum dibangun APK, dan ESC/POS Bluetooth, plugin Android, backup v27, serta tes beban belum dikerjakan. Lihat `RELEASE_STATUS_KASIR.md`.
+Status: belum diuji di perangkat, belum dibangun APK, dan ESC/POS Bluetooth, plugin Android, backup v27, serta tes beban belum dikerjakan. Lihat `docs/RELEASE_STATUS_KASIR.md`.
 
 ## [1.1.0] - 2026-11-30
 
-Modul Toko/Kasir masuk di 1.1.0 dalam kondisi **sebagian**. Belum semua fitur brief selesai, dan belum ada APK yang dibangun atau diuji di perangkat. Lihat `RELEASE_STATUS_KASIR.md` untuk status per milestone.
+Modul Toko/Kasir masuk di 1.1.0 dalam kondisi **sebagian**. Belum semua fitur brief selesai, dan belum ada APK yang dibangun atau diuji di perangkat. Lihat `docs/RELEASE_STATUS_KASIR.md` untuk status per milestone.
 
 ### Added
 - Migrasi skema v16 (aditif): tabel kasir untuk kategori, pelanggan, shift, produk, barcode, harga grosir, promo, aturan pajak, penjualan, pembayaran, retur, keranjang tahan, kas shift, dan pergerakan stok kasir. Lihat `docs/kasir-schema.md`.
@@ -59,7 +118,7 @@ Modul Toko/Kasir masuk di 1.1.0 dalam kondisi **sebagian**. Belum semua fitur br
 - Em dash di teks aplikasi diganti dengan tanda baca yang sesuai; tanda hubung biasa pada kata dan rentang tetap dipertahankan.
 - Metadata Android diperbarui ke versionName `1.0.0` dan versionCode `1000000`.
 - Kunci publik lisensi diinjeksi dari GitHub Actions, di-XOR saat code generation, lalu dikompilasi ke Go mobile binary. APK tidak lagi membawa `accu_public_key.hex` sebagai Android asset.
-- Dialog konfirmasi milik aplikasi dan kontrol tanggal/bulan/jam/pilihan/checkbox dibuat konsisten dengan UI AccuPro; permission, biometrik, pemilih dokumen, dan aplikasi eksternal tetap memakai layar milik OS/browser. Detail audit: [UI_AUDIT_1.0.0.md](UI_AUDIT_1.0.0.md).
+- Dialog konfirmasi milik aplikasi dan kontrol tanggal/bulan/jam/pilihan/checkbox dibuat konsisten dengan UI AccuPro; permission, biometrik, pemilih dokumen, dan aplikasi eksternal tetap memakai layar milik OS/browser. Detail audit: [docs/UI_AUDIT_1.0.0.md](docs/UI_AUDIT_1.0.0.md).
 
 ### Retained
 - Sampah pembukuan, pemulihan, penghapusan permanen, penanganan catatan terkait, dan pilihan masa simpan 3/7/15/30 hari dengan default 30 hari.

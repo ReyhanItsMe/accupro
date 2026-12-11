@@ -8,6 +8,7 @@ import Select from '../../components/atoms/Select.jsx'
 import Button from '../../components/atoms/Button.jsx'
 import Checkbox from '../../components/atoms/Checkbox.jsx'
 import useConfirmDialog from '../../hooks/useConfirmDialog.jsx'
+import FormHelp from '../../components/molecules/FormHelp.jsx'
 
 const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
 export default function TaxPage() {
@@ -54,7 +55,7 @@ export default function TaxPage() {
   return <div className="space-y-5"><PageHeader dataTour="tax-page" art eyebrow="Pajak" title="PPh Final UMKM" subtitle="Hitung pajak final orang pribadi dari omzet usaha selama satu tahun." />
     {!isRealBackend() && <p role="alert">Untuk menyimpan pengaturan pajak, buka aplikasi AccuPro di Android.</p>}
     <details className="rounded-2xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950" role="note"><summary className="cursor-pointer font-semibold text-blue-800">Petunjuk omzet, kelayakan fasilitas, dan batas integrasi</summary><p className="mt-2 leading-relaxed">Catat <strong>peredaran bruto/omzet usaha yang memenuhi syarat, bukan laba</strong>, tiap bulan sejak Januari (boleh Rp0). PP 20/2026 berlaku 22 April 2026: tarif 0,5% dan batas Rp4,8 miliar tetap; untuk wajib pajak orang pribadi yang memenuhi syarat, bagian omzet usaha sampai Rp500 juta kumulatif setahun tidak dikenai PPh final, bukan jatah per toko. Isi omzet bulanan sebagai total usaha yang memenuhi syarat milik WP ini; fasilitas Rp500 juta tidak berlaku untuk penghasilan pekerjaan bebas atau badan. Untuk uji kelayakan Rp4,8 miliar, masukkan peredaran bruto gabungan tahun pajak sebelumnya dari usaha dan pekerjaan bebas (final maupun nonfinal, termasuk luar negeri), sebelum potongan; dalam keadaan tertentu penggabungan juga mencakup pasangan/anak belum dewasa dan Perseroan Perorangan yang didirikan WP/pasangan. Penggabungan omzet hanya untuk memeriksa kelayakan, bukan untuk menghitung pajak semua pihak sekaligus. AccuPro tidak mengumpulkan atau menjumlahkan sumber omzet itu secara otomatis; masukkan total yang sudah diperiksa. Pastikan juga jenis penghasilan, pengecualian, pilihan tarif umum, dan aturan peralihan 2026 sudah benar. Hasil ini bukan penetapan DJP. AccuPro hanya mencatat perkiraan utang pajak, bukan transaksi penjualan. Pembayaran pajak dan pelaporan ke DJP belum tersedia.</p></details>
-    {settings && <form onSubmit={saveProfile} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm"><h2 className="font-bold">Pengaturan wajib pajak</h2>
+    {settings && <form onSubmit={saveProfile} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm"><h2 className="font-bold">Pengaturan wajib pajak</h2><FormHelp id="tax-settings" />
       <Select id="wp-type" label="Jenis wajib pajak" value={profile.taxpayer_type} onChange={e => setProfile({ ...profile, taxpayer_type: e.target.value })}><option value="orang pribadi">Orang pribadi</option></Select>
       <Input id="wp-year" label="Tahun pajak yang akan dihitung" type="number" min="2022" max="2027" value={profile.tax_year} onChange={e => setProfile({ ...profile, tax_year: e.target.value })} />
       <Input id="wp-prior" label="Omzet bruto gabungan tahun pajak sebelumnya (Rp)" type="number" min="0" step="1" value={profile.prior_year_turnover} onChange={e => setProfile({ ...profile, prior_year_turnover: e.target.value })} />
@@ -64,7 +65,7 @@ export default function TaxPage() {
       <Button disabled={busy || history.some(r => r.month.startsWith(String(profile.tax_year)))}>Simpan pengaturan pajak</Button>{history.some(r => r.month.startsWith(String(profile.tax_year))) && <p className="text-xs text-amber-700">Pengaturan tahun ini terkunci setelah omzet dicatat. Atur tahun berikutnya sebelum mencatat omzet Januari.</p>}
       <div className="space-y-1 text-xs text-slate-600">{settings.rules.map(r => <p key={r.id}>{r.berlaku_mulai} · tarif {r.rate_bps / 100}% · bebas {formatRupiah(r.exempt_amount)} · batas {formatRupiah(r.turnover_limit)} · {r.facility_years ? `${r.facility_years} tahun historis` : 'tanpa batas waktu untuk orang pribadi'} · sumber: {r.sumber}</p>)}</div>
     </form>}
-    <form onSubmit={calculate} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm"><h2 className="font-bold">Omzet bulanan · periksa sebelum menyimpan</h2><div className="grid gap-3 sm:grid-cols-2">
+    <form onSubmit={calculate} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm"><h2 className="font-bold">Omzet bulanan · periksa sebelum menyimpan</h2><FormHelp id="tax-monthly" /><div className="grid gap-3 sm:grid-cols-2">
       <Input id="umkm-month" label="Periode" type="month" value={month} onChange={e => { setMonth(e.target.value); setPreview(null) }} />
       <Input id="umkm-turnover" label="Omzet bruto bulan ini (Rp)" type="number" min="0" step="1" value={turnover} onChange={e => { setTurnover(e.target.value); setPreview(null) }} />
       <Input id="umkm-date" label="Tanggal pencatatan pajak (dalam bulan yang sama)" type="date" value={date} onChange={e => setDate(e.target.value)} />

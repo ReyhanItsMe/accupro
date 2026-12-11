@@ -9,6 +9,7 @@ import SettingsHeader from '../../components/molecules/SettingsHeader.jsx'
 import { useSettings } from '../../hooks/useSettings.js'
 import { updateSettings } from '../../services/settingsService.js'
 import { showToast } from '../../hooks/useToast.js'
+import FormHelp from '../../components/molecules/FormHelp.jsx'
 
 export default function BusinessPage() {
   const settings = useSettings()
@@ -27,7 +28,7 @@ export default function BusinessPage() {
     <SettingsHeader dataTour="business-page" title="Profil Usaha" subtitle="Identitas usaha dan informasi toko kasir." />
     <form onSubmit={save} noValidate className="space-y-5">
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="text-sm font-semibold">Identitas usaha</h2>
+        <h2 className="text-sm font-semibold">Identitas usaha</h2><FormHelp id="business" />
         <Input id="business-name" label="Nama usaha *" value={form.name} onChange={e => set('name', e.target.value)} maxLength={80} placeholder="Mis. Toko Maju Bersama" />
         <Select id="business-kind" label="Jenis usaha" value={form.kind} onChange={e => set('kind', e.target.value)}><option value="usaha">Usaha umum</option><option value="dagang">Toko / dagang</option><option value="jasa">Jasa</option><option value="lainnya">Lainnya</option></Select>
         <Select id="business-taxpayer-type" label="Jenis wajib pajak (tersedia: orang pribadi)" value="orang pribadi" disabled><option value="orang pribadi">Orang pribadi</option></Select><p className="text-sm">Atur jenis wajib pajak dan tahun pajak di menu <Link to="/tax" className="text-blue-700 underline">PPh Final UMKM</Link>. Nama dan alamat usaha di halaman ini hanya untuk profil, tidak mengubah hitungan pajak.</p>

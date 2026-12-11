@@ -8,6 +8,7 @@ import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import ProductExtras, { CategoryManager } from './ProductExtras.jsx'
 import { newKey, todayISO, toInt } from './shopUtils.js'
+import FormHelp from '../../components/molecules/FormHelp.jsx'
 
 const EMPTY_FORM = { id: '', name: '', price: '', unit: 'pcs', barcode: '', sku: '', tracks: false, method: 'AVERAGE' }
 
@@ -131,7 +132,7 @@ export default function ProductsTab({ onChanged }) {
   return <div className="grid gap-5 lg:grid-cols-2">
     <section className="space-y-4">
       <form onSubmit={e => { e.preventDefault(); void saveProduct() }} noValidate className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="font-bold text-slate-900">{form.id ? 'Ubah produk' : 'Produk baru'}</h2>
+        <h2 className="font-bold text-slate-900">{form.id ? 'Ubah produk' : 'Produk baru'}</h2><FormHelp id="shop-product" />
         <div className="grid gap-3 sm:grid-cols-2">
           <Input id="product-name" label="Nama produk" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} maxLength={120} />
           <Input id="product-price" label="Harga jual (Rp)" inputMode="numeric" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
@@ -156,7 +157,7 @@ export default function ProductsTab({ onChanged }) {
       </form>
 
       <form onSubmit={postStock} noValidate className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="font-bold text-slate-900">Stok masuk</h2>
+        <h2 className="font-bold text-slate-900">Stok masuk</h2><FormHelp id="shop-stock" />
         <p className="text-xs text-slate-500">Pembelian dicatat ke persediaan dan jurnal. Pilih kas atau bank sebagai pembayaran.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Select id="stock-product" label="Produk" value={stock.productId} onChange={e => setStock({ ...stock, productId: e.target.value })}>

@@ -4,6 +4,7 @@ import Button from '../../components/atoms/Button.jsx'
 import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import { todayISO, toInt } from './shopUtils.js'
+import FormHelp from '../../components/molecules/FormHelp.jsx'
 
 const parsePercent = (text) => Math.round(Number(String(text).replace(',', '.')) * 100)
 
@@ -78,7 +79,7 @@ export default function SettingsTab() {
     {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
 
     {settings && <form onSubmit={saveSettings} noValidate className="grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2">
-      <h2 className="font-bold text-slate-900 sm:col-span-2">Kasir</h2>
+      <h2 className="font-bold text-slate-900 sm:col-span-2">Kasir</h2><FormHelp id="shop-settings" className="sm:col-span-2" />
       <Select id="set-shift" label="Wajib buka shift" value={settings.require_shift ? 'YES' : 'NO'} onChange={e => setSettings({ ...settings, require_shift: e.target.value === 'YES' })}>
         <option value="NO">Tidak</option>
         <option value="YES">Ya</option>

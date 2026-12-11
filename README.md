@@ -1,8 +1,8 @@
-# AccuPro 1.1.5
+# AccuPro 1.4.0
 
 React/Vite + Capacitor Android + Go offline (`modernc.org/sqlite`, tanpa CGO). **Tidak ada lagi backend Rust maupun folder `src-tauri/` dalam source ini.** Android memakai applicationId `com.prixmastudio.accupro`, versionName `1.0.0`, dan versionCode `1000000`. Rilis ini mempertahankan Sampah pembukuan dengan pemulihan dan penghapusan berjangka, serta menambahkan pembatasan seleksi teks/gambar dan layar Toko/Kasir berstatus **Coming Soon**. Sistem lisensi sudah dihapus; semua fitur gratis.
 
-**Status rilis:** paket source v1.0.0 disiapkan, tetapi APK bertanda tangan belum dibangun atau diuji di perangkat. Push tag `v1.0.0` menjalankan CI untuk membangun APK dan menyiapkan draft GitHub Release. Jangan publikasikan sebelum pemeriksaan CI, instalasi, dan kompatibilitas upgrade selesai. Lihat [catatan status rilis 1.0.0](RELEASE_STATUS_1.0.0.md), [audit UI 1.0.0](UI_AUDIT_1.0.0.md), dan [CHANGELOG.md](CHANGELOG.md).
+**Status rilis:** paket source v1.0.0 disiapkan, tetapi APK bertanda tangan belum dibangun atau diuji di perangkat. Push tag `v1.0.0` menjalankan CI untuk membangun APK dan menyiapkan draft GitHub Release. Jangan publikasikan sebelum pemeriksaan CI, instalasi, dan kompatibilitas upgrade selesai. Lihat [catatan status rilis 1.0.0](docs/RELEASE_STATUS_1.0.0.md), [audit UI 1.0.0](docs/UI_AUDIT_1.0.0.md), dan [CHANGELOG.md](CHANGELOG.md).
 
 ## Penting sebelum upgrade
 
@@ -36,7 +36,7 @@ Backup SQLite terenkripsi dan ekspor portabel `.apbak` mencakup tabel detail aku
 
 ## Modul Toko/Kasir (dalam pengembangan)
 
-Modul kasir offline untuk satu perangkat sedang dikerjakan di branch `feature/kasir`. Status lengkap ada di `RELEASE_STATUS_KASIR.md`, dan skema tabelnya ada di `docs/kasir-schema.md`.
+Modul kasir offline untuk satu perangkat sedang dikerjakan di branch `feature/kasir`. Status lengkap ada di `docs/RELEASE_STATUS_KASIR.md`, dan skema tabelnya ada di `docs/kasir-schema.md`.
 
 - Sudah ada: produk dan stok masuk, penjualan dengan jurnal dan idempotensi, riwayat, serta pembatalan. Layarnya ada di menu Toko / Kasir.
 - Belum ada: struk dan cetak, retur, shift, pelanggan, piutang, PPN aktif, metode kredit, harga grosir, promo, dan backup v27.
@@ -50,4 +50,4 @@ Modul kasir offline untuk satu perangkat sedang dikerjakan di branch `feature/ka
 - Untuk backend dev lihat `backend-go/cmd/dev_server`; `npm run dev` hanya UI di Termux. Bridge memakai `/api/invoke` same-origin dan Vite mem-proxy ke Go di `127.0.0.1:8080`; jalankan backend di terminal terpisah. Jika port Vite sudah terpakai, hentikan proses lama atau pilih port lain.
 - Push `main` memicu `.github/workflows/build-apk.yml`: lint/test/build frontend, build Go AAR, Gradle build, tanda tangan APK, upload artifact, lalu draft Release **hanya setelah sukses**. CI memerlukan secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; private seed/keystore tidak ikut ZIP. Tidak ada Gradle build lokal pada checkpoint ini.
 
-Status rilis, batasan upgrade, dan hasil validasi: [RELEASE_STATUS_1.0.0.md](RELEASE_STATUS_1.0.0.md).
+Status rilis, batasan upgrade, dan hasil validasi: [docs/RELEASE_STATUS_1.0.0.md](docs/RELEASE_STATUS_1.0.0.md).

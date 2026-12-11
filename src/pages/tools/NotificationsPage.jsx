@@ -24,6 +24,7 @@ import {
   normalizeReminderSettings,
 } from '../../services/notificationSchedule.js'
 import { formatRupiah } from '../../utils/formatters.js'
+import FormHelp from '../../components/molecules/FormHelp.jsx'
 
 const legacyKinds = {
   invoice: { label: 'Invoice lama', to: '/tools/legacy/invoice' },
@@ -211,7 +212,7 @@ export default function NotificationsPage() {
     <section aria-labelledby="local-reminders-title" className="space-y-4 rounded-2xl border border-blue-100 bg-blue-50/60 p-4 shadow-sm">
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-blue-700"><FiBell aria-hidden /></span>
-        <div className="min-w-0 flex-1"><h2 id="local-reminders-title" className="font-bold text-slate-900">Pengingat lokal perangkat</h2><p className="mt-1 text-xs leading-relaxed text-slate-600">Jadwal disimpan di HP dan dapat berbunyi tanpa internet. H-1 dan hari jatuh tempo pukul 09.00 aktif sebagai pilihan awal; kamu dapat mengubah hari serta jamnya.</p></div>
+        <div className="min-w-0 flex-1"><h2 id="local-reminders-title" className="font-bold text-slate-900">Pengingat lokal perangkat</h2><FormHelp id="notifications" /><p className="mt-1 text-xs leading-relaxed text-slate-600">Jadwal disimpan di HP dan dapat berbunyi tanpa internet. H-1 dan hari jatuh tempo pukul 09.00 aktif sebagai pilihan awal; kamu dapat mengubah hari serta jamnya.</p></div>
       </div>
       {!native && <p className="rounded-xl bg-white p-3 text-xs leading-relaxed text-slate-600">Pengingat otomatis hanya tersedia saat AccuPro dijalankan sebagai aplikasi Android. Setelan ini dapat dilihat di pratinjau, tetapi notifikasi tidak dijadwalkan dari browser.</p>}
       {native && <>

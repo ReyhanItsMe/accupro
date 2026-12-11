@@ -68,3 +68,19 @@ backend-go/.license_private.key
 backend-go/issued_licenses.csv
 **/.dev_go_key_hex
 **/accupro-go-v21.enc
+
+# Dokumen arsip (tidak dipublikasikan; file lokal tetap ada)
+/docs/RELEASE_STATUS_0.23.0.md
+/docs/RELEASE_STATUS_0.23.1.md
+/docs/RELEASE_STATUS_0.24.0.md
+/docs/RELEASE_STATUS_0.26.0.md
+/docs/RELEASE_STATUS_0.27.0.md
+/docs/SECURITY_STATUS-v0.19.0-dev.3.md
+/docs/SECURITY_STATUS-v0.20.0-dev.1.md
+/docs/ACCOUNTING_EXPANSION_STATUS.md
+/docs/MIGRATION_REPORT.md
+/docs/CONTRACTS-0.21.md
+/docs/v0.19-security-migration-plan.md
+
+# Skrip dev lokal (tidak ikut repo dan ZIP)
+/dev.sh

@@ -12,6 +12,7 @@ import { useAsyncData } from '../../hooks/useAsyncData.js'
 import { journalService } from '../../services/journalService.js'
 import { formatDate, formatRupiah } from '../../utils/formatters.js'
 import { ledgerForAccount } from '../../utils/reporting.js'
+import FormHelp from '../../components/molecules/FormHelp.jsx'
 
 export default function LedgerPage() {
   const journalsQuery = useAsyncData(() => journalService.listJournals())
@@ -41,7 +42,7 @@ export default function LedgerPage() {
         </div>
       ) : (
         <>
-          <Select label="Akun" value={code ?? ''} onChange={(event) => setSelectedCode(event.target.value)}>
+          <FormHelp id="ledger" /><Select label="Akun" value={code ?? ''} onChange={(event) => setSelectedCode(event.target.value)}>
             {accounts.map((item) => (
               <option key={item.code} value={item.code}>
                 {item.code} · {item.name}

@@ -10,7 +10,7 @@ import (
 )
 
 // Shifts track cash in the drawer. Expected cash = opening float + cash sales - cash refunds + cash in - cash out.
-// Cash in and out are recorded on the shift only; they are not posted to the journal yet (see RELEASE_STATUS_KASIR.md).
+// Cash in and out are recorded on the shift only; they are not posted to the journal yet (see docs/RELEASE_STATUS_KASIR.md).
 
 type ShopCashMovement struct {
 	ID        string `json:"id"`

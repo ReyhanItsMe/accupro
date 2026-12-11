@@ -25,6 +25,7 @@ import {
   FiUserCheck,
   FiUsers,
   FiSettings,
+  FiRepeat,
 } from 'react-icons/fi'
 import { MdCalculate } from 'react-icons/md'
 
@@ -111,6 +112,8 @@ export const SIDEBAR_SECTIONS = [
       { id: 'kalkulator-ppn', label: 'Kalkulator PPN', icon: FiPercent, to: '/calculator/ppn' },
       { id: 'kalkulator-diskon', label: 'Kalkulator Diskon & Margin', icon: FiTag, to: '/calculator/discount' },
       { id: 'konversi-mata-uang', label: 'Konversi USD / IDR', icon: FiDollarSign, to: '/tools/currency' },
+      { id: 'kalkulator-keuntungan', label: 'Pembagian Keuntungan', icon: FiPercent, to: '/tools/pembagian-keuntungan' },
+      { id: 'konversi-satuan', label: 'Konversi Satuan', icon: FiRepeat, to: '/tools/konversi-satuan' },
     ],
   },
   {

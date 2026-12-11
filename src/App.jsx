@@ -39,6 +39,8 @@ const SecurityPage = lazy(() => import('./pages/settings/SecurityPage.jsx'))
 const DataPage = lazy(() => import('./pages/settings/DataPage.jsx'))
 const TrashPage = lazy(() => import('./pages/settings/TrashPage.jsx'))
 const CurrencyConverterPage = lazy(() => import('./pages/tools/CurrencyConverterPage.jsx'))
+const CostingPage = lazy(() => import('./pages/tools/CostingPage.jsx'))
+const UnitConverterPage = lazy(() => import('./pages/tools/UnitConverterPage.jsx'))
 const HelpPage = lazy(() => import('./pages/help/HelpPage.jsx'))
 const BugReportPage = lazy(() => import('./pages/help/BugReportPage.jsx'))
 import NotFoundPage from './pages/NotFoundPage.jsx'
@@ -118,6 +120,8 @@ export default function App() {
           <Route path="settings/data" element={<DataPage />} />
           <Route path="settings/trash" element={<TrashPage />} />
           <Route path="tools/currency" element={<CurrencyConverterPage />} />
+          <Route path="tools/pembagian-keuntungan" element={<CostingPage />} />
+          <Route path="tools/konversi-satuan" element={<UnitConverterPage />} />
           <Route path="help" element={<HelpPage />} />
           <Route path="help/bug" element={<BugReportPage />} />
         </Route>

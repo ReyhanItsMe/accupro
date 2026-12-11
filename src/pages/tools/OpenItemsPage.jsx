@@ -10,6 +10,7 @@ import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import Button from '../../components/atoms/Button.jsx'
 import Skeleton from '../../components/atoms/Skeleton.jsx'
+import FormHelp from '../../components/molecules/FormHelp.jsx'
 
 const today = () => {
   const date = new Date()
@@ -184,7 +185,7 @@ export default function OpenItemsPage({ kind, mode }) {
       </div>
 
       <form onSubmit={create} noValidate className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="font-bold">{page.item} kredit baru</h2>
+        <h2 className="font-bold">{page.item} kredit baru</h2><FormHelp id="open-items-new" />
         <div className="grid gap-3 sm:grid-cols-2">
           <Input id="item-party" label={partyLabel} value={party} onChange={event => setParty(event.target.value)} maxLength={120} required />
           <Input id="item-desc" label="Keterangan" value={description} onChange={event => setDescription(event.target.value)} maxLength={400} required />
@@ -227,7 +228,7 @@ export default function OpenItemsPage({ kind, mode }) {
     </section>}
 
     {selected && <form onSubmit={pay} className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50 p-4">
-      <h2 className="font-bold">Bayar {title}</h2>
+      <h2 className="font-bold">Bayar {title}</h2><FormHelp id="open-items-pay" />
       <Input id="pay-date" type="date" label="Tanggal bayar" value={payDate} onChange={event => setPayDate(event.target.value)} />
       <Input id="pay-amount" type="number" min="1" step="1" label="Nominal bayar (Rp)" value={payAmount} onChange={event => setPayAmount(event.target.value)} />
       <Select id="pay-cash" label="Kas / bank" value={cash} onChange={event => setCash(event.target.value)}>
