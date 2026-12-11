@@ -256,8 +256,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - name: Resolve and verify app version
         id: version
         shell: bash
@@ -274,20 +272,24 @@ jobs:
           APP_VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          sudo apt-get install -y p7zip-full >/dev/null
+          if ! command -v 7z >/dev/null; then sudo apt-get install -y p7zip-full; fi
           out="accupro-v${APP_VERSION}"
           mkdir -p source-out stage
           git archive --format=tar --prefix=accupro/ -o "stage/${out}.tar" HEAD -- . ':(exclude).env.termux' ':(exclude)dev.sh'
           tar -xf "stage/${out}.tar" -C stage
+          # Izin eksekusi gradlew bergantung pada git index. Paksa 755 sebelum diarsipkan.
+          chmod 755 stage/accupro/android/gradlew
           (cd stage && 7z a -tzip "../source-out/${out}.zip" accupro >/dev/null)
           (cd stage && 7z a -t7z "../source-out/${out}.7z" accupro >/dev/null)
-          # Verifikasi: gradlew harus executable, dan kedua arsip tidak boleh membawa file rahasia.
           unzip -Z1 "source-out/${out}.zip" | sort > zip-list.txt
           7z l "source-out/${out}.7z" | awk '{print $NF}' | sort > 7z-list.txt
-          grep -qx 'accupro/android/gradlew' zip-list.txt
+          if ! grep -qx 'accupro/android/gradlew' zip-list.txt; then echo 'gradlew missing from zip'; exit 1; fi
+          if ! grep -qx 'accupro/android/gradlew' 7z-list.txt; then echo 'gradlew missing from 7z'; exit 1; fi
           if grep -Eq '(^|/)\.env\.termux$|(^|/)dev\.sh$' zip-list.txt; then echo 'Excluded file leaked into zip'; exit 1; fi
-          unzip -Zl "source-out/${out}.zip" | grep 'android/gradlew$' | grep -q -- '-rwxr-xr-x'
+          mode_line="$(unzip -Zl "source-out/${out}.zip" | grep 'android/gradlew$' || true)"
+          if [[ "$mode_line" != *"-rwxr-xr-x"* ]]; then echo "gradlew mode in zip is not 755: $mode_line"; exit 1; fi
           echo "zip entries: $(wc -l < zip-list.txt)"
+          echo "7z entries: $(wc -l < 7z-list.txt)"
       - uses: actions/upload-artifact@v4
         with:
           name: AccuPro-${{ steps.version.outputs.version }}-source

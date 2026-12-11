@@ -1,9 +1,15 @@
 {
   "name": "accupro-frontend",
   "private": true,
-  "version": "1.5.0",
+  "version": "1.5.1",
   "type": "module",
   "description": "AccuPro offline accounting application built with Go and Capacitor",
+  "author": {
+    "name": "Prixma Studio",
+    "email": "ReyhanItsMe@users.noreply.github.com"
+  },
+  "desktopName": "accupro.desktop",
+  "homepage": "https://github.com/ReyhanItsMe/accupro",
   "engines": {
     "node": ">=22.22.0"
   },
@@ -105,7 +111,9 @@
         }
       ],
       "category": "Office",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "maintainer": "Prixma Studio <ReyhanItsMe@users.noreply.github.com>",
+      "syncDesktopName": true
     }
   }
 }

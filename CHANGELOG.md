@@ -2,6 +2,17 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.5.1] - 2026-12-11
+
+Perbaikan build rilis. Tidak ada perubahan fitur dibanding 1.5.0.
+
+- Installer Linux `.deb` sekarang bisa dibuat. Sebelumnya gagal karena `package.json` belum punya author dengan email dan homepage.
+- Satu workflow `build.yml` membuat 6 file dalam satu draft release: APK Android, `.exe` Windows, `.AppImage` dan `.deb` Linux, serta zip dan 7z kode sumber.
+- Pembuatan zip dan 7z sekarang memastikan `gradlew` tetap bisa dijalankan (izin 755), dan pesan kegagalannya jelas.
+- `build-apk.yml` yang lama dihapus. Di repo, file itu harus dihapus juga (lihat catatan rilis).
+
+Lihat `docs/RELEASE_STATUS_KASIR.md` (keputusan 51).
+
 ## [1.5.0] - 2026-12-11
 
 Fitur baru: **AccuPro di Windows dan Linux** (Electron), dan satu draft release untuk semua platform.

@@ -78,6 +78,8 @@ Branch: `feature/kasir`. Basis: `3df134f` (baseline v1.0.0 di atas `4f90db9`; co
 
 50. **Rilis desktop dan satu draft release (1.5.0).** Electron untuk Windows (`.exe`) dan Linux (`.AppImage`, `.deb`), dengan kode dan data yang sama dengan Android. Keputusan: versi 1.5.0 (minor) karena ini fitur baru. Satu workflow `.github/workflows/build.yml` membuat 6 file dalam satu draft release: APK, `.exe`, `.AppImage`, `.deb`, `accupro-v1.5.0.zip`, dan `accupro-v1.5.0.7z`. Zip dan 7z dibuat dari commit yang sama dan tidak memuat `.env.termux` atau `dev.sh`. iOS dan macOS tidak didukung; ini cukup dinyatakan di dokumentasi dan halaman unduhan, tanpa menghapus konfigurasi. Belum diuji di perangkat Windows dan Linux, dan belum dijalankan di GitHub Actions.
 
+51. **Perbaikan build CI untuk rilis desktop (1.5.1).** Versi 1.5.0 tidak pernah di-tag dan tidak dirilis, jadi perbaikannya diberi nomor patch sesuai aturan versi. Build Linux gagal karena `package.json` belum punya author dengan email dan homepage; keduanya ditambahkan, bersama `desktopName` dan `syncDesktopName`. Pembuatan zip dan 7z sekarang memaksa `gradlew` menjadi 755 sebelum diarsipkan, dan pesan kegagalannya ditulis ulang. `build-apk.yml` lama digantikan oleh `build.yml`. Tag rilis yang dipakai adalah `v1.5.1`.
+
 ## Verifikasi
 
 Hanya yang sudah dijalankan dan lulus yang dicantumkan sebagai lulus. Go dijalankan dari `backend-go` dengan Go 1.25.5. Toolchain 1.25.4 di `~/.local/go` sudah tidak ada di sandbox, jadi 1.25.5 dipasang ulang dari go.dev ke lokasi yang sama. Frontend dijalankan di Node v20.20.2, di bawah syarat proyek (`>=22.22.0`), sehingga hasilnya belum memenuhi syarat versi resmi. Node 22.22 tidak tersedia di sandbox.
