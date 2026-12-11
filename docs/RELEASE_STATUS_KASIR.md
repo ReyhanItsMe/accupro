@@ -80,6 +80,8 @@ Branch: `feature/kasir`. Basis: `3df134f` (baseline v1.0.0 di atas `4f90db9`; co
 
 51. **Perbaikan build CI untuk rilis desktop (1.5.1).** Versi 1.5.0 tidak pernah di-tag dan tidak dirilis, jadi perbaikannya diberi nomor patch sesuai aturan versi. Build Linux gagal karena `package.json` belum punya author dengan email dan homepage; keduanya ditambahkan, bersama `desktopName` dan `syncDesktopName`. Pembuatan zip dan 7z sekarang memaksa `gradlew` menjadi 755 sebelum diarsipkan, dan pesan kegagalannya ditulis ulang. `build-apk.yml` lama digantikan oleh `build.yml`. Tag rilis yang dipakai adalah `v1.5.1`.
 
+52. **Tombol Run workflow untuk draft release (1.5.2).** Draft release dibuat dari tab Actions pada branch `main`, bukan lagi harus membuat tag manual. Tag `v<versi>` diambil dari `package.json`. Workflow menolak menimpa release yang sudah dipublish. Perubahan ini mengubah `build.yml`, jadi versi naik ke 1.5.2 (patch) sesuai aturan versi.
+
 ## Verifikasi
 
 Hanya yang sudah dijalankan dan lulus yang dicantumkan sebagai lulus. Go dijalankan dari `backend-go` dengan Go 1.25.5. Toolchain 1.25.4 di `~/.local/go` sudah tidak ada di sandbox, jadi 1.25.5 dipasang ulang dari go.dev ke lokasi yang sama. Frontend dijalankan di Node v20.20.2, di bawah syarat proyek (`>=22.22.0`), sehingga hasilnya belum memenuhi syarat versi resmi. Node 22.22 tidak tersedia di sandbox.

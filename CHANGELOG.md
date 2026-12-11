@@ -2,6 +2,15 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.5.2] - 2026-12-11
+
+Perbaikan alur rilis. Tidak ada perubahan aplikasi dibanding 1.5.1.
+
+- Draft release sekarang bisa dibuat dari tab Actions dengan tombol **Run workflow** pada branch `main`. Tag `v<versi>` dibuat otomatis dari `package.json`, jadi tidak perlu lagi membuat tag manual.
+- Kalau release dengan tag itu sudah dipublish, workflow berhenti dan tidak menimpa apa pun. Naikkan versi dulu.
+
+Lihat `docs/RELEASE_STATUS_KASIR.md` (keputusan 52).
+
 ## [1.5.1] - 2026-12-11
 
 Perbaikan build rilis. Tidak ada perubahan fitur dibanding 1.5.0.

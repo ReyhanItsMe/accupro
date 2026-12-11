@@ -299,11 +299,38 @@ jobs:
           if-no-files-found: error
 
   draft-release:
-    # Hanya untuk tag. Membuat (atau memperbarui) satu draft release dengan 6 file.
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Dipicu oleh push tag v*, atau tombol Run workflow di tab Actions pada branch main.
+    # Tag dibuat dari versi di package.json, jadi tidak perlu membuat tag manual.
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     needs: [android, desktop-windows, desktop-linux, source-archives]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: Resolve release tag from package version
+        id: release
+        shell: bash
+        run: |
+          version="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')).version")"
+          tag="v${version}"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "Release tag $GITHUB_REF_NAME does not match package version $version"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Refuse to replace a published release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if draft_state="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            if [[ "$draft_state" == "false" ]]; then
+              echo "Release $TAG sudah dipublish. Naikkan versi di package.json sebelum membuat draft baru."
+              exit 1
+            fi
+          fi
       - uses: actions/download-artifact@v4
         with:
           pattern: AccuPro-*
@@ -311,11 +338,12 @@ jobs:
           merge-multiple: true
       - name: List release files
         run: ls -la dist-release
-      - name: Create draft release
+      - name: Create or update draft release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: AccuPro ${{ github.ref_name }}
+          tag_name: ${{ steps.release.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: AccuPro ${{ steps.release.outputs.tag }}
           draft: true
           prerelease: false
           files: |

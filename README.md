@@ -1,4 +1,4 @@
-# AccuPro 1.5.1
+# AccuPro 1.5.2
 
 React/Vite + Capacitor Android + Go offline (`modernc.org/sqlite`, tanpa CGO). **Tidak ada lagi backend Rust maupun folder `src-tauri/` dalam source ini.** Android memakai applicationId `com.prixmastudio.accupro`, versionName `1.0.0`, dan versionCode `1000000`. Rilis ini mempertahankan Sampah pembukuan dengan pemulihan dan penghapusan berjangka, serta menambahkan pembatasan seleksi teks/gambar dan layar Toko/Kasir berstatus **Coming Soon**. Sistem lisensi sudah dihapus; semua fitur gratis.
 
@@ -48,6 +48,6 @@ Modul kasir offline untuk satu perangkat sedang dikerjakan di branch `feature/ka
 - Go: `cd backend-go && GOMEMLIMIT=256MiB go test -p 2 ./...` (Go 1.25.x). Setiap perintah Go wajib diawali `GOMEMLIMIT=256MiB`; build/test batasi `-p 2`.
 - AAR Android dibangun dengan `gomobile bind` tanpa kunci lisensi. Sistem lisensi dan langganan sudah dihapus di 1.1.5; semua fitur gratis.
 - Untuk backend dev lihat `backend-go/cmd/dev_server`; `npm run dev` hanya UI di Termux. Bridge memakai `/api/invoke` same-origin dan Vite mem-proxy ke Go di `127.0.0.1:8080`; jalankan backend di terminal terpisah. Jika port Vite sudah terpakai, hentikan proses lama atau pilih port lain.
-- Push `main` atau tag `v*` memicu `.github/workflows/build.yml`: lint/test/build frontend, build Go AAR, Gradle build, tanda tangan APK, build installer Windows (`.exe`) dan Linux (`.AppImage`, `.deb`), serta zip dan 7z kode sumber. Semua file lalu masuk ke satu draft Release **hanya setelah sukses**. CI memerlukan secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; private seed/keystore tidak ikut ZIP. Tidak ada Gradle build lokal pada checkpoint ini.
+- Push `main` atau tag `v*` memicu `.github/workflows/build.yml`: lint/test/build frontend, build Go AAR, Gradle build, tanda tangan APK, build installer Windows (`.exe`) dan Linux (`.AppImage`, `.deb`), serta zip dan 7z kode sumber. Semua file lalu masuk ke satu draft Release **hanya setelah sukses**. Draft dibuat otomatis saat tag `v*` didorong, atau manual lewat tab Actions → Run workflow pada branch `main`. CI memerlukan secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; private seed/keystore tidak ikut ZIP. Tidak ada Gradle build lokal pada checkpoint ini.
 
 Status rilis, batasan upgrade, dan hasil validasi: [docs/RELEASE_STATUS_1.0.0.md](docs/RELEASE_STATUS_1.0.0.md).

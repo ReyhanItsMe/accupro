@@ -77,7 +77,7 @@ test('signed APK and all release files stay attached to one draft release on ver
   const workflow = read('.github/workflows/build.yml')
   assert.match(workflow, /- name: Sign Android APK[\s\S]*?- uses: actions\/upload-artifact@v4/)
   assert.match(workflow, /draft-release:[\s\S]*?if: startsWith\(github\.ref, 'refs\/tags\/v'\)[\s\S]*?needs: \[android, desktop-windows, desktop-linux, source-archives\]/)
-  assert.match(workflow, /- name: Create draft release\s+uses: softprops\/action-gh-release@v2/)
+  assert.match(workflow, /- name: Create or update draft release\s+uses: softprops\/action-gh-release@v2/)
   assert.match(workflow, /draft: true/)
   for (const pattern of ['*.apk', '*.exe', '*.AppImage', '*.deb', '*.zip', '*.7z']) {
     assert.ok(workflow.includes(`dist-release/${pattern}`), `release should include ${pattern}`)
