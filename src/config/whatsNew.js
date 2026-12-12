@@ -1,5 +1,10 @@
 /** Ringkasan singkat per versi untuk "Apa yang baru". Ditampilkan sekali setelah versi berganti. */
 export const WHATS_NEW = Object.freeze({
+  '1.17.2': Object.freeze([
+    'Hubungkan Google Drive sekarang menampilkan status "Menyiapkan login" dan "Membuka pilihan akun" di dekat tombol, dan pesan error jika gagal.',
+    'Login Google Drive tidak lagi menggantung. Jika tidak ada respons dalam 2 menit, proses dihentikan dengan pesan yang jelas.',
+    'Login Google Drive meminta izin akses Drive pada token, sehingga unggah cadangan tidak ditolak karena izin kurang.',
+  ]),
   '1.17.1': Object.freeze([
     'Google Drive di APK rilis sekarang membaca konfigurasi dari pengaturan build. Sebelumnya bagian Drive selalu menampilkan "belum dikonfigurasi".',
     'Build Android lebih tahan saat server Maven membatasi permintaan (429).',

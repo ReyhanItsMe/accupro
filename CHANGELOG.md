@@ -2,6 +2,16 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.17.2] - 2026-12-12
+
+Perbaikan login Google Drive di Android: tombol sekarang memberi respons, dan token mendapat izin Drive.
+
+- **Respons tombol**: saat "Hubungkan Google Drive" ditekan, status ditampilkan di dekat tombol. Pesan error juga muncul di sana, tidak lagi di bagian atas halaman.
+- **Login tidak menggantung**: proses dibatasi 2 menit. Jika dibatalkan atau gagal, pesannya dibuat lebih jelas.
+- **Urutan login**: aplikasi memanggil `initialize` dengan ID klien Web dan scope Drive sebelum `signIn`. Sebelumnya `signIn` ditolak plugin karena `initialize` belum dipanggil.
+- **Izin Drive pada token**: patch plugin Android sekarang meminta scope Drive untuk token akses, bukan hanya profil dan email. Tanpa ini, unggah ke Drive ditolak dengan 403.
+- **Belum diverifikasi**: patch Java plugin belum dibuild di sandbox (tidak ada Android SDK). Pastikan dengan build CI dan uji login di perangkat.
+
 ## [1.17.1] - 2026-12-12
 
 Perbaikan build CI agar Google Drive dan admin WhatsApp ikut masuk ke APK rilis.

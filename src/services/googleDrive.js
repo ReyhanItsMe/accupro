@@ -11,6 +11,7 @@ import { Capacitor } from '@capacitor/core'
 
 export const DRIVE_APPDATA_SCOPE = 'https://www.googleapis.com/auth/drive.appdata'
 export const DRIVE_FILE_PREFIX = 'accupro-backup-'
+export const SIGN_IN_TIMEOUT_MS = 120_000
 const API_ROOT = 'https://www.googleapis.com'
 const TOKEN_MARGIN_MS = 5 * 60_000
 export const ACCOUNT_KEY = 'accupro.google-drive.account.v1'
@@ -41,6 +42,13 @@ export function buildMultipartBody(metadata, bytes, boundary) {
   return body
 }
 
+export class SessionExpiredError extends Error {
+  constructor() {
+    super('Sesi Google Drive berakhir. Ketuk lagi untuk masuk ulang.')
+    this.name = 'SessionExpiredError'
+  }
+}
+
 /**
  * Klien Drive dengan dependensi yang bisa diganti (untuk tes).
  * getToken() harus mengembalikan access token yang masih berlaku.
@@ -50,6 +58,7 @@ export function createDriveClient({ fetchImpl = (...args) => globalThis.fetch(..
     const token = await getToken()
     const response = await fetchImpl(`${API_ROOT}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...headers }, body })
     if (response.status === 401) throw new SessionExpiredError()
+    if (response.status === 403) throw new Error('Izin Google Drive belum lengkap. Ketuk "Putuskan", lalu hubungkan lagi dan setujui akses Drive.')
     if (!response.ok) throw new Error(`Google Drive menolak permintaan (${response.status}).`)
     return response
   }
@@ -85,13 +94,6 @@ export function createDriveClient({ fetchImpl = (...args) => globalThis.fetch(..
   }
 }
 
-export class SessionExpiredError extends Error {
-  constructor() {
-    super('Sesi Google Drive berakhir. Ketuk lagi untuk masuk ulang.')
-    this.name = 'SessionExpiredError'
-  }
-}
-
 /* ----------------------- Sesi di aplikasi Android ----------------------- */
 
 let cached = null
@@ -101,20 +103,49 @@ async function loadAuth() {
   return GoogleAuth
 }
 
-/** Masuk Google dan meminta izin Drive appdata. Dipanggil dari ketukan pengguna. */
-export async function connectGoogleDrive() {
-  const GoogleAuth = await loadAuth()
-  const user = await GoogleAuth.signIn({
-    serverClientId: import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID,
-    scopes: [DRIVE_APPDATA_SCOPE],
-    grantOfflineAccess: false,
-  })
-  const accessToken = user?.authentication?.accessToken
-  if (!accessToken) throw new Error('Google belum memberi izin akses Google Drive.')
-  cached = { accessToken, expiresAt: Date.now() + 55 * 60_000 }
-  const email = user?.email ?? ''
-  try { globalThis.localStorage?.setItem(ACCOUNT_KEY, JSON.stringify({ email })) } catch { /* Tidak wajib. */ }
-  return { email }
+function withTimeout(promise, ms, message) {
+  let timer
+  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms) })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}
+
+/** Pesan yang ramah untuk pengguna dari error plugin native. */
+export function friendlySignInError(error) {
+  const text = String(error?.message ?? error ?? '')
+  if (/cancel/i.test(text) || /12501/.test(text)) return 'Login Google dibatalkan.'
+  if (/initialize|not ready/i.test(text)) return 'Layanan Google belum siap. Tutup aplikasi lalu buka lagi, kemudian coba lagi.'
+  return 'Login Google gagal. Periksa ID klien Web dan SHA-1 Android di Google Cloud, lalu coba lagi.'
+}
+
+/**
+ * Masuk Google dan meminta izin Drive appdata. Dipanggil dari ketukan pengguna.
+ * Urutan wajib: initialize (membawa clientId dan scope) lalu signIn. Plugin Android menolak signIn tanpa initialize.
+ */
+export async function connectGoogleDrive({
+  onStatus,
+  plugin,
+  clientId = import.meta.env?.VITE_GOOGLE_WEB_CLIENT_ID,
+  timeoutMs = SIGN_IN_TIMEOUT_MS,
+} = {}) {
+  if (!clientId) throw new Error('Google Drive belum dikonfigurasi di build ini.')
+  const GoogleAuth = plugin ?? await loadAuth()
+  onStatus?.('Menyiapkan login Google…')
+  try {
+    // Plugin Android membaca scopes sebagai string, bukan array. Array akan diabaikan diam-diam.
+    await GoogleAuth.initialize({ clientId, scopes: DRIVE_APPDATA_SCOPE, grantOfflineAccess: false })
+    onStatus?.('Membuka pilihan akun Google…')
+    const user = await withTimeout(GoogleAuth.signIn({}), timeoutMs, 'Login Google terlalu lama. Coba lagi.')
+    const accessToken = user?.authentication?.accessToken
+    if (!accessToken) throw new Error('Google belum memberi izin akses Google Drive.')
+    cached = { accessToken, expiresAt: Date.now() + 55 * 60_000 }
+    const email = user?.email ?? ''
+    try { globalThis.localStorage?.setItem(ACCOUNT_KEY, JSON.stringify({ email })) } catch { /* Tidak wajib. */ }
+    return { email }
+  } catch (error) {
+    if (error?.message === 'Login Google terlalu lama. Coba lagi.') throw error
+    if (error?.message === 'Google belum memberi izin akses Google Drive.') throw error
+    throw new Error(friendlySignInError(error), { cause: error })
+  }
 }
 
 export function readConnectedAccount() {

@@ -47,6 +47,8 @@ export default function StoragePage() {
   const [driveList, setDriveList] = useState(null)
   const [driveBusy, setDriveBusy] = useState(false)
   const [driveCode, setDriveCode] = useState('')
+  const [driveStatus, setDriveStatus] = useState('')
+  const [driveError, setDriveError] = useState('')
   const [notifPermission, setNotifPermission] = useState('')
   const [savingReminder, setSavingReminder] = useState(false)
   useEffect(() => {
@@ -174,26 +176,26 @@ export default function StoragePage() {
     catch (err) { setError(err.message || 'Gagal memulihkan data tambahan.'); setPending(null); setJsonPin(''); void refreshSecurity().catch(() => {}) }
   }
   async function connectDrive() {
-    setDriveBusy(true); setError('')
+    setDriveBusy(true); setDriveError('')
     try {
-      const account = await connectGoogleDrive()
+      const account = await connectGoogleDrive({ onStatus: setDriveStatus })
       setDrive(account)
       setDriveList(await driveClient().list())
-    } catch (err) { setError(err.message || 'Gagal masuk ke Google Drive.') }
-    finally { setDriveBusy(false) }
+    } catch (err) { setDriveError(err.message || 'Gagal masuk ke Google Drive.') }
+    finally { setDriveBusy(false); setDriveStatus('') }
   }
   async function disconnectDrive() {
     await disconnectGoogleDrive()
     setDrive(null); setDriveList(null); setDriveCode('')
   }
   async function refreshDriveList() {
-    setDriveBusy(true); setError('')
+    setDriveBusy(true); setDriveError('')
     try { setDriveList(await driveClient().list()) }
-    catch (err) { setError(err.message || 'Gagal memuat daftar Google Drive.') }
-    finally { setDriveBusy(false) }
+    catch (err) { setDriveError(err.message || 'Gagal memuat daftar Google Drive.') }
+    finally { setDriveBusy(false); setDriveStatus('') }
   }
   async function backupToDrive() {
-    setDriveBusy(true); setError('')
+    setDriveBusy(true); setDriveError('')
     try {
       const result = await callBackend('export_portable_database')
       const binary = atob(result.encrypted_data.replace(/-/g, '+').replace(/_/g, '/'))
@@ -203,25 +205,25 @@ export default function StoragePage() {
       setDriveList(await driveClient().list())
       await registerBackupCompleted().catch(() => {})
       showToast('Cadangan tersimpan di Google Drive. Simpan kode pemulihannya.')
-    } catch (err) { setError(err.message || 'Gagal menyimpan cadangan ke Google Drive.') }
-    finally { setDriveBusy(false) }
+    } catch (err) { setDriveError(err.message || 'Gagal menyimpan cadangan ke Google Drive.') }
+    finally { setDriveBusy(false); setDriveStatus('') }
   }
   async function restoreFromDrive(file) {
-    setDriveBusy(true); setError('')
+    setDriveBusy(true); setDriveError('')
     try {
       const bytes = await driveClient().download(file.id)
       setPortableFile(new File([bytes], file.name, { type: 'application/octet-stream' }))
       showToast('File dari Google Drive siap. Masukkan kode pemulihannya di bagian "Pindahkan pembukuan ke HP lain".')
-    } catch (err) { setError(err.message || 'Gagal mengunduh cadangan dari Google Drive.') }
-    finally { setDriveBusy(false) }
+    } catch (err) { setDriveError(err.message || 'Gagal mengunduh cadangan dari Google Drive.') }
+    finally { setDriveBusy(false); setDriveStatus('') }
   }
   async function deleteFromDrive(file) {
-    setDriveBusy(true); setError('')
+    setDriveBusy(true); setDriveError('')
     try {
       await driveClient().remove(file.id)
       setDriveList(list => (list ?? []).filter(item => item.id !== file.id))
-    } catch (err) { setError(err.message || 'Gagal menghapus cadangan di Google Drive.') }
-    finally { setDriveBusy(false) }
+    } catch (err) { setDriveError(err.message || 'Gagal menghapus cadangan di Google Drive.') }
+    finally { setDriveBusy(false); setDriveStatus('') }
   }
   function saveAutoBackup(patch) {
     setAutoBackup(writeAutoBackupSettings({ ...autoBackup, ...patch }))
@@ -281,6 +283,8 @@ export default function StoragePage() {
     </section>}
     {isRealBackend() && <section id="google-drive" aria-labelledby="google-drive-title" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center gap-2"><FiCloud className="text-blue-700" aria-hidden /><h2 id="google-drive-title" className="font-semibold">Cadangan ke Google Drive</h2><span className="ml-auto rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">Opsional</span></div>
+      {driveStatus && <p role="status" className="flex items-center gap-2 text-sm text-blue-800"><span className="inline-block size-3 shrink-0 animate-spin rounded-full border-2 border-blue-700 border-t-transparent" aria-hidden />{driveStatus}</p>}
+      {driveError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{driveError}</p>}
       {!onAndroid ? <p className="text-sm text-slate-600">Google Drive tersedia di aplikasi Android.</p>
         : !googleDriveConfigured() ? <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Google Drive belum dikonfigurasi di build ini.</p>
         : !drive ? <>

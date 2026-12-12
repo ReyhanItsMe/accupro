@@ -28,3 +28,39 @@ index 8442742..0410f20 100644
      mavenCentral()
  }
  
+diff --git a/node_modules/@southdevs/capacitor-google-auth/android/src/main/java/com/codetrixstudio/capacitor/GoogleAuth/GoogleAuth.java b/node_modules/@southdevs/capacitor-google-auth/android/src/main/java/com/codetrixstudio/capacitor/GoogleAuth/GoogleAuth.java
+index f01f8b7..8c48d9a 100644
+--- a/node_modules/@southdevs/capacitor-google-auth/android/src/main/java/com/codetrixstudio/capacitor/GoogleAuth/GoogleAuth.java
++++ b/node_modules/@southdevs/capacitor-google-auth/android/src/main/java/com/codetrixstudio/capacitor/GoogleAuth/GoogleAuth.java
+@@ -53,6 +53,9 @@ public class GoogleAuth extends Plugin {
+ 
+   private GoogleSignInClient googleSignInClient;
+ 
++  // AccountManager token scopes: profile dan email, plus scope yang diminta lewat initialize().
++  private String tokenScopes = "profile email";
++
+   public void loadSignInClient (String clientId, boolean forceCodeForRefreshToken, String[] scopeArray) {
+     GoogleSignInOptions.Builder googleSignInBuilder = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+       .requestIdToken(clientId)
+@@ -69,6 +72,12 @@ public class GoogleAuth extends Plugin {
+     }
+     googleSignInBuilder.requestScopes(firstScope, scopes);
+ 
++    StringBuilder tokenScopeBuilder = new StringBuilder("profile email");
++    for (String scope : scopeArray) {
++      if (!scope.isEmpty()) tokenScopeBuilder.append(' ').append(scope);
++    }
++    tokenScopes = tokenScopeBuilder.toString();
++
+     GoogleSignInOptions googleSignInOptions = googleSignInBuilder.build();
+     googleSignInClient = GoogleSignIn.getClient(this.getContext(), googleSignInOptions);
+   }
+@@ -211,7 +220,7 @@ public class GoogleAuth extends Plugin {
+   // Logic to retrieve accessToken, see https://github.com/EddyVerbruggen/cordova-plugin-googleplus/blob/master/src/android/GooglePlus.java
+   private JSONObject getAuthToken(Account account, boolean retry) throws Exception {
+     AccountManager manager = AccountManager.get(getContext());
+-    AccountManagerFuture<Bundle> future = manager.getAuthToken(account, "oauth2:profile email", null, false, null, null);
++    AccountManagerFuture<Bundle> future = manager.getAuthToken(account, "oauth2:" + tokenScopes, null, false, null, null);
+     Bundle bundle = future.getResult();
+     String authToken = bundle.getString(AccountManager.KEY_AUTHTOKEN);
+     try {
