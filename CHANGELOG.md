@@ -2,6 +2,15 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.17.12] - 2026-12-12
+
+Pembersihan setelah 1.17.11. Varian debug-log dihapus.
+
+- **Dihapus**: varian `debugLog` di Gradle, `DebugLogServer.kt`, `src/services/debugLog.js`, pemanggilan di `main.jsx` dan `AccuProPlugin.kt`, serta opsi `android_debug_log` dan langkah `assembleDebugLog` di CI.
+- **CI**: langkah penandatanganan dan upload kembali ke nama APK rilis. Draft release kembali dibuat seperti biasa.
+- **Repo**: file Google Drive yang tertinggal di repo (`googleDrive.js`, `googleDriveWeb.js`, tes `google-drive-*`) harus dihapus lewat git. Tes lama `google-drive-web.test.mjs` membuat CI run #22 gagal.
+- **Belum diverifikasi**: build APK di CI setelah pembersihan ini.
+
 ## [1.17.11] - 2026-12-12
 
 Fitur cadangan ke Google Drive dihapus.

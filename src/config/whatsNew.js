@@ -1,5 +1,10 @@
 /** Ringkasan singkat per versi untuk "Apa yang baru". Ditampilkan sekali setelah versi berganti. */
 export const WHATS_NEW = Object.freeze({
+  '1.17.12': Object.freeze([
+    'Build rilis tidak berubah. Varian debug-log dihapus dari kode dan dari CI.',
+    'Pembersihan: tes dan kode Google Drive yang masih tertinggal dihapus.',
+    'Aplikasi di HP tidak berubah.',
+  ]),
   '1.17.11': Object.freeze([
     'Cadangan ke Google Drive dihapus. Aplikasi tidak lagi meminta login atau akses ke akun Google.',
     'Cadangan lokal otomatis dan file .apbak untuk pindah HP tetap ada seperti biasa.',
