@@ -76,8 +76,7 @@ jobs:
             src/pages/settings/CloudPage.jsx
       - name: Frontend / Go checks
         env:
-          # Dibaca saat npm run build dan ditanam ke bundle; tanpa ini fitur Google Drive dan admin WhatsApp kosong di APK.
-          VITE_GOOGLE_WEB_CLIENT_ID: ${{ secrets.VITE_GOOGLE_WEB_CLIENT_ID }}
+          # Dibaca saat npm run build dan ditanam ke bundle; tanpa ini nomor admin WhatsApp kosong di APK.
           VITE_ADMIN_WHATSAPP: ${{ secrets.VITE_ADMIN_WHATSAPP }}
         run: |
           npm ci

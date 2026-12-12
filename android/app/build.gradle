@@ -8,8 +8,8 @@ android {
         applicationId "com.prixmastudio.accupro"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1017010
-        versionName "1.17.10"
+        versionCode 1017011
+        versionName "1.17.11"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

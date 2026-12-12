@@ -1,5 +1,10 @@
 /** Ringkasan singkat per versi untuk "Apa yang baru". Ditampilkan sekali setelah versi berganti. */
 export const WHATS_NEW = Object.freeze({
+  '1.17.11': Object.freeze([
+    'Cadangan ke Google Drive dihapus. Aplikasi tidak lagi meminta login atau akses ke akun Google.',
+    'Cadangan lokal otomatis dan file .apbak untuk pindah HP tetap ada seperti biasa.',
+    'Data di perangkat tidak berubah. Cadangan yang sudah ada di Google Drive tetap ada di akun Anda.',
+  ]),
   '1.17.10': Object.freeze([
     'Perbaikan CI untuk build debug-log: APK-nya sekarang diunggah sebagai artifact dengan nama yang benar.',
     'Build rilis tidak berubah.',

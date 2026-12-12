@@ -1,7 +1,7 @@
 /** Cadangan manual (file lokal dan pindah HP) serta pengingat cadangan berkala. */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { FiDownload, FiFolder, FiHardDrive, FiClock, FiImage, FiDatabase, FiInfo, FiBell, FiRefreshCw, FiCloud } from 'react-icons/fi'
+import { FiDownload, FiFolder, FiHardDrive, FiClock, FiImage, FiDatabase, FiInfo, FiBell, FiRefreshCw } from 'react-icons/fi'
 import Button from '../../components/atoms/Button.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import FilePicker from '../../components/atoms/FilePicker.jsx'
@@ -11,7 +11,6 @@ import Switch from '../../components/atoms/Switch.jsx'
 import SettingsHeader from '../../components/molecules/SettingsHeader.jsx'
 import { useAsyncData } from '../../hooks/useAsyncData.js'
 import { saveBackupFile, readBackupFile, restoreBackup, storageUsage, formatBytes } from '../../services/backupService.js'
-import { connectGoogleDrive, disconnectGoogleDrive, driveClient, driveFileName, googleDriveConfigured, googleDriveWebSupported, readConnectedAccount } from '../../services/googleDrive.js'
 import { AUTO_BACKUP_INTERVALS, isAutoBackupDue, readAutoBackupSettings, runAutoBackupIfDue, writeAutoBackupSettings } from '../../services/autoBackup.js'
 import { getLocalNotificationSettings, getNotificationPermissionState, registerBackupCompleted, syncLocalNotifications, updateLocalNotificationSettings } from '../../services/localNotifications.js'
 import { showToast } from '../../hooks/useToast.js'
@@ -43,12 +42,6 @@ export default function StoragePage() {
   const [reminder, setReminder] = useState(null)
   const [autoBackup, setAutoBackup] = useState(() => readAutoBackupSettings())
   const [autoBusy, setAutoBusy] = useState(false)
-  const [drive, setDrive] = useState(() => readConnectedAccount())
-  const [driveList, setDriveList] = useState(null)
-  const [driveBusy, setDriveBusy] = useState(false)
-  const [driveCode, setDriveCode] = useState('')
-  const [driveStatus, setDriveStatus] = useState('')
-  const [driveError, setDriveError] = useState('')
   const [notifPermission, setNotifPermission] = useState('')
   const [savingReminder, setSavingReminder] = useState(false)
   useEffect(() => {
@@ -175,56 +168,6 @@ export default function StoragePage() {
       restoreBackup(pending); setPending(null); usage.refresh(); setError(''); showToast('Data tambahan berhasil dipulihkan. Buka kembali halaman lain untuk melihat perubahannya.') }
     catch (err) { setError(err.message || 'Gagal memulihkan data tambahan.'); setPending(null); setJsonPin(''); void refreshSecurity().catch(() => {}) }
   }
-  async function connectDrive() {
-    setDriveBusy(true); setDriveError('')
-    try {
-      const account = await connectGoogleDrive({ onStatus: setDriveStatus })
-      setDrive(account)
-      setDriveList(await driveClient().list())
-    } catch (err) { setDriveError(err.message || 'Gagal masuk ke Google Drive.') }
-    finally { setDriveBusy(false); setDriveStatus('') }
-  }
-  async function disconnectDrive() {
-    await disconnectGoogleDrive()
-    setDrive(null); setDriveList(null); setDriveCode('')
-  }
-  async function refreshDriveList() {
-    setDriveBusy(true); setDriveError('')
-    try { setDriveList(await driveClient().list()) }
-    catch (err) { setDriveError(err.message || 'Gagal memuat daftar Google Drive.') }
-    finally { setDriveBusy(false); setDriveStatus('') }
-  }
-  async function backupToDrive() {
-    setDriveBusy(true); setDriveError('')
-    try {
-      const result = await callBackend('export_portable_database')
-      const binary = atob(result.encrypted_data.replace(/-/g, '+').replace(/_/g, '/'))
-      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0))
-      await driveClient().upload(bytes, driveFileName())
-      setDriveCode(result.recovery_code)
-      setDriveList(await driveClient().list())
-      await registerBackupCompleted().catch(() => {})
-      showToast('Cadangan tersimpan di Google Drive. Simpan kode pemulihannya.')
-    } catch (err) { setDriveError(err.message || 'Gagal menyimpan cadangan ke Google Drive.') }
-    finally { setDriveBusy(false); setDriveStatus('') }
-  }
-  async function restoreFromDrive(file) {
-    setDriveBusy(true); setDriveError('')
-    try {
-      const bytes = await driveClient().download(file.id)
-      setPortableFile(new File([bytes], file.name, { type: 'application/octet-stream' }))
-      showToast('File dari Google Drive siap. Masukkan kode pemulihannya di bagian "Pindahkan pembukuan ke HP lain".')
-    } catch (err) { setDriveError(err.message || 'Gagal mengunduh cadangan dari Google Drive.') }
-    finally { setDriveBusy(false); setDriveStatus('') }
-  }
-  async function deleteFromDrive(file) {
-    setDriveBusy(true); setDriveError('')
-    try {
-      await driveClient().remove(file.id)
-      setDriveList(list => (list ?? []).filter(item => item.id !== file.id))
-    } catch (err) { setDriveError(err.message || 'Gagal menghapus cadangan di Google Drive.') }
-    finally { setDriveBusy(false); setDriveStatus('') }
-  }
   function saveAutoBackup(patch) {
     setAutoBackup(writeAutoBackupSettings({ ...autoBackup, ...patch }))
   }
@@ -280,33 +223,6 @@ export default function StoragePage() {
       {portableCode && <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm"><strong>Simpan kode untuk file cadangan ini sekarang:</strong><code className="mt-2 block select-all break-all font-bold">{portableCode}</code><button type="button" className="mt-3 rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white" onClick={() => setPortableCode('')}>Saya sudah menyimpannya</button></div>}
       {onAndroid ? <Button variant="secondary" disabled={dbBusy} onClick={pickAndroidPortable}>Pilih file cadangan melalui Berkas HP</Button> : <FilePicker label="Pilih file cadangan AccuPro (.apbak)" accept=".apbak,application/octet-stream" disabled={dbBusy} onChange={setPortableFile} />}
       {portableFile && <div className="space-y-2 rounded-xl bg-blue-50 p-3 text-sm"><p>File: {portableFile.name}</p><label className="block">Kode pemulihan file ini<input value={portableImportCode} onChange={e => setPortableImportCode(e.target.value)} autoComplete="off" className="mt-1 w-full rounded-lg border border-blue-200 p-3 font-mono" /></label>{pinRequired && <label className="block">PIN AccuPro saat ini<input type="password" inputMode="numeric" autoComplete="off" value={portablePin} onChange={e => setPortablePin(e.target.value)} className="mt-1 w-full rounded-lg border border-blue-200 p-3" /></label>}<Button variant="secondary" disabled={dbBusy || !portableImportCode || (pinRequired && !portablePin)} onClick={importPortable}>Pulihkan pembukuan</Button></div>}
-    </section>}
-    {isRealBackend() && <section id="google-drive" aria-labelledby="google-drive-title" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex flex-wrap items-center gap-2"><FiCloud className="text-blue-700" aria-hidden /><h2 id="google-drive-title" className="font-semibold">Cadangan ke Google Drive</h2><span className="ml-auto rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">Opsional</span></div>
-      {driveStatus && <p role="status" className="flex items-center gap-2 text-sm text-blue-800"><span className="inline-block size-3 shrink-0 animate-spin rounded-full border-2 border-blue-700 border-t-transparent" aria-hidden />{driveStatus}</p>}
-      {driveError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{driveError}</p>}
-      {!onAndroid && !googleDriveWebSupported() ? <p className="text-sm text-slate-600">Google Drive tersedia di aplikasi Android.</p>
-        : !googleDriveConfigured() ? <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Google Drive belum dikonfigurasi di build ini.</p>
-        : !drive ? <>
-          <p className="text-sm text-slate-600">Simpan file cadangan terenkripsi ke folder tersembunyi AccuPro di Google Drive. Aplikasi hanya bisa mengakses folder ini, bukan berkas Drive lainnya.</p>
-          {!onAndroid && <p className="rounded-xl bg-blue-50 p-3 text-xs text-blue-900">Mode browser (pengembangan): login lewat jendela Google. Origin halaman ini harus terdaftar di "Asal JavaScript yang diotorisasi" pada client Web di Google Cloud.</p>}
-          <Button variant="secondary" disabled={driveBusy} onClick={connectDrive}>{driveBusy ? 'Memproses…' : 'Hubungkan Google Drive'}</Button>
-        </> : <>
-          <p className="text-sm text-slate-700">Terhubung sebagai <strong>{drive.email || 'akun Google'}</strong>.</p>
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={driveBusy} onClick={backupToDrive}>{driveBusy ? 'Memproses…' : 'Cadangkan sekarang ke Drive'}</Button>
-            <Button variant="secondary" disabled={driveBusy} onClick={refreshDriveList}>Muat daftar</Button>
-            <Button variant="ghost" disabled={driveBusy} onClick={disconnectDrive}>Putuskan</Button>
-          </div>
-          {driveCode && <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm"><strong>Simpan kode pemulihan untuk file yang baru diunggah. Kode hanya ditampilkan sekali:</strong><code className="mt-2 block select-all break-all font-bold">{driveCode}</code><button type="button" className="mt-3 rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white" onClick={() => setDriveCode('')}>Saya sudah menyimpannya</button></div>}
-          {driveList !== null && (driveList.length === 0
-            ? <p className="text-xs text-slate-500">Belum ada cadangan di Google Drive.</p>
-            : <ul className="space-y-2 text-xs">{driveList.map(file => <li key={file.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-2">
-              <span className="min-w-0 truncate" title={file.name}>{file.name}{file.createdTime ? ` · ${new Date(file.createdTime).toLocaleDateString('id-ID')}` : ''}</span>
-              <span className="flex shrink-0 gap-2"><Button variant="secondary" size="sm" disabled={driveBusy} onClick={() => restoreFromDrive(file)}>Unduh untuk dipulihkan</Button><Button variant="ghost" size="sm" disabled={driveBusy} onClick={() => deleteFromDrive(file)}>Hapus</Button></span>
-            </li>)}</ul>)}
-          <p className="text-xs text-slate-500">File dienkripsi dengan kode pemulihan yang hanya ditampilkan di HP ini. Tanpa kode, file tidak bisa dibuka. Cadangan di Drive tidak dihapus otomatis.</p>
-        </>}
     </section>}
     {isRealBackend() && <section id="auto-backup" className="space-y-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center gap-2"><FiClock className="text-blue-700" aria-hidden /><h2 className="font-semibold">Cadangan otomatis di HP ini</h2>

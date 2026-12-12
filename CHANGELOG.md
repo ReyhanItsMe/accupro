@@ -2,6 +2,17 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.17.11] - 2026-12-12
+
+Fitur cadangan ke Google Drive dihapus.
+
+- **Dihapus**: bagian "Cadangan ke Google Drive" di Cadangkan & Pulihkan, layanan Drive di aplikasi, login Google, dan dependensi `@southdevs/capacitor-google-auth` beserta patch-package.
+- **Dihapus dari build**: secret `VITE_GOOGLE_WEB_CLIENT_ID` tidak lagi dibaca CI, dan entri di `.env.example` ikut dihapus.
+- **Halaman privasi**: bagian Google Drive dihapus. Halaman sekarang menyatakan bahwa aplikasi tidak meminta akses ke akun Google.
+- **Tetap ada**: cadangan lokal otomatis, file `.apbak` terenkripsi untuk pindah HP, dan cadangan sebelum pembaruan.
+- **Yang perlu dilakukan manual**: client OAuth dan branding di Google Cloud tidak lagi dipakai. Bisa dihapus dari Google Cloud Console bila tidak diperlukan.
+- **Belum diverifikasi**: `npm ci` dengan lock baru dan build APK di CI setelah penghapusan.
+
 ## [1.17.10] - 2026-12-12
 
 Perbaikan CI untuk build debug-log.

@@ -1,14 +1,14 @@
 import { Link } from 'react-router'
 import { FiDownload } from 'react-icons/fi'
 import SiteFrame from './SiteFrame.jsx'
-import { DRIVE_PERMISSIONS_URL, ISSUES_URL, LAST_UPDATED, RELEASES_URL, SITE_NAME, SITE_OWNER } from './siteContent.js'
+import { ISSUES_URL, LAST_UPDATED, RELEASES_URL, SITE_NAME, SITE_OWNER } from './siteContent.js'
 
 const FEATURES = [
   ['Jurnal dan laporan', 'Catat jurnal, buku besar, neraca saldo, laba rugi, dan neraca. Laporan membaca data yang sama, jadi tidak ada angka ganda.'],
   ['Piutang, utang, dan invoice', 'Invoice, tagihan, dan pembayaran sebagian langsung tercatat ke jurnal dan kas atau bank.'],
   ['Gaji, pajak, dan aset', 'Payroll PPh 21 pegawai tetap, alat bantu PPh final UMKM, dan penyusutan aset. Ini alat bantu, bukan layanan resmi DJP.'],
   ['Stok, kas, dan bank', 'Stok dan HPP, kas kecil, rekonsiliasi bank, dan transfer antar akun.'],
-  ['Cadangan terenkripsi', 'Ekspor .apbak terenkripsi dengan kode pemulihan, cadangan otomatis di perangkat, dan Google Drive opsional.'],
+  ['Cadangan terenkripsi', 'Ekspor .apbak terenkripsi dengan kode pemulihan dan cadangan otomatis di perangkat.'],
   ['Aman di perangkat', 'PIN dan biometrik opsional. Di Android, data dienkripsi dan kunci disimpan di Android Keystore.'],
 ]
 
@@ -88,7 +88,7 @@ export function PrivacyPage() {
         <h2>Ringkasan</h2>
         <ul>
           <li>Data pembukuan Anda disimpan di perangkat Anda. AccuPro tidak memiliki server yang menyimpan data pembukuan Anda.</li>
-          <li>Akses ke Google hanya diminta jika Anda memilih menghubungkan Google Drive.</li>
+          <li>AccuPro tidak meminta login atau akses ke akun Google.</li>
           <li>Kami tidak menjual data Anda dan tidak memakainya untuk iklan.</li>
         </ul>
       </section>
@@ -101,24 +101,10 @@ export function PrivacyPage() {
       </section>
 
       <section>
-        <h2>Google Drive (opsional)</h2>
-        <ul>
-          <li>Fitur ini hanya aktif jika Anda menekan "Hubungkan Google Drive".</li>
-          <li>Saat login, AccuPro menerima alamat email dan nama profil akun Google Anda untuk ditampilkan di aplikasi. Data ini disimpan lokal di perangkat.</li>
-          <li>AccuPro meminta izin <code className="break-all">https://www.googleapis.com/auth/drive.appdata</code>. Dengan izin ini, AccuPro hanya dapat mengakses folder tersembunyi milik AccuPro di Google Drive Anda. AccuPro tidak membaca atau mengubah file Drive lain.</li>
-          <li>File yang diunggah adalah cadangan .apbak yang sudah terenkripsi. Google tidak memegang kode pemulihan, sehingga isi file tidak bisa dibuka tanpa kode itu.</li>
-          <li>Anda dapat menghapus file cadangan satu per satu dari menu Cadangan ke Google Drive di aplikasi.</li>
-          <li>Memutus koneksi di aplikasi menghapus sesi dan data akun di perangkat, tetapi tidak menghapus file cadangan yang sudah ada di Drive. Anda dapat mencabut akses AccuPro di <a className="text-blue-700 underline" href={DRIVE_PERMISSIONS_URL} target="_blank" rel="noreferrer">pengaturan akun Google</a>.</li>
-          <li>Penggunaan informasi yang diterima dari API Google mengikuti Kebijakan Data Pengguna Layanan API Google, termasuk persyaratan Penggunaan Terbatas (Limited Use).</li>
-        </ul>
-      </section>
-
-      <section>
         <h2>Layanan pihak ketiga</h2>
         <ul>
           <li><strong>Kurs mata uang:</strong> aplikasi mengambil kurs dari open.er-api.com. Permintaan ini tidak berisi data pembukuan Anda, tetapi alamat IP perangkat dapat tercatat oleh penyedia tersebut.</li>
           <li><strong>Pemeriksaan pembaruan:</strong> aplikasi membaca daftar rilis publik dari GitHub. Permintaan ini juga tidak berisi data pembukuan Anda, tetapi alamat IP dapat tercatat oleh GitHub.</li>
-          <li><strong>Google:</strong> hanya saat fitur Google Drive Anda gunakan.</li>
         </ul>
       </section>
 
@@ -128,7 +114,7 @@ export function PrivacyPage() {
           <li>Notifikasi dan alarm tepat: untuk pengingat jatuh tempo dan pengingat cadangan.</li>
           <li>Penyimpanan: untuk menyimpan dan membuka file ekspor dan cadangan.</li>
           <li>Biometrik: untuk membuka aplikasi, jika Anda mengaktifkannya.</li>
-          <li>Internet: untuk kurs, pemeriksaan pembaruan, dan Google Drive.</li>
+          <li>Internet: untuk kurs dan pemeriksaan pembaruan.</li>
         </ul>
       </section>
 

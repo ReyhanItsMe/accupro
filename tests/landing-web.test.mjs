@@ -37,13 +37,12 @@ test('landing code does not import the application pages or layout', () => {
   }
 })
 
-test('privacy page states the Drive scope, encryption, deletion, and Limited Use commitments', () => {
+test('privacy page says data stays on the device, no Google sign-in, and no selling of data', () => {
   const pages = read('src/landing/LandingPages.jsx')
-  assert.match(pages, /auth\/drive\.appdata/)
-  assert.match(pages, /Limited Use/)
-  assert.match(pages, /Google tidak memegang kode pemulihan/)
-  assert.match(pages, /tidak menghapus file cadangan yang sudah ada di Drive/)
+  assert.match(pages, /AccuPro tidak meminta login atau akses ke akun Google/)
+  assert.match(pages, /Data pembukuan Anda disimpan di perangkat Anda/)
   assert.match(pages, /tidak menjual data Anda/)
+  assert.doesNotMatch(pages, /drive|googleapis|Limited Use/i)
 })
 
 test('public pages contain no placeholders or unfinished markers', () => {
