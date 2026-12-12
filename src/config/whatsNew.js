@@ -1,5 +1,15 @@
 /** Ringkasan singkat per versi untuk "Apa yang baru". Ditampilkan sekali setelah versi berganti. */
 export const WHATS_NEW = Object.freeze({
+  '1.17.4': Object.freeze([
+    'Situs publik untuk Vercel: beranda, Kebijakan Privasi, dan Ketentuan Layanan di satu repositori.',
+    'Build landing (npm run build:landing) hanya memuat situs publik, sehingga aplikasi tidak ikut dibundel di Vercel.',
+    'Build APK, desktop, dan npm run dev tidak berubah.',
+  ]),
+  '1.17.3': Object.freeze([
+    'Google Drive bisa dicoba di browser saat pengembangan (npm run dev), sebelum build APK.',
+    'Login Google di browser memakai jendela Google. Origin halaman harus terdaftar di Google Cloud.',
+    'Build produksi dan Electron tidak membuka jalur login Google di browser.',
+  ]),
   '1.17.2': Object.freeze([
     'Hubungkan Google Drive sekarang menampilkan status "Menyiapkan login" dan "Membuka pilihan akun" di dekat tombol, dan pesan error jika gagal.',
     'Login Google Drive tidak lagi menggantung. Jika tidak ada respons dalam 2 menit, proses dihentikan dengan pesan yang jelas.',

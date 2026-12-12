@@ -1,7 +1,7 @@
 {
   "name": "accupro-frontend",
   "private": true,
-  "version": "1.17.2",
+  "version": "1.17.4",
   "type": "module",
   "description": "AccuPro offline accounting application built with Go and Capacitor",
   "author": {
@@ -16,6 +16,7 @@
   "scripts": {
     "dev": "vite --mode termux",
     "build": "vite build",
+    "build:landing": "vite build --mode landing",
     "lint": "eslint .",
     "test": "node --test tests/*.test.mjs",
     "preview": "vite preview",

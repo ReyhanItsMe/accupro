@@ -8,6 +8,7 @@
  * Butuh build dengan VITE_GOOGLE_WEB_CLIENT_ID (Web client ID dari Google Cloud Console).
  */
 import { Capacitor } from '@capacitor/core'
+import { requestWebToken, revokeWebToken } from './googleDriveWeb.js'
 
 export const DRIVE_APPDATA_SCOPE = 'https://www.googleapis.com/auth/drive.appdata'
 export const DRIVE_FILE_PREFIX = 'accupro-backup-'
@@ -18,6 +19,11 @@ export const ACCOUNT_KEY = 'accupro.google-drive.account.v1'
 
 export function googleDriveConfigured() {
   return Boolean(import.meta.env?.VITE_GOOGLE_WEB_CLIENT_ID)
+}
+
+/** Login di browser hanya untuk mode pengembangan (npm run dev), supaya build web lain tidak membuka jalur ini. */
+export function googleDriveWebSupported() {
+  return Boolean(import.meta.env?.DEV) && !Capacitor.isNativePlatform() && googleDriveConfigured()
 }
 
 export function googleDriveAvailable() {
@@ -124,10 +130,21 @@ export function friendlySignInError(error) {
 export async function connectGoogleDrive({
   onStatus,
   plugin,
+  webToken,
   clientId = import.meta.env?.VITE_GOOGLE_WEB_CLIENT_ID,
   timeoutMs = SIGN_IN_TIMEOUT_MS,
 } = {}) {
   if (!clientId) throw new Error('Google Drive belum dikonfigurasi di build ini.')
+  const useNative = Boolean(plugin) || (!webToken && Capacitor.isNativePlatform())
+  if (!useNative) {
+    // Jalur browser hanya untuk mode pengembangan. Build produksi dan Electron tidak membuka login web.
+    if (!webToken && !googleDriveWebSupported()) throw new Error('Google Drive di browser hanya tersedia di mode pengembangan. Gunakan aplikasi Android.')
+    // Jalur browser (mode pengembangan): token dari Google Identity Services.
+    const token = await withTimeout((webToken ?? requestWebToken)({ clientId, scope: DRIVE_APPDATA_SCOPE, onStatus }), timeoutMs, 'Login Google terlalu lama. Coba lagi.')
+    cached = { accessToken: token.accessToken, expiresAt: Date.now() + token.expiresIn * 1000 }
+    try { globalThis.localStorage?.setItem(ACCOUNT_KEY, JSON.stringify({ email: '', via: 'web' })) } catch { /* Tidak wajib. */ }
+    return { email: '' }
+  }
   const GoogleAuth = plugin ?? await loadAuth()
   onStatus?.('Menyiapkan login Google…')
   try {
@@ -158,8 +175,10 @@ export function readConnectedAccount() {
 }
 
 export async function disconnectGoogleDrive() {
+  const webToken = cached?.accessToken
   cached = null
   try { globalThis.localStorage?.removeItem(ACCOUNT_KEY) } catch { /* Tidak wajib. */ }
+  if (webToken && !Capacitor.isNativePlatform()) { revokeWebToken(webToken); return }
   try { const GoogleAuth = await loadAuth(); await GoogleAuth.signOut() } catch { /* Sesi lokal sudah dihapus. */ }
 }
 

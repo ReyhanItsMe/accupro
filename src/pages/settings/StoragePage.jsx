@@ -11,7 +11,7 @@ import Switch from '../../components/atoms/Switch.jsx'
 import SettingsHeader from '../../components/molecules/SettingsHeader.jsx'
 import { useAsyncData } from '../../hooks/useAsyncData.js'
 import { saveBackupFile, readBackupFile, restoreBackup, storageUsage, formatBytes } from '../../services/backupService.js'
-import { connectGoogleDrive, disconnectGoogleDrive, driveClient, driveFileName, googleDriveConfigured, readConnectedAccount } from '../../services/googleDrive.js'
+import { connectGoogleDrive, disconnectGoogleDrive, driveClient, driveFileName, googleDriveConfigured, googleDriveWebSupported, readConnectedAccount } from '../../services/googleDrive.js'
 import { AUTO_BACKUP_INTERVALS, isAutoBackupDue, readAutoBackupSettings, runAutoBackupIfDue, writeAutoBackupSettings } from '../../services/autoBackup.js'
 import { getLocalNotificationSettings, getNotificationPermissionState, registerBackupCompleted, syncLocalNotifications, updateLocalNotificationSettings } from '../../services/localNotifications.js'
 import { showToast } from '../../hooks/useToast.js'
@@ -285,10 +285,11 @@ export default function StoragePage() {
       <div className="flex flex-wrap items-center gap-2"><FiCloud className="text-blue-700" aria-hidden /><h2 id="google-drive-title" className="font-semibold">Cadangan ke Google Drive</h2><span className="ml-auto rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">Opsional</span></div>
       {driveStatus && <p role="status" className="flex items-center gap-2 text-sm text-blue-800"><span className="inline-block size-3 shrink-0 animate-spin rounded-full border-2 border-blue-700 border-t-transparent" aria-hidden />{driveStatus}</p>}
       {driveError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{driveError}</p>}
-      {!onAndroid ? <p className="text-sm text-slate-600">Google Drive tersedia di aplikasi Android.</p>
+      {!onAndroid && !googleDriveWebSupported() ? <p className="text-sm text-slate-600">Google Drive tersedia di aplikasi Android.</p>
         : !googleDriveConfigured() ? <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Google Drive belum dikonfigurasi di build ini.</p>
         : !drive ? <>
           <p className="text-sm text-slate-600">Simpan file cadangan terenkripsi ke folder tersembunyi AccuPro di Google Drive. Aplikasi hanya bisa mengakses folder ini, bukan berkas Drive lainnya.</p>
+          {!onAndroid && <p className="rounded-xl bg-blue-50 p-3 text-xs text-blue-900">Mode browser (pengembangan): login lewat jendela Google. Origin halaman ini harus terdaftar di "Asal JavaScript yang diotorisasi" pada client Web di Google Cloud.</p>}
           <Button variant="secondary" disabled={driveBusy} onClick={connectDrive}>{driveBusy ? 'Memproses…' : 'Hubungkan Google Drive'}</Button>
         </> : <>
           <p className="text-sm text-slate-700">Terhubung sebagai <strong>{drive.email || 'akun Google'}</strong>.</p>

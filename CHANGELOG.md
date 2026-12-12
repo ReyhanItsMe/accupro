@@ -2,6 +2,24 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.17.4] - 2026-12-12
+
+Situs publik untuk Vercel dalam satu repositori. Aplikasi tidak berubah.
+
+- **Mode build landing**: `npm run build:landing` (`vite build --mode landing`) hanya memuat beranda, Kebijakan Privasi (`/privacy`), dan Ketentuan Layanan (`/terms`). Rute aplikasi dialihkan ke beranda, dan kode aplikasi tidak ikut dibundel.
+- **Vercel**: `vercel.json` memakai `npm run build:landing`, output `dist`, dan rewrite semua rute ke `index.html`.
+- **Tidak berubah**: `npm run dev`, build APK, dan build desktop tetap menampilkan aplikasi di `/`.
+- **Belum diverifikasi**: deployment Vercel dan domain `accupro.prixmastudio.web.id` belum diuji. Isi kebijakan privasi perlu ditinjau sebelum dipublikasikan.
+
+## [1.17.3] - 2026-12-12
+
+Google Drive bisa dicoba di browser saat pengembangan, sebelum build APK.
+
+- **Login Google di browser**: dengan `npm run dev`, tombol "Hubungkan Google Drive" membuka jendela login Google lewat Google Identity Services. Scope yang diminta sama dengan Android: `drive.appdata`.
+- **Setup untuk browser**: tambahkan origin halaman (misalnya `http://127.0.0.1:5173`) ke "Asal JavaScript yang diotorisasi" pada client Web di Google Cloud. Isi `VITE_GOOGLE_WEB_CLIENT_ID` di `.env.local`. Akun Google yang dipakai harus terdaftar sebagai test user selama consent screen masih mode Testing.
+- **Batas**: jalur browser hanya aktif saat mode pengembangan. Build produksi dan Electron tetap menampilkan pesan "tersedia di aplikasi Android".
+- **Belum diverifikasi**: login Google yang sebenarnya belum dijalankan di sandbox (tidak ada akun dan jaringan ke Google). Uji langsung di browser dan di perangkat Android.
+
 ## [1.17.2] - 2026-12-12
 
 Perbaikan login Google Drive di Android: tombol sekarang memberi respons, dan token mendapat izin Drive.

@@ -1,7 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
-import App from './App.jsx'
 import { isTauri } from './services/tauriBridge.js'
 import './index.css'
 
@@ -15,10 +14,19 @@ document.addEventListener('dragstart', event => {
   if (event.target instanceof Element && event.target.closest('img')) event.preventDefault()
 }, true)
 
-createRoot(document.getElementById('root')).render(
+// Build landing (vite --mode landing, dipakai Vercel) hanya memuat situs publik.
+// Import dinamis membuat kode aplikasi penuh tidak ikut dibundel di build itu.
+const root = createRoot(document.getElementById('root'))
+const render = Component => root.render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <Component />
     </BrowserRouter>
   </StrictMode>,
 )
+
+if (import.meta.env.MODE === 'landing') {
+  import('./landing/LandingApp.jsx').then(module => render(module.default))
+} else {
+  import('./App.jsx').then(module => render(module.default))
+}
