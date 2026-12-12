@@ -102,7 +102,7 @@ jobs:
           export PATH="$(GOMEMLIMIT=256MiB go env GOPATH)/bin:$PATH"
           mkdir -p android/app/libs
           cd backend-go
-          GOMEMLIMIT=256MiB GOFLAGS='-p=2' gomobile bind -target=android/arm64 -androidapi=23 -javapkg=com.accupro.gobackend -o ../android/app/libs/accupro-backend.aar ./mobile
+          GOMEMLIMIT=256MiB GOFLAGS='-p=2' gomobile bind -target=android/arm,android/arm64,android/386,android/amd64 -androidapi=23 -javapkg=com.accupro.gobackend -o ../android/app/libs/accupro-backend.aar ./mobile
       - name: Sync Capacitor and assemble release APK
         run: |
           npx cap sync android
@@ -144,6 +144,10 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks release.keystore --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEY_PASSWORD --out "$APK_NAME" aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK_NAME"
           sha256sum "$APK_NAME"
+          # Satu APK untuk semua perangkat: 32-bit ARM, 64-bit ARM, dan x86 untuk emulator.
+          for abi in armeabi-v7a arm64-v8a x86 x86_64; do
+            unzip -l "$APK_NAME" | grep -q "lib/$abi/" || { echo "APK tidak memuat ABI $abi"; exit 1; }
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: AccuPro-${{ steps.version.outputs.version }}-android

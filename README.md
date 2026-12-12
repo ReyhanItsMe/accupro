@@ -1,4 +1,4 @@
-# AccuPro 1.15.0
+# AccuPro 1.17.0
 
 React/Vite + Capacitor Android + Go offline (`modernc.org/sqlite`, tanpa CGO). **Tidak ada lagi backend Rust maupun folder `src-tauri/` dalam source ini.** Android memakai applicationId `com.prixmastudio.accupro`, versionName `1.0.0`, dan versionCode `1000000`. Rilis ini mempertahankan Sampah pembukuan dengan pemulihan dan penghapusan berjangka, serta menambahkan pembatasan seleksi teks/gambar dan layar Toko/Kasir berstatus **Coming Soon**. Sistem lisensi sudah dihapus; semua fitur gratis.
 

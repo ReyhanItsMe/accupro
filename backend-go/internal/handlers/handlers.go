@@ -653,6 +653,8 @@ func (a *Engine) dispatch(cmd string, raw json.RawMessage, c *sql.DB) (any, erro
 		return map[string]any{"db_size_bytes": size, "backup_directory": services.BackupDir(a.Store.Dir()), "backups": files}, nil
 	case "backup_database":
 		return services.SaveBackup(c, a.Store.Dir(), a.Store.Key())
+	case "backup_database_auto":
+		return services.SaveAutoBackup(c, a.Store.Dir(), a.Store.Key())
 	case "restore_database":
 		var p struct {
 			Name string `json:"backup_filename"`

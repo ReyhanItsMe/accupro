@@ -2,6 +2,29 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.17.0] - 2026-12-12
+
+Cadangan jadi lebih mudah: cadangan otomatis di HP, dan Google Drive sebagai pilihan tambahan.
+
+- **Cadangan otomatis (Android)**: aktifkan di Penyimpanan, pilih jadwal 1, 7, 14, atau 30 hari. AccuPro membuat cadangan saat aplikasi dibuka bila jadwal sudah lewat. Lima cadangan terbaru disimpan; cadangan manual tidak pernah dihapus otomatis. Kegagalan ditampilkan di halaman dan dicoba lagi saat aplikasi dibuka berikutnya.
+- **Google Drive (opsional, Android)**: hanya aktif bila Anda menekan "Hubungkan Google Drive". Cadangan disimpan terenkripsi di folder tersembunyi AccuPro (izin `drive.appdata`, aplikasi tidak bisa membaca berkas Drive lain). Kode pemulihan ditampilkan sekali saat cadangan dibuat. Fitur ini butuh `VITE_GOOGLE_WEB_CLIENT_ID` saat build; tanpa itu bagian Drive hanya menampilkan keterangan belum dikonfigurasi.
+- **Bug Cadangkan & Pulihkan**: bagian "Cadangan otomatis" yang sebelumnya berstatus "Belum tersedia" dan tombol lokasi yang nonaktif sudah diganti dengan kontrol cadangan otomatis dan Google Drive. Perbaikan ini belum diuji di browser atau perangkat.
+- **APK universal**: satu file APK untuk perangkat 32-bit dan 64-bit (arm, arm64, x86, x86_64). Tidak ada APK terpisah per ABI.
+- **Belum diverifikasi**: alur Google Drive dan cadangan otomatis di perangkat Android nyata, serta ukuran APK universal di CI. Tangkapan layar 1280 dan 390 px masih tertunda karena backend tidak berjalan di sandbox.
+
+## [1.16.0] - 2026-12-12
+
+Statistik menjadi pusat semua data aplikasi, dan izin Android diminta sejak awal.
+
+- **Statistik, bagian baru**: Kasir & Toko, Stok & Aset, SDM & Pajak, Piutang/Utang/Bank, Anggaran & Rasio, Aktivitas & Riwayat, Kategori & Biaya Produksi, dan Sistem & Data. Setiap bagian punya state memuat, kosong, error, dan tombol coba lagi.
+- **Statistik, sumber per bagian**: satu sumber yang gagal hanya memengaruhi bagiannya sendiri. Bagian yang butuh aplikasi yang berjalan ditandai tidak tersedia di mode uji.
+- **Statistik, visual**: grafik batang, area, dan donut; peta aktivitas jurnal 12 minggu; garis waktu kejadian terbaru; daftar perhatian (piutang lewat tempo, stok habis, anggaran terlampaui, batas omzet UMKM, dan lainnya) yang mengarah ke halaman terkait.
+- **Statistik, navigasi**: filter periode dan tautan cepat ke setiap bagian. Keuangan (neraca, arus kas, komposisi beban) tetap di atas.
+- **Izin awal (Android)**: setelah gerbang keamanan, aplikasi menampilkan satu layar izin: notifikasi, alarm tepat waktu, dan penyimpanan untuk Android 12 ke bawah. Layar hanya muncul sekali. Pengguna bisa memilih "Nanti saja". Izin alarm hanya diminta bila belum diizinkan.
+- **Kamera**: tidak diminta di awal. Scan Struk membuka kamera lewat aplikasi kamera sistem.
+- Tes `integration-contract` menunjuk ke `statisticsHub.js` karena pemanggilan AR/AP pindah ke sana.
+- Screenshot 1280 dan 390 px belum bisa diambil di sandbox karena backend tidak berjalan. Verifikasi visual masih tertunda.
+
 ## [1.15.0] - 2026-11-30
 
 Micro-animasi di semua halaman, supaya tidak terasa kaku. Tidak ada library baru: memakai `motion` yang sudah ada dan CSS.

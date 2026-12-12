@@ -1,7 +1,7 @@
 {
   "name": "accupro-frontend",
   "private": true,
-  "version": "1.15.0",
+  "version": "1.17.0",
   "type": "module",
   "description": "AccuPro offline accounting application built with Go and Capacitor",
   "author": {
@@ -31,6 +31,7 @@
     "@capacitor/core": "^7.6.11",
     "@capacitor/filesystem": "^7.1.9",
     "@capacitor/local-notifications": "^7.0.7",
+    "@southdevs/capacitor-google-auth": "7.0.0",
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

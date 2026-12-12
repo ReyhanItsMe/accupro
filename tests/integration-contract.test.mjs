@@ -24,13 +24,16 @@ test('invoice and bills use the same SQLite open-item ledger as receivable and p
 })
 
 test('statistics and reminders read the same Go SQLite AR/AP subledger', async () => {
-  const [stats, reminders, service] = await Promise.all([
+  const [stats, hub, reminders, service] = await Promise.all([
     read('../src/pages/statistics/StatisticsPage.jsx'),
+    read('../src/services/statisticsHub.js'),
     read('../src/pages/tools/NotificationsPage.jsx'),
     read('../src/services/statisticsService.js'),
   ])
-  for (const source of [stats, reminders]) {
-    assert.match(source, /callBackend\('get_open_items'/)
+  // Statistik memuat AR/AP lewat statisticsHub; halaman menyambungkannya ke callBackend.
+  assert.match(stats, /call: \(command, args\) => callBackend\(command, args\)/)
+  for (const source of [hub, reminders]) {
+    assert.match(source, /'get_open_items'/)
     assert.match(source, /kind: 'AR'/)
     assert.match(source, /kind: 'AP'/)
   }

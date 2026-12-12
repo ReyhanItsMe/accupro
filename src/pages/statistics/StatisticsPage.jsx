@@ -1,84 +1,210 @@
-/** Tab Statistik: satu tempat untuk seluruh angka jurnal, laporan, dan catatan administrasi lokal. */
-import Workspace from '../../components/layout/Workspace.jsx'
-import { lazy, Suspense, useState } from 'react'
+/**
+ * Tab Statistik: satu tempat untuk seluruh data yang tampil di aplikasi.
+ * Sumber dimuat per bagian (lihat statisticsHub.js), sehingga satu sumber yang gagal
+ * hanya memengaruhi bagiannya sendiri. Setiap bagian punya state memuat, kosong, error, dan coba lagi.
+ */
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { FiActivity, FiAlertCircle, FiArrowRight, FiBarChart2, FiBookOpen, FiCreditCard, FiDatabase, FiDollarSign, FiPieChart, FiTrendingUp } from 'react-icons/fi'
+import { FiArrowRight, FiRefreshCw } from 'react-icons/fi'
 import Button from '../../components/atoms/Button.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import Skeleton from '../../components/atoms/Skeleton.jsx'
 import PageHeader from '../../components/molecules/PageHeader.jsx'
-import InsightCard from '../../components/molecules/InsightCard.jsx'
-import { useAsyncData } from '../../hooks/useAsyncData.js'
+import StatStrip from '../../components/molecules/StatStrip.jsx'
+import Workspace from '../../components/layout/Workspace.jsx'
 import { journalService } from '../../services/journalService.js'
-import { buildStatistics, readAdminRecords } from '../../services/statisticsService.js'
+import { readAdminRecords } from '../../services/statisticsService.js'
+import { buildStatisticsView, loadStatisticsSources } from '../../services/statisticsHub.js'
+import { loadCosting } from '../../services/costingService.js'
+import { getLocalNotificationSettings } from '../../services/localNotifications.js'
 import { callBackend, isRealBackend } from '../../services/tauriBridge.js'
-import { availableMonths, filterByRange, monthBounds } from '../../utils/reporting.js'
+import { availableMonths } from '../../utils/reporting.js'
 import { formatRupiah } from '../../utils/formatters.js'
+import { AlertList, StatsSection } from './StatsBlocks.jsx'
+import { ActivitySection, BudgetSection, CategorySection, PayrollSection, ReceivablesSection, ShopSection, StockSection, SystemSection } from './StatisticsSections.jsx'
 
 const MonthlyChart = lazy(() => import('../../components/organisms/MonthlyChart.jsx'))
 const ExpenseDonut = lazy(() => import('../../components/organisms/ExpenseDonut.jsx'))
-const activityLinks = [
-  { to: '/journal', label: 'Daftar Jurnal', icon: FiBookOpen },
-  { to: '/reports', label: 'Semua Laporan', icon: FiBarChart2 },
-  { to: '/storage', label: 'Cadangkan & Pulihkan', icon: FiDatabase },
+
+const SECTIONS = [
+  { id: 'stats-keuangan', label: 'Keuangan' },
+  { id: 'stats-kasir', label: 'Kasir & Toko' },
+  { id: 'stats-stok', label: 'Stok & Aset' },
+  { id: 'stats-sdm', label: 'SDM & Pajak' },
+  { id: 'stats-piutang', label: 'Piutang & Bank' },
+  { id: 'stats-anggaran', label: 'Anggaran' },
+  { id: 'stats-riwayat', label: 'Riwayat' },
+  { id: 'stats-kategori', label: 'Kategori' },
+  { id: 'stats-sistem', label: 'Sistem' },
 ]
 
-function localISO(date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+// Adaptor tipis agar statisticsHub tidak mengimpor layanan secara langsung (mudah diuji).
+const statsApi = {
+  listJournals: () => journalService.listJournals(),
+  listAccounts: () => journalService.listAccounts(),
+  readAdminRecords: () => readAdminRecords(),
+  getReminderSettings: async () => getLocalNotificationSettings(),
+  call: (command, args) => callBackend(command, args),
+  loadCosting: () => loadCosting(),
+}
+
+const MIN_SKELETON_MS = 300
+
+function useStatisticsData(period, nonce) {
+  const requestKey = `${period}|${nonce}`
+  const [result, setResult] = useState({ key: null, loaded: null, error: null })
+  const [latest, setLatest] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const started = performance.now()
+    loadStatisticsSources(statsApi, { period, today: new Date(), isReal: isRealBackend() })
+      .then(loaded => {
+        const wait = Math.max(0, MIN_SKELETON_MS - (performance.now() - started))
+        setTimeout(() => {
+          if (cancelled) return
+          setResult({ key: requestKey, loaded, error: null })
+          setLatest(loaded)
+        }, wait)
+      })
+      .catch(error => { if (!cancelled) setResult({ key: requestKey, loaded: null, error }) })
+    return () => { cancelled = true }
+  }, [period, nonce, requestKey])
+
+  const loading = result.key !== requestKey
+  return { loading, loaded: loading ? null : result.loaded, error: loading ? null : result.error, latest }
 }
 
 export default function StatisticsPage() {
-  const { data, isLoading, error, refresh } = useAsyncData(async () => {
-    const [journals, accounts] = await Promise.all([journalService.listJournals(), journalService.listAccounts()])
-    if (!isRealBackend()) return { journals, accounts, linkedOpenItems: null }
-    const asOf = localISO(new Date())
-    const [receivables, payables] = await Promise.all([
-      callBackend('get_open_items', { kind: 'AR', as_of: asOf }),
-      callBackend('get_open_items', { kind: 'AP', as_of: asOf }),
-    ])
-    return {
-      journals,
-      accounts,
-      linkedOpenItems: { AR: receivables.items ?? [], AP: payables.items ?? [] },
-    }
-  })
   const [period, setPeriod] = useState('all')
-  const journals = data?.journals ?? []
-  const accountCount = data?.accounts?.length ?? 0
-  const months = availableMonths(journals)
-  const bounds = period !== 'all' ? monthBounds(period) : null
-  const selected = bounds ? filterByRange(journals, bounds.start, bounds.end) : journals
-  const connected = Boolean(data?.linkedOpenItems)
-  const stats = buildStatistics(journals, connected ? {} : readAdminRecords(), new Date(), selected, data?.linkedOpenItems)
+  const [nonce, setNonce] = useState(0)
+  const { loading, loaded, error, latest } = useStatisticsData(period, nonce)
+  const refresh = () => setNonce(n => n + 1)
+
+  // Daftar bulan memakai data terakhir yang termuat, supaya opsi tidak hilang saat memuat ulang.
+  const months = useMemo(() => {
+    const journals = latest?.sources?.journals?.status === 'ok' ? latest.sources.journals.data : []
+    return availableMonths(journals)
+  }, [latest])
+  const view = useMemo(() => (loaded ? buildStatisticsView(loaded, { today: new Date() }) : null), [loaded])
   const periodLabel = period === 'all' ? 'Seluruh periode' : months.find(item => item.key === period)?.label ?? period
+  const real = isRealBackend()
+
+  const scrollTo = id => {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+  }
 
   return <div className="space-y-5">
-    <PageHeader dataTour="statistics-page" art eyebrow="Pusat wawasan" title="Statistik" subtitle="Satu pandangan untuk transaksi, posisi usaha, arus kas, serta catatan yang perlu ditindaklanjuti." />
-    {error ? <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700"><FiAlertCircle className="mr-2 inline" aria-hidden />Gagal memuat statistik: {error.message}<Button size="sm" variant="secondary" className="ml-2" onClick={refresh}>Coba lagi</Button></div> : <>
-      <div className="grid gap-3 sm:grid-cols-[1fr_190px] sm:items-end"><div><h2 className="text-base font-bold">Ringkasan usaha</h2><p className="text-xs text-slate-500">{periodLabel} · {connected ? 'jurnal dan rincian piutang/utang' : 'contoh jurnal dan catatan lama'}.</p></div><Select id="statistics-period" label="Periode analisis" value={period} onChange={event => setPeriod(event.target.value)}><option value="all">Seluruh periode</option>{months.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}</Select></div>
-      <Workspace aside={<>
-      <section className="space-y-3"><div className="flex flex-wrap items-end justify-between gap-2 px-1"><div><h2 className="text-base font-bold">{connected ? 'Piutang & Utang Terhubung' : 'Administrasi & Tagihan'}</h2><p className="text-xs text-slate-500">{connected ? 'Rincian piutang dan utang memakai angka yang sama dengan jurnal dan laporan.' : 'Catatan pratinjau belum masuk ke jurnal pembukuan.'}</p></div><span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">{stats.adminOpenCount} belum lunas</span></div>
-        <div className="grid grid-cols-2 gap-3"><InsightCard icon={FiDollarSign} label="Total belum lunas" value={formatRupiah(stats.adminOutstanding)} tone="amber" /><InsightCard icon={FiAlertCircle} label="Perlu perhatian" value={stats.overdueCount + stats.dueSoonCount} detail={`${stats.overdueCount} lewat tempo · ${stats.dueSoonCount} dekat jatuh tempo`} tone="rose" /></div>
-        <div className="grid gap-2 sm:grid-cols-2">{stats.administrative.map(row => <Link key={row.key} to={row.to} className="group flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]"><span className="min-w-0"><strong className="block truncate text-sm">{row.label}</strong><span className="block truncate text-xs text-slate-500">{row.openCount} dari {row.count} belum lunas{row.overdue ? ` · ${row.overdue} terlambat` : ''}</span></span><span className="shrink-0 text-right"><strong className="block text-xs tabular-nums text-blue-700">{formatRupiah(row.outstanding)}</strong><FiArrowRight className="ml-auto mt-1 text-blue-500 transition-transform group-hover:translate-x-0.5" aria-hidden /></span></Link>)}</div>
-      </section>
-      <section className="space-y-2"><h2 className="px-1 text-base font-bold">Lanjutkan ke</h2><div className="grid gap-2 sm:grid-cols-3">{activityLinks.map(({to,label,icon:Icon}) => <Link key={to} to={to} className="flex items-center gap-2 rounded-xl border border-blue-100 bg-white p-3 text-xs font-semibold text-blue-800 transition-colors hover:bg-blue-50"><Icon aria-hidden /> {label} <FiArrowRight className="ml-auto" aria-hidden /></Link>)}</div></section>
-      </>}>
-      {isLoading ? <div aria-busy="true" className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-32 rounded-2xl" />)}</div> : <>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <InsightCard icon={FiCreditCard} label="Saldo Kas & Bank" value={formatRupiah(stats.cash.total)} detail="Kumulatif, semua periode" tone="blue" />
-          <InsightCard icon={FiTrendingUp} label="Pendapatan" value={formatRupiah(stats.income.totalPendapatan)} detail={periodLabel} tone="emerald" />
-          <InsightCard icon={FiActivity} label="Pengeluaran" value={formatRupiah(stats.income.totalBeban)} detail={periodLabel} tone="rose" />
-          <InsightCard icon={FiDollarSign} label="Laba bersih" value={formatRupiah(stats.income.labaBersih)} detail="Pendapatan − beban" tone="violet" />
-          <InsightCard icon={FiPieChart} label="Total aset" value={formatRupiah(stats.sheet.totalAset)} detail="Neraca kumulatif" tone="blue" />
-          <InsightCard icon={FiBookOpen} label="Jurnal periode" value={stats.periodCount} detail={`${stats.journalCount} jurnal · ${accountCount} akun`} tone="amber" />
+    <PageHeader dataTour="statistics-page" art eyebrow="Pusat wawasan" title="Statistik" subtitle="Satu pandangan untuk transaksi, posisi usaha, arus kas, dan hal yang perlu ditindaklanjuti. Setiap bagian dimuat sendiri." />
+
+    <div className="flex flex-col gap-3 rounded-2xl bg-slate-50 p-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0 space-y-1">
+        <p className="text-xs text-slate-500">{periodLabel} · {real ? 'terhubung ke aplikasi' : 'mode uji, data contoh dan catatan lokal'}</p>
+        {view && <p className="text-[11px] text-slate-400">Diperbarui {new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</p>}
+      </div>
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1 sm:w-56 sm:flex-none">
+          <Select id="statistics-period" label="Periode analisis" value={period} onChange={event => setPeriod(event.target.value)}>
+            <option value="all">Seluruh periode</option>
+            {months.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+          </Select>
         </div>
-        <div className="rounded-2xl bg-linear-to-r from-slate-900 to-blue-950 p-4 text-white shadow-lg shadow-slate-900/10"><p className="text-xs text-blue-200">Arus kas bersih · {periodLabel}</p><div className="mt-1 flex flex-wrap items-baseline justify-between gap-2"><p className="text-2xl font-bold tabular-nums">{formatRupiah(stats.flow.net)}</p><Link to="/reports/cash-flow" className="inline-flex items-center gap-1 text-xs font-semibold text-blue-200 hover:text-white">Detail arus kas <FiArrowRight aria-hidden /></Link></div><p className="mt-2 text-xs text-slate-300">Masuk {formatRupiah(stats.flow.totalMasuk)} · Keluar {formatRupiah(stats.flow.totalKeluar)}</p></div>
-        <section aria-label="Tren keuangan enam bulan" className="space-y-2"><div className="flex items-end justify-between gap-2 px-1"><div><h2 className="text-base font-bold">Pemasukan vs Pengeluaran</h2><p className="text-xs text-slate-500">Tren enam bulan terakhir · seluruh jurnal.</p></div><Link to="/reports" className="shrink-0 text-xs font-semibold text-blue-700 hover:underline">Laporan →</Link></div><Suspense fallback={<Skeleton className="h-60 rounded-2xl" />}><MonthlyChart data={stats.series} /></Suspense></section>
-        <div className="grid gap-5 sm:grid-cols-2"><section aria-label="Komposisi pengeluaran" className="space-y-2"><h2 className="px-1 text-base font-bold">Komposisi Beban</h2><Suspense fallback={<Skeleton className="h-44 rounded-2xl" />}><ExpenseDonut data={stats.expenses} /></Suspense></section>
-          <section className="space-y-2"><h2 className="px-1 text-base font-bold">Posisi Neraca</h2><div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="space-y-3 text-sm">{[['Aset', stats.sheet.totalAset], ['Kewajiban', stats.sheet.totalKewajiban], ['Ekuitas + laba berjalan', stats.sheet.totalEkuitas]].map(([label, value]) => <div key={label} className="flex justify-between gap-2 border-b border-slate-100 pb-2 last:border-0"><span className="text-slate-500">{label}</span><strong className="text-right tabular-nums">{formatRupiah(value)}</strong></div>)}</div><p className={`mt-3 rounded-lg px-2 py-1 text-xs font-semibold ${stats.sheet.balanced ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{stats.sheet.balanced ? '✓ Neraca seimbang' : '⚠ Periksa keseimbangan neraca'}</p></div></section></div>
-      </>}
-      <p className="text-xs leading-relaxed text-slate-500">Saldo Kas/Bank dan Neraca selalu dihitung dari awal pembukuan hingga tanggal yang dipilih. Pendapatan, beban, laba, dan arus kas mengikuti periode. {connected ? 'Invoice dan tagihan memakai catatan yang sama dengan jurnal, sehingga jumlahnya tidak dihitung dua kali.' : 'Invoice dan tagihan dari catatan lama hanya menjadi pengingat dan belum memengaruhi laporan.'}</p>
-      </Workspace>
+        <Button variant="secondary" size="md" onClick={refresh} disabled={loading} aria-label="Muat ulang semua bagian Statistik"><FiRefreshCw aria-hidden className={loading ? 'animate-spin' : ''} /><span className="hidden sm:inline">Muat ulang</span></Button>
+      </div>
+    </div>
+
+    <nav aria-label="Bagian Statistik" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+      {SECTIONS.map(section => <button key={section.id} type="button" onClick={() => scrollTo(section.id)} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 transition-colors hover:bg-blue-50 hover:text-blue-700 hover:ring-blue-200 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none">{section.label}</button>)}
+    </nav>
+
+    {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
+      <span>Gagal memuat statistik: {error.message}</span>
+      <Button size="sm" variant="secondary" onClick={refresh}><FiRefreshCw aria-hidden /> Coba lagi</Button>
+    </div>}
+
+    {!real && view && <p role="status" className="rounded-xl bg-blue-50 p-3 text-xs text-blue-900">Mode uji: bagian yang butuh aplikasi yang berjalan ditandai tidak tersedia. Jurnal dan catatan lokal tetap dihitung.</p>}
+
+    {/* Perhatian: hal yang perlu ditindaklanjuti, paling atas */}
+    <section id="stats-perhatian" aria-labelledby="stats-perhatian-title" className="scroll-mt-28 space-y-2">
+      <div className="flex items-end justify-between gap-2 px-1">
+        <h2 id="stats-perhatian-title" className="text-base font-bold text-slate-900">Perlu perhatian</h2>
+        {view && view.alerts.length > 0 && <span className="text-xs font-semibold text-slate-500">{view.alerts.length} hal</span>}
+      </div>
+      {loading || !view ? <div aria-busy="true" className="space-y-2"><Skeleton className="h-16 w-full rounded-2xl" /><Skeleton className="h-16 w-full rounded-2xl" /></div> : <AlertList alerts={view.alerts} />}
+    </section>
+
+    {/* Keuangan: sisi utama, selalu paling atas setelah perhatian */}
+    <FinanceSection view={view} loading={loading} onRetry={refresh} periodLabel={periodLabel} />
+
+    {view ? <>
+      <ShopSection view={view} loading={false} onRetry={refresh} periodLabel={periodLabel} />
+      <StockSection view={view} loading={false} onRetry={refresh} periodLabel={periodLabel} />
+      <PayrollSection view={view} loading={false} onRetry={refresh} periodLabel={periodLabel} />
+      <ReceivablesSection view={view} loading={false} onRetry={refresh} periodLabel={periodLabel} />
+      <BudgetSection view={view} loading={false} onRetry={refresh} periodLabel={periodLabel} />
+      <ActivitySection view={view} loading={false} onRetry={refresh} periodLabel={periodLabel} />
+      <CategorySection view={view} loading={false} onRetry={refresh} periodLabel={periodLabel} />
+      <SystemSection view={view} loading={false} onRetry={refresh} />
+    </> : <>
+      <StatsSection id="stats-kasir" title="Kasir & Toko" status="loading" />
+      <StatsSection id="stats-stok" title="Stok & Aset" status="loading" />
+      <StatsSection id="stats-sdm" title="SDM & Pajak" status="loading" />
+      <StatsSection id="stats-piutang" title="Piutang, Utang & Bank" status="loading" />
+      <StatsSection id="stats-anggaran" title="Anggaran & Rasio" status="loading" />
+      <StatsSection id="stats-riwayat" title="Aktivitas & Riwayat" status="loading" />
+      <StatsSection id="stats-kategori" title="Kategori & Biaya Produksi" status="loading" />
+      <StatsSection id="stats-sistem" title="Sistem & Data" status="loading" />
     </>}
+
+    <p className="text-xs leading-relaxed text-slate-500">Saldo kas, bank, dan neraca dihitung dari awal pembukuan sampai tanggal hari ini. Pendapatan, beban, laba, dan arus kas mengikuti periode yang dipilih. Angka dari aplikasi yang berjalan memakai data yang sama dengan halaman sumbernya.</p>
   </div>
 }
+
+function FinanceSection({ view, loading, onRetry, periodLabel }) {
+  const st = view?.status.finance ?? { status: 'loading', error: null, failed: [] }
+  const core = view?.core
+  const empty = !view || view.journalCount === 0
+  return <StatsSection id="stats-keuangan" title="Keuangan" description={`${periodLabel} · dari jurnal dan neraca`}
+    status={loading || !view ? 'loading' : st.status} error={st.error} failed={st.failed} onRetry={onRetry} empty={empty}
+    emptyText="Belum ada jurnal. Catat transaksi pertama untuk melihat angka keuangan.">
+    {core && <>
+      <StatStrip items={[
+        { label: 'Pendapatan', value: formatRupiah(core.income.totalPendapatan), detail: periodLabel },
+        { label: 'Laba bersih', value: formatRupiah(core.income.labaBersih), detail: 'pendapatan dikurangi beban' },
+        { label: 'Beban', value: formatRupiah(core.income.totalBeban), detail: periodLabel },
+        { label: 'Saldo kas & bank', value: formatRupiah(core.cash.total), detail: 'kumulatif, semua periode' },
+        { label: 'Total aset', value: formatRupiah(core.sheet.totalAset), detail: 'neraca kumulatif' },
+        { label: 'Jurnal periode', value: core.periodCount, detail: `${core.journalCount} jurnal seluruhnya` },
+      ]} />
+      <div className="rounded-2xl bg-linear-to-r from-slate-900 to-blue-950 p-4 text-white shadow-lg shadow-slate-900/10">
+        <p className="text-xs text-blue-200">Arus kas bersih · {periodLabel}</p>
+        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-2xl font-bold tabular-nums">{formatRupiah(core.flow.net)}</p>
+          <Link to="/reports/cash-flow" className="inline-flex items-center gap-1 text-xs font-semibold text-blue-200 hover:text-white">Detail arus kas <FiArrowRight aria-hidden /></Link>
+        </div>
+        <p className="mt-2 text-xs text-slate-300">Masuk {formatRupiah(core.flow.totalMasuk)} · Keluar {formatRupiah(core.flow.totalKeluar)}</p>
+      </div>
+      <Workspace aside={<div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <h3 className="mb-3 text-sm font-semibold text-slate-900">Posisi neraca</h3>
+        <div className="space-y-3 text-sm">
+          {[['Aset', core.sheet.totalAset], ['Kewajiban', core.sheet.totalKewajiban], ['Ekuitas + laba berjalan', core.sheet.totalEkuitas]].map(([label, value]) => <div key={label} className="flex justify-between gap-2 border-b border-slate-100 pb-2 last:border-0"><span className="text-slate-500">{label}</span><strong className="text-right tabular-nums">{formatRupiah(value)}</strong></div>)}
+        </div>
+        <p className={`mt-3 rounded-lg px-2 py-1 text-xs font-semibold ${core.sheet.balanced ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{core.sheet.balanced ? '✓ Neraca seimbang' : '⚠ Periksa keseimbangan neraca'}</p>
+        <Link to="/reports" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline">Semua laporan <FiArrowRight aria-hidden /></Link>
+      </div>}>
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 className="text-sm font-semibold text-slate-900">Pemasukan vs pengeluaran</h3>
+          <p className="mb-2 text-xs text-slate-500">Enam bulan terakhir · seluruh jurnal</p>
+          <Suspense fallback={<Skeleton className="h-60 rounded-xl" />}><MonthlyChart data={core.series} /></Suspense>
+        </div>
+        <div className="mt-3 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 className="text-sm font-semibold text-slate-900">Komposisi beban</h3>
+          <p className="mb-2 text-xs text-slate-500">{periodLabel}</p>
+          <Suspense fallback={<Skeleton className="h-44 rounded-xl" />}><ExpenseDonut data={core.expenses} /></Suspense>
+        </div>
+      </Workspace>
+    </>}
+  </StatsSection>
+}
+

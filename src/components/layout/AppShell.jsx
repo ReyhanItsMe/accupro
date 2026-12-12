@@ -12,6 +12,7 @@ import { useMediaQuery, DOCKED_SIDEBAR_QUERY } from '../../hooks/useMediaQuery.j
 import OnboardingTourProvider from '../onboarding/OnboardingTourProvider.jsx'
 import UpdateGate from '../organisms/UpdateGate.jsx'
 import { useIdleLock } from '../../hooks/useIdleLock.js'
+import { runAutoBackupIfDue } from '../../services/autoBackup.js'
 
 /**
  * Kerangka halaman utama: TopHeader (logo · 🔔 · ☰) + konten (<Outlet />) + FloatingBar + Sidebar.
@@ -19,6 +20,8 @@ import { useIdleLock } from '../../hooks/useIdleLock.js'
  * - Konten dibungkus `key={pathname}` supaya tiap pindah halaman memutar animasi fade-up.
  */
 export default function AppShell() {
+  // Cadangan otomatis diperiksa sekali setiap aplikasi dibuka, setelah gerbang keamanan lolos.
+  useEffect(() => { void runAutoBackupIfDue().catch(() => {}) }, [])
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   // Di layar lebar (>= 1024 px) sidebar tetap terlihat di kiri dan tidak lagi berupa drawer.
   const docked = useMediaQuery(DOCKED_SIDEBAR_QUERY)

@@ -118,6 +118,22 @@ export async function requestReminderPermissions() {
   return result.display
 }
 
+/** Status izin notifikasi tanpa memunculkan dialog. 'web' bila bukan aplikasi native. */
+export async function getNotificationPermissionState() {
+  if (!Capacitor.isNativePlatform()) return 'web'
+  return readPermission()
+}
+
+/** Status alarm tepat waktu tanpa membuka pengaturan sistem. */
+export async function readExactAlarmState() {
+  if (Capacitor.getPlatform() !== 'android') return 'unavailable'
+  try {
+    return (await LocalNotifications.checkExactNotificationSetting()).exact_alarm
+  } catch {
+    return 'unavailable'
+  }
+}
+
 export async function requestExactAlarmPermission() {
   if (Capacitor.getPlatform() !== 'android') return 'unavailable'
   try {

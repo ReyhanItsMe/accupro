@@ -303,7 +303,28 @@ func openLegacy(key []byte, magic string, data []byte) ([]byte, error) {
 	}
 	return g.Open(nil, data[len(magic):len(magic)+12], data[len(magic)+12:], nil)
 }
+
+// AutoBackupKeep adalah jumlah cadangan otomatis terbaru yang disimpan. Cadangan manual tidak pernah dihapus.
+const AutoBackupKeep = 5
+
+const autoBackupPrefix = "accupro-secure-backup-auto-"
+
 func SaveBackup(c *sql.DB, dir string, key []byte) (string, error) {
+	return saveBackupNamed(c, dir, key, "")
+}
+
+// SaveAutoBackup membuat cadangan terjadwal lalu memangkas cadangan otomatis yang lebih lama dari AutoBackupKeep.
+func SaveAutoBackup(c *sql.DB, dir string, key []byte) (string, error) {
+	name, e := saveBackupNamed(c, dir, key, "auto-")
+	if e != nil {
+		return "", e
+	}
+	// Cadangan baru sudah tersimpan; kegagalan memangkas tidak membatalkannya.
+	_ = PruneAutoBackups(dir, AutoBackupKeep)
+	return name, nil
+}
+
+func saveBackupNamed(c *sql.DB, dir string, key []byte, kind string) (string, error) {
 	content, e := SnapshotData(c)
 	if e != nil {
 		return "", e
@@ -312,8 +333,30 @@ func SaveBackup(c *sql.DB, dir string, key []byte) (string, error) {
 	if e != nil {
 		return "", e
 	}
-	name := "accupro-secure-backup-" + time.Now().UTC().Format("20060102T150405Z") + "-" + uuid.NewString() + ".apbak"
+	name := "accupro-secure-backup-" + kind + time.Now().UTC().Format("20060102T150405Z") + "-" + uuid.NewString() + ".apbak"
 	return name, db.Atomic(filepath.Join(BackupDir(dir), name), sealed)
+}
+
+// PruneAutoBackups menghapus cadangan otomatis tertua sampai tersisa keep file. Nama diurutkan kronologis.
+func PruneAutoBackups(dir string, keep int) error {
+	names, e := ListBackup(dir)
+	if e != nil {
+		return e
+	}
+	auto := []string{}
+	for _, name := range names {
+		if strings.HasPrefix(name, autoBackupPrefix) {
+			auto = append(auto, name)
+		}
+	}
+	var firstErr error
+	for len(auto) > keep {
+		if e := os.Remove(filepath.Join(BackupDir(dir), auto[0])); e != nil && !os.IsNotExist(e) && firstErr == nil {
+			firstErr = e
+		}
+		auto = auto[1:]
+	}
+	return firstErr
 }
 func ListBackup(dir string) ([]string, error) {
 	files, e := os.ReadDir(BackupDir(dir))

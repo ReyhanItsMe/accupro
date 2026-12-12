@@ -1,18 +1,19 @@
-/** Backup manual browser JSON; UI auto-backup/cloud belum aktif. */
+/** Cadangan manual (file lokal dan pindah HP) serta pengingat cadangan berkala. */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { FiDownload, FiFolder, FiHardDrive, FiClock, FiImage, FiDatabase, FiInfo } from 'react-icons/fi'
+import { FiDownload, FiFolder, FiHardDrive, FiClock, FiImage, FiDatabase, FiInfo, FiBell, FiRefreshCw, FiCloud } from 'react-icons/fi'
 import Button from '../../components/atoms/Button.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import FilePicker from '../../components/atoms/FilePicker.jsx'
 import ConfirmDialog from '../../components/atoms/ConfirmDialog.jsx'
 import Skeleton from '../../components/atoms/Skeleton.jsx'
+import Switch from '../../components/atoms/Switch.jsx'
 import SettingsHeader from '../../components/molecules/SettingsHeader.jsx'
 import { useAsyncData } from '../../hooks/useAsyncData.js'
-import { useSettings } from '../../hooks/useSettings.js'
-import { updateSettings } from '../../services/settingsService.js'
 import { saveBackupFile, readBackupFile, restoreBackup, storageUsage, formatBytes } from '../../services/backupService.js'
-import { registerBackupCompleted, syncLocalNotifications } from '../../services/localNotifications.js'
+import { connectGoogleDrive, disconnectGoogleDrive, driveClient, driveFileName, googleDriveConfigured, readConnectedAccount } from '../../services/googleDrive.js'
+import { AUTO_BACKUP_INTERVALS, isAutoBackupDue, readAutoBackupSettings, runAutoBackupIfDue, writeAutoBackupSettings } from '../../services/autoBackup.js'
+import { getLocalNotificationSettings, getNotificationPermissionState, registerBackupCompleted, syncLocalNotifications, updateLocalNotificationSettings } from '../../services/localNotifications.js'
 import { showToast } from '../../hooks/useToast.js'
 import { isRealBackend, isTauri, callBackend } from '../../services/tauriBridge.js'
 import * as AndroidFs from '../../services/nativeFiles.js'
@@ -20,7 +21,6 @@ import { refreshSecurity, useSecurity, withAndroidPicker } from '../../hooks/use
 import FormHelp from '../../components/molecules/FormHelp.jsx'
 
 export default function StoragePage() {
-  const settings = useSettings()
   const onAndroid = isTauri() && /Android/i.test(navigator.userAgent)
   const { status: securityStatus } = useSecurity()
   const pinRequired = securityStatus?.configured === true
@@ -40,6 +40,21 @@ export default function StoragePage() {
   const [portableFile, setPortableFile] = useState(null)
   const [portableImportCode, setPortableImportCode] = useState('')
   const [portablePin, setPortablePin] = useState('')
+  const [reminder, setReminder] = useState(null)
+  const [autoBackup, setAutoBackup] = useState(() => readAutoBackupSettings())
+  const [autoBusy, setAutoBusy] = useState(false)
+  const [drive, setDrive] = useState(() => readConnectedAccount())
+  const [driveList, setDriveList] = useState(null)
+  const [driveBusy, setDriveBusy] = useState(false)
+  const [driveCode, setDriveCode] = useState('')
+  const [notifPermission, setNotifPermission] = useState('')
+  const [savingReminder, setSavingReminder] = useState(false)
+  useEffect(() => {
+    let active = true
+    getLocalNotificationSettings().then(value => { if (active) setReminder(value) }).catch(() => {})
+    getNotificationPermissionState().then(value => { if (active) setNotifPermission(value) }).catch(() => {})
+    return () => { active = false }
+  }, [])
   useEffect(() => {
     if (!isRealBackend()) return undefined
     let active = true
@@ -158,9 +173,78 @@ export default function StoragePage() {
       restoreBackup(pending); setPending(null); usage.refresh(); setError(''); showToast('Data tambahan berhasil dipulihkan. Buka kembali halaman lain untuk melihat perubahannya.') }
     catch (err) { setError(err.message || 'Gagal memulihkan data tambahan.'); setPending(null); setJsonPin(''); void refreshSecurity().catch(() => {}) }
   }
-  function setIntervalValue(value) {
-    try { updateSettings({ autoBackup: { ...settings.autoBackup, interval: value } }); showToast('Pilihan jadwal tersimpan. Cadangan otomatis belum tersedia.') }
-    catch { setError('Gagal menyimpan pilihan jadwal.') }
+  async function connectDrive() {
+    setDriveBusy(true); setError('')
+    try {
+      const account = await connectGoogleDrive()
+      setDrive(account)
+      setDriveList(await driveClient().list())
+    } catch (err) { setError(err.message || 'Gagal masuk ke Google Drive.') }
+    finally { setDriveBusy(false) }
+  }
+  async function disconnectDrive() {
+    await disconnectGoogleDrive()
+    setDrive(null); setDriveList(null); setDriveCode('')
+  }
+  async function refreshDriveList() {
+    setDriveBusy(true); setError('')
+    try { setDriveList(await driveClient().list()) }
+    catch (err) { setError(err.message || 'Gagal memuat daftar Google Drive.') }
+    finally { setDriveBusy(false) }
+  }
+  async function backupToDrive() {
+    setDriveBusy(true); setError('')
+    try {
+      const result = await callBackend('export_portable_database')
+      const binary = atob(result.encrypted_data.replace(/-/g, '+').replace(/_/g, '/'))
+      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0))
+      await driveClient().upload(bytes, driveFileName())
+      setDriveCode(result.recovery_code)
+      setDriveList(await driveClient().list())
+      await registerBackupCompleted().catch(() => {})
+      showToast('Cadangan tersimpan di Google Drive. Simpan kode pemulihannya.')
+    } catch (err) { setError(err.message || 'Gagal menyimpan cadangan ke Google Drive.') }
+    finally { setDriveBusy(false) }
+  }
+  async function restoreFromDrive(file) {
+    setDriveBusy(true); setError('')
+    try {
+      const bytes = await driveClient().download(file.id)
+      setPortableFile(new File([bytes], file.name, { type: 'application/octet-stream' }))
+      showToast('File dari Google Drive siap. Masukkan kode pemulihannya di bagian "Pindahkan pembukuan ke HP lain".')
+    } catch (err) { setError(err.message || 'Gagal mengunduh cadangan dari Google Drive.') }
+    finally { setDriveBusy(false) }
+  }
+  async function deleteFromDrive(file) {
+    setDriveBusy(true); setError('')
+    try {
+      await driveClient().remove(file.id)
+      setDriveList(list => (list ?? []).filter(item => item.id !== file.id))
+    } catch (err) { setError(err.message || 'Gagal menghapus cadangan di Google Drive.') }
+    finally { setDriveBusy(false) }
+  }
+  function saveAutoBackup(patch) {
+    setAutoBackup(writeAutoBackupSettings({ ...autoBackup, ...patch }))
+  }
+  async function runAutoNow() {
+    setAutoBusy(true); setError('')
+    try {
+      const result = await runAutoBackupIfDue({ now: Date.now(), platformReady: true })
+      setAutoBackup(readAutoBackupSettings())
+      if (result.status === 'failed') setError(`Cadangan otomatis gagal: ${result.error}`)
+      else if (result.status === 'not-due') showToast('Jadwal belum lewat. Cadangan berikutnya sesuai pilihan jadwal.')
+      else if (result.status === 'done') showToast('Cadangan otomatis dibuat di HP ini.')
+    } finally { setAutoBusy(false) }
+  }
+  async function saveReminder(patch) {
+    setError(''); setSavingReminder(true)
+    try {
+      const updated = await updateLocalNotificationSettings(patch)
+      setReminder(updated)
+      void syncLocalNotifications({ appLocked: false }).catch(() => {})
+      showToast(patch.backupReminders === false ? 'Pengingat cadangan dimatikan.' : 'Pengingat cadangan tersimpan.')
+    } catch { setError('Gagal menyimpan pengingat cadangan.') }
+    finally { setSavingReminder(false) }
   }
   return <div className="space-y-5">
     <SettingsHeader dataTour="storage-page" title="Cadangkan & Pulihkan" subtitle="Pilih cadangan data tambahan atau cadangan seluruh pembukuan." />
@@ -195,11 +279,65 @@ export default function StoragePage() {
       {onAndroid ? <Button variant="secondary" disabled={dbBusy} onClick={pickAndroidPortable}>Pilih file cadangan melalui Berkas HP</Button> : <FilePicker label="Pilih file cadangan AccuPro (.apbak)" accept=".apbak,application/octet-stream" disabled={dbBusy} onChange={setPortableFile} />}
       {portableFile && <div className="space-y-2 rounded-xl bg-blue-50 p-3 text-sm"><p>File: {portableFile.name}</p><label className="block">Kode pemulihan file ini<input value={portableImportCode} onChange={e => setPortableImportCode(e.target.value)} autoComplete="off" className="mt-1 w-full rounded-lg border border-blue-200 p-3 font-mono" /></label>{pinRequired && <label className="block">PIN AccuPro saat ini<input type="password" inputMode="numeric" autoComplete="off" value={portablePin} onChange={e => setPortablePin(e.target.value)} className="mt-1 w-full rounded-lg border border-blue-200 p-3" /></label>}<Button variant="secondary" disabled={dbBusy || !portableImportCode || (pinRequired && !portablePin)} onClick={importPortable}>Pulihkan pembukuan</Button></div>}
     </section>}
-    <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center gap-2"><FiClock className="text-blue-700" aria-hidden /><h2 className="font-semibold">Cadangan otomatis</h2><span className="ml-auto rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">Belum tersedia</span></div>
-      <Select id="backup-interval" label="Seberapa sering ingin mencadangkan?" value={settings.autoBackup.interval} onChange={e => setIntervalValue(e.target.value)}><option value="daily">Setiap hari</option><option value="weekly">Setiap minggu</option><option value="monthly">Setiap bulan</option></Select>
-      <Button variant="secondary" disabled><FiFolder aria-hidden /> Pilih lokasi otomatis</Button>
-      <p className="text-xs text-slate-500">Pengaturan jadwal belum membuat cadangan otomatis. Untuk saat ini, buat cadangan sendiri dari tombol di atas.</p>
+    {isRealBackend() && <section id="google-drive" aria-labelledby="google-drive-title" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center gap-2"><FiCloud className="text-blue-700" aria-hidden /><h2 id="google-drive-title" className="font-semibold">Cadangan ke Google Drive</h2><span className="ml-auto rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">Opsional</span></div>
+      {!onAndroid ? <p className="text-sm text-slate-600">Google Drive tersedia di aplikasi Android.</p>
+        : !googleDriveConfigured() ? <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Google Drive belum dikonfigurasi di build ini.</p>
+        : !drive ? <>
+          <p className="text-sm text-slate-600">Simpan file cadangan terenkripsi ke folder tersembunyi AccuPro di Google Drive. Aplikasi hanya bisa mengakses folder ini, bukan berkas Drive lainnya.</p>
+          <Button variant="secondary" disabled={driveBusy} onClick={connectDrive}>{driveBusy ? 'Memproses…' : 'Hubungkan Google Drive'}</Button>
+        </> : <>
+          <p className="text-sm text-slate-700">Terhubung sebagai <strong>{drive.email || 'akun Google'}</strong>.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={driveBusy} onClick={backupToDrive}>{driveBusy ? 'Memproses…' : 'Cadangkan sekarang ke Drive'}</Button>
+            <Button variant="secondary" disabled={driveBusy} onClick={refreshDriveList}>Muat daftar</Button>
+            <Button variant="ghost" disabled={driveBusy} onClick={disconnectDrive}>Putuskan</Button>
+          </div>
+          {driveCode && <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm"><strong>Simpan kode pemulihan untuk file yang baru diunggah. Kode hanya ditampilkan sekali:</strong><code className="mt-2 block select-all break-all font-bold">{driveCode}</code><button type="button" className="mt-3 rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white" onClick={() => setDriveCode('')}>Saya sudah menyimpannya</button></div>}
+          {driveList !== null && (driveList.length === 0
+            ? <p className="text-xs text-slate-500">Belum ada cadangan di Google Drive.</p>
+            : <ul className="space-y-2 text-xs">{driveList.map(file => <li key={file.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-2">
+              <span className="min-w-0 truncate" title={file.name}>{file.name}{file.createdTime ? ` · ${new Date(file.createdTime).toLocaleDateString('id-ID')}` : ''}</span>
+              <span className="flex shrink-0 gap-2"><Button variant="secondary" size="sm" disabled={driveBusy} onClick={() => restoreFromDrive(file)}>Unduh untuk dipulihkan</Button><Button variant="ghost" size="sm" disabled={driveBusy} onClick={() => deleteFromDrive(file)}>Hapus</Button></span>
+            </li>)}</ul>)}
+          <p className="text-xs text-slate-500">File dienkripsi dengan kode pemulihan yang hanya ditampilkan di HP ini. Tanpa kode, file tidak bisa dibuka. Cadangan di Drive tidak dihapus otomatis.</p>
+        </>}
+    </section>}
+    {isRealBackend() && <section id="auto-backup" className="space-y-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center gap-2"><FiClock className="text-blue-700" aria-hidden /><h2 className="font-semibold">Cadangan otomatis di HP ini</h2>
+        <span className={`ml-auto rounded-full px-2 py-1 text-[10px] font-semibold ${autoBackup.enabled ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{autoBackup.enabled ? 'Aktif' : 'Mati'}</span>
+      </div>
+      <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-slate-50 p-3 text-sm font-medium text-slate-800">
+        <span>Buat cadangan otomatis</span>
+        <Switch checked={autoBackup.enabled} disabled={autoBusy} label="Buat cadangan otomatis" onChange={e => saveAutoBackup({ enabled: e.target.checked })} />
+      </label>
+      {autoBackup.enabled && <>
+        <Select id="auto-backup-interval" label="Seberapa sering" value={String(autoBackup.intervalDays)} disabled={autoBusy} onChange={e => saveAutoBackup({ intervalDays: Number(e.target.value) })}>
+          {AUTO_BACKUP_INTERVALS.map(days => <option key={days} value={days}>{days === 1 ? 'Setiap hari' : days === 7 ? 'Setiap minggu' : days === 14 ? 'Setiap 2 minggu' : 'Setiap bulan'}</option>)}
+        </Select>
+        <p className="text-xs text-slate-600">{autoBackup.lastRunAt ? `Cadangan otomatis terakhir: ${new Date(autoBackup.lastRunAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}.` : 'Belum pernah dibuat.'} {isAutoBackupDue(autoBackup) ? 'Jadwal sudah lewat; cadangan dibuat saat aplikasi dibuka.' : ''}</p>
+        {autoBackup.lastError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-700">Cadangan otomatis terakhir gagal: {autoBackup.lastError}. Akan dicoba lagi saat aplikasi dibuka.</p>}
+        <Button variant="secondary" size="sm" disabled={autoBusy} onClick={runAutoNow}><FiRefreshCw aria-hidden /> {autoBusy ? 'Memproses…' : 'Buat sekarang jika jadwal sudah lewat'}</Button>
+      </>}
+      <p className="text-xs text-slate-500">Dicek setiap kali aplikasi dibuka. Hanya 5 cadangan otomatis terbaru yang disimpan, dan cadangan manual tidak pernah dihapus. Cadangan ini tersimpan di area AccuPro pada HP ini. Untuk pindah HP, gunakan file cadangan (.apbak).</p>
+    </section>}
+    <section id="backup-reminder" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center gap-2"><FiClock className="text-blue-700" aria-hidden /><h2 className="font-semibold">Pengingat cadangan berkala</h2>
+        <span className={`ml-auto rounded-full px-2 py-1 text-[10px] font-semibold ${reminder?.backupReminders ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{reminder?.backupReminders ? 'Aktif' : 'Mati'}</span>
+      </div>
+      <p className="text-sm text-slate-600">Pengingat ini hanya mengingatkan lewat notifikasi. Cadangan otomatis diatur di bagian di atas.</p>
+      {reminder === null ? <Skeleton className="h-12 w-full rounded-xl" /> : <>
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-slate-50 p-3 text-sm font-medium text-slate-800">
+          <span className="flex items-center gap-2"><FiBell className="text-blue-700" aria-hidden /> Ingatkan saya membuat cadangan</span>
+          <Switch checked={Boolean(reminder.backupReminders)} disabled={savingReminder || reminder.enabled === false} label="Ingatkan saya membuat cadangan" onChange={e => saveReminder({ backupReminders: e.target.checked })} />
+        </label>
+        {reminder.enabled === false && <p className="text-xs text-amber-700">Notifikasi AccuPro sedang mati. Aktifkan di menu Notifikasi agar pengingat bisa muncul.</p>}
+        {reminder.backupReminders && <Select id="backup-reminder-interval" label="Ingatkan membuat cadangan setiap" value={String(reminder.backupIntervalDays)} disabled={savingReminder} onChange={e => saveReminder({ backupIntervalDays: Number(e.target.value) })}>
+          {[7, 14, 30, 60, 90, 180].map(days => <option key={days} value={days}>{days} hari</option>)}
+        </Select>}
+        {notifPermission === 'denied' && <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-700">Izin notifikasi ditolak. Pengingat tidak akan muncul sampai izin diaktifkan di Pengaturan Android.</p>}
+        <p className="text-xs text-slate-500">{reminder.lastBackupAt ? `Cadangan terakhir: ${new Date(reminder.lastBackupAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Belum ada cadangan yang tercatat dari pengingat ini.'} Atur notifikasi lain di menu Notifikasi.</p>
+      </>}
     </section>
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center gap-2"><FiDownload className="text-blue-700" aria-hidden /><h2 className="font-semibold">Pulihkan cadangan data tambahan</h2><FormHelp id="storage-restore" /></div>

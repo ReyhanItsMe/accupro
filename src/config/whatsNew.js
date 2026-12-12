@@ -1,5 +1,15 @@
 /** Ringkasan singkat per versi untuk "Apa yang baru". Ditampilkan sekali setelah versi berganti. */
 export const WHATS_NEW = Object.freeze({
+  '1.17.0': Object.freeze([
+    'Cadangan otomatis di HP ini: pilih jadwal 1, 7, 14, atau 30 hari. AccuPro menyimpan 5 cadangan terbaru.',
+    'Google Drive (opsional): cadangan terenkripsi bisa disimpan ke folder tersembunyi AccuPro, hanya jika Anda menghubungkannya.',
+    'Bug layar Cadangkan & Pulihkan diperbaiki: bagian "Cadangan otomatis" tidak lagi berstatus Belum tersedia.',
+  ]),
+  '1.16.0': Object.freeze([
+    'Statistik: bagian baru untuk kasir, stok dan aset, gaji dan pajak, piutang, utang, bank, anggaran, riwayat, dan sistem.',
+    'Statistik: grafik, garis waktu aktivitas, dan daftar perhatian yang langsung mengarah ke halaman terkait.',
+    'Android: izin notifikasi dan alarm diminta sekali di awal, sehingga pengingat langsung bisa dipakai.',
+  ]),
   '1.15.0': Object.freeze([
     'Isi setiap halaman sekarang naik dan memudar berurutan, tidak muncul sekaligus.',
     'Perpindahan antarhalaman lebih halus. Jawaban di Bantuan memudar saat dibuka.',

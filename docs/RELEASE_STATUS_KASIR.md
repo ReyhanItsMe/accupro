@@ -96,6 +96,8 @@ Branch: `feature/kasir`. Basis: `3df134f` (baseline v1.0.0 di atas `4f90db9`; co
 
 61. **Perombakan layout, batch 5 (1.14.0).** Kasir (keranjang sticky hanya di xl, split tetap di xl), Pindai Struk, Unduh Data, Bantuan, dan Lapor Bug diubah. Toko, Kunci, dan 404 tidak diubah karena sudah sesuai. Ini menutup perombakan layout batch 1 sampai 5. Tes 125/125, lint, dan build lulus. Screenshot belum bisa diambil karena gerbang migrasi butuh backend.
 
+63. **Statistik sebagai pusat data dan izin awal Android (1.16.0).** Statistik memuat delapan bagian baru per sumber (kasir, stok dan aset, SDM dan pajak, piutang/utang/bank, anggaran, riwayat, kategori, sistem), masing-masing dengan state memuat, kosong, error, dan coba lagi. Izin notifikasi, alarm tepat waktu, dan penyimpanan (Android 12 ke bawah) diminta sekali setelah gerbang keamanan, lewat `StartupPermissionsGate`. Kamera tidak diminta di awal. Verifikasi visual 1280 dan 390 px tertunda karena backend tidak berjalan di sandbox.
+
 62. **Micro-animasi di semua halaman (1.15.0).** Isi halaman memakai aturan CSS `reveal` dan `reveal-deep` yang naik dan memudar berurutan, dengan batas enam jeda. Perpindahan halaman di AppShell diperjelas, dan `MotionConfig reducedMotion="user"` dipasang. Gerbang 404, kunci, dan migrasi memakai `reveal`. Sidebar tidak diberi stagger. Tidak ada library baru. Tes `motion-polish` 6/6 dan halaman uji Chromium memverifikasi selector dan reduced motion. Screenshot halaman aplikasi belum diambil karena backend tidak berjalan.
 
 ## Verifikasi
