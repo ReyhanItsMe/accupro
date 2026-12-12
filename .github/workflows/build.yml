@@ -6,12 +6,19 @@ name: AccuPro release build
 #   4. Linux .deb (x64)
 #   5. accupro-v<versi>.zip (kode sumber)
 #   6. accupro-v<versi>.7z  (isi sama dengan zip)
+# Opsi android_debug_log (workflow_dispatch): hanya APK debug-log sebagai artifact untuk developer.
+# Ditandatangani kunci rilis sehingga bisa menimpa APK rilis. Tidak membuat draft release.
 # iOS dan macOS tidak didukung.
 on:
   push:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      android_debug_log:
+        description: 'Build APK debug-log (debuggable, kunci rilis). Hanya artifact, tanpa draft release.'
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -108,16 +115,20 @@ jobs:
           cd backend-go
           GOMEMLIMIT=256MiB GOFLAGS='-p=2' gomobile bind -target=android/arm,android/arm64,android/386,android/amd64 -androidapi=23 -javapkg=com.accupro.gobackend -o ../android/app/libs/accupro-backend.aar ./mobile
       - name: Sync Capacitor and assemble release APK
+        env:
+          DEBUG_LOG: ${{ github.event_name == 'workflow_dispatch' && inputs.android_debug_log && 'true' || 'false' }}
         run: |
           npx cap sync android
           cd android
           chmod +x gradlew
+          if [[ "$DEBUG_LOG" == "true" ]]; then gradle_task=assembleDebugLog; else gradle_task=assembleRelease; fi
+          echo "Gradle task: $gradle_task"
           # Maven Central sometimes responds 429 to fresh GitHub runners. Retry
           # only that transient rate limit; fail immediately on compile/config errors.
           set -o pipefail
           for attempt in 1 2 3; do
             log="$RUNNER_TEMP/accupro-gradle-attempt-$attempt.log"
-            if ./gradlew --no-daemon --max-workers=2 assembleRelease 2>&1 | tee "$log"; then
+            if ./gradlew --no-daemon --max-workers=2 "$gradle_task" 2>&1 | tee "$log"; then
               break
             fi
             if [ "$attempt" -eq 3 ] || ! grep -Eq 'status code 429|Too Many Requests' "$log"; then
@@ -135,14 +146,16 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          DEBUG_LOG: ${{ github.event_name == 'workflow_dispatch' && inputs.android_debug_log && 'true' || 'false' }}
         run: |
           set -euo pipefail
           [[ -n "$KEYSTORE_BASE64" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]] || { echo 'Missing Android signing secrets'; exit 1; }
-          APK_NAME="AccuPro-${APP_VERSION}-go-capacitor.apk"
+          if [[ "$DEBUG_LOG" == "true" ]]; then variant=debugLog; apk_suffix=debug-log; else variant=release; apk_suffix=go-capacitor; fi
+          APK_NAME="AccuPro-${APP_VERSION}-${apk_suffix}.apk"
           trap 'rm -f release.keystore aligned.apk' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > release.keystore
           chmod 600 release.keystore
-          RAW_APK="$(find android/app/build/outputs/apk/release -name '*.apk' -type f -print -quit)"
+          RAW_APK="$(find "android/app/build/outputs/apk/$variant" -name '*.apk' -type f -print -quit)"
           [[ -n "$RAW_APK" ]]
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f 4 "$RAW_APK" aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks release.keystore --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEY_PASSWORD --out "$APK_NAME" aligned.apk
@@ -309,7 +322,8 @@ jobs:
   draft-release:
     # Dipicu oleh push tag v*, atau tombol Run workflow di tab Actions pada branch main.
     # Tag dibuat dari versi di package.json, jadi tidak perlu membuat tag manual.
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    # Build debug-log hanya menghasilkan artifact. Draft release tidak dibuat dari build itu.
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.android_debug_log)
     needs: [android, desktop-windows, desktop-linux, source-archives]
     runs-on: ubuntu-latest
     steps:

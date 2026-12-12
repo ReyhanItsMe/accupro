@@ -13,6 +13,9 @@ import { requestWebToken, revokeWebToken } from './googleDriveWeb.js'
 export const DRIVE_APPDATA_SCOPE = 'https://www.googleapis.com/auth/drive.appdata'
 export const DRIVE_FILE_PREFIX = 'accupro-backup-'
 export const SIGN_IN_TIMEOUT_MS = 120_000
+/** Batas untuk memuat plugin dan initialize. Sebelumnya tidak dibatasi, sehingga tombol bisa "Memproses…" selamanya. */
+export const SETUP_TIMEOUT_MS = 20_000
+export const SETUP_TIMEOUT_MESSAGE = 'Layanan Google tidak merespons. Tutup aplikasi, buka lagi, lalu coba lagi.'
 const API_ROOT = 'https://www.googleapis.com'
 const TOKEN_MARGIN_MS = 5 * 60_000
 export const ACCOUNT_KEY = 'accupro.google-drive.account.v1'
@@ -111,7 +114,13 @@ async function loadAuth() {
 
 function withTimeout(promise, ms, message) {
   let timer
-  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms) })
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error(message)
+      error.name = 'TimeoutError'
+      reject(error)
+    }, ms)
+  })
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
 }
 
@@ -145,11 +154,13 @@ export async function connectGoogleDrive({
     try { globalThis.localStorage?.setItem(ACCOUNT_KEY, JSON.stringify({ email: '', via: 'web' })) } catch { /* Tidak wajib. */ }
     return { email: '' }
   }
-  const GoogleAuth = plugin ?? await loadAuth()
+  // Status pertama harus muncul sebelum pekerjaan apa pun, supaya macet di tahap awal tetap terlihat di layar.
   onStatus?.('Menyiapkan login Google…')
   try {
+    const setupMs = Math.min(timeoutMs, SETUP_TIMEOUT_MS)
+    const GoogleAuth = plugin ?? await withTimeout(loadAuth(), setupMs, SETUP_TIMEOUT_MESSAGE)
     // Plugin Android membaca scopes sebagai string, bukan array. Array akan diabaikan diam-diam.
-    await GoogleAuth.initialize({ clientId, scopes: DRIVE_APPDATA_SCOPE, grantOfflineAccess: false })
+    await withTimeout(GoogleAuth.initialize({ clientId, scopes: DRIVE_APPDATA_SCOPE, grantOfflineAccess: false }), setupMs, SETUP_TIMEOUT_MESSAGE)
     onStatus?.('Membuka pilihan akun Google…')
     const user = await withTimeout(GoogleAuth.signIn({}), timeoutMs, 'Login Google terlalu lama. Coba lagi.')
     const accessToken = user?.authentication?.accessToken
@@ -159,7 +170,7 @@ export async function connectGoogleDrive({
     try { globalThis.localStorage?.setItem(ACCOUNT_KEY, JSON.stringify({ email })) } catch { /* Tidak wajib. */ }
     return { email }
   } catch (error) {
-    if (error?.message === 'Login Google terlalu lama. Coba lagi.') throw error
+    if (error?.name === 'TimeoutError') throw error
     if (error?.message === 'Google belum memberi izin akses Google Drive.') throw error
     throw new Error(friendlySignInError(error), { cause: error })
   }

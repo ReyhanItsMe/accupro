@@ -1,5 +1,20 @@
 /** Ringkasan singkat per versi untuk "Apa yang baru". Ditampilkan sekali setelah versi berganti. */
 export const WHATS_NEW = Object.freeze({
+  '1.17.9': Object.freeze([
+    'Log debug sekarang punya kode akses per sesi. Kodenya tampil di notifikasi AccuPro.',
+    'Ada varian debug-log yang bisa menimpa APK rilis tanpa uninstall. Data tetap ada.',
+    'Varian debug-log hanya dibuat lewat CI secara manual. Build rilis tidak berubah.',
+  ]),
+  '1.17.8': Object.freeze([
+    'Versi debug untuk developer: APK yang debuggable mengirim log aplikasi ke 127.0.0.1:8765, bisa dibaca dari Termux.',
+    'Log mencakup console, error JavaScript, dan promise yang gagal. Token dan PIN disensor sebelum dikirim.',
+    'Build release tidak membuka port dan tidak mengubah perilaku aplikasi.',
+  ]),
+  '1.17.7': Object.freeze([
+    'Tombol "Hubungkan Google Drive" tidak lagi macet di "Memproses…". Jika layanan Google tidak merespons, pesan akan muncul setelah 20 detik.',
+    'Status "Menyiapkan login Google…" sekarang langsung tampil saat tombol ditekan.',
+    'Jika masih macet, tutup aplikasi, buka lagi, lalu coba hubungkan kembali.',
+  ]),
   '1.17.6': Object.freeze([
     'Keamanan punya pengaturan "Blokir screenshot". Aktif secara default seperti sebelumnya.',
     'Matikan pengaturan itu untuk mengambil screenshot laporan. Saat dimatikan, AccuPro menampilkan peringatan.',

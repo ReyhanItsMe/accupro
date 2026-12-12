@@ -2,6 +2,34 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.17.9] - 2026-12-12
+
+Log debug dengan kode akses, dan varian debug-log yang bisa menimpa APK rilis.
+
+- **Koreksi keamanan 1.17.8**: sebelumnya tertulis bahwa aplikasi lain tidak bisa membaca log. Itu tidak benar. Loopback bisa dihubungi aplikasi lain di HP yang sama. Sekarang setiap sesi memakai kode acak yang hanya tampil di notifikasi AccuPro. Tanpa kode, koneksi ditolak.
+- **Kode berubah** setiap aplikasi dibuka. Kode juga dicatat di logcat (`adb logcat -s AccuPro`) bila notifikasi tidak bisa tampil.
+- **Varian `debugLog`** di Gradle: package, versi, dan kunci sama dengan rilis, tetapi `debuggable`. Bisa menimpa APK rilis tanpa uninstall, jadi data tetap ada.
+- **CI**: workflow manual dengan opsi `android_debug_log`. Menghasilkan `AccuPro-<versi>-debug-log.apk` sebagai artifact, ditandatangani kunci rilis. Tidak membuat draft release. Build rilis tidak berubah.
+- **Belum diverifikasi**: kode Kotlin belum dikompilasi di sandbox (tidak ada Android SDK). Varian debug-log belum dibuild CI dan belum diuji di perangkat.
+
+## [1.17.8] - 2026-12-12
+
+Log debug untuk Termux, hanya di APK debug.
+
+- **Port log lokal**: APK yang debuggable membuka `127.0.0.1:8765`. Dari Termux di HP yang sama: `nc 127.0.0.1 8765`. Riwayat 300 baris terakhir dikirim saat sambungan dibuka.
+- **Isi log**: console (log, info, warn, error), error JavaScript yang tidak tertangkap, dan promise yang gagal, dengan stack. Log native juga masuk ke logcat.
+- **Sensor**: `Bearer` token, access/refresh/id token, password, PIN, dan kode pemulihan diganti `***` sebelum dikirim. Baris dibatasi 2000 karakter.
+- **Keamanan**: hanya loopback, tidak bisa dibaca dari Wi-Fi atau aplikasi lain. Build release tidak membuka port dan `debuggable` tidak diubah.
+- **Belum diverifikasi**: kode Kotlin belum dikompilasi di sandbox (tidak ada Android SDK). APK debug belum dibuild dan diuji di perangkat.
+
+## [1.17.7] - 2026-12-12
+
+Perbaikan tombol Google Drive yang macet di "Memproses…".
+
+- **Tidak lagi macet**: tahap memuat plugin dan `initialize` sekarang punya batas waktu 20 detik. Jika tidak merespons, tombol kembali aktif dan muncul pesan "Layanan Google tidak merespons. Tutup aplikasi, buka lagi, lalu coba lagi."
+- **Status lebih awal**: "Menyiapkan login Google…" tampil sebelum pekerjaan apa pun dimulai, sehingga macet di tahap awal tetap terlihat.
+- **Belum diverifikasi**: penyebab macet di perangkat yang dilaporkan belum dipastikan. Uji login di HP setelah build CI.
+
 ## [1.17.6] - 2026-12-12
 
 Pengaturan screenshot untuk laporan.

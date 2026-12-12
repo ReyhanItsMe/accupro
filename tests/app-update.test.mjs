@@ -14,12 +14,12 @@ function memoryStorage() {
   return { getItem: k => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)) }
 }
 
-test('app version is 1.17.6, matches package.json, and what-is-new covers it', async () => {
+test('app version is 1.17.9, matches package.json, and what-is-new covers it', async () => {
   const { readFileSync } = await import('node:fs')
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  assert.equal(APP_VERSION, '1.17.6')
+  assert.equal(APP_VERSION, '1.17.9')
   assert.equal(pkg.version, APP_VERSION)
-  assert.ok(whatsNewFor('1.17.6').length >= 3)
+  assert.ok(whatsNewFor('1.17.9').length >= 3)
   assert.deepEqual(whatsNewFor('9.9.9'), [])
   assert.ok(Object.isFrozen(WHATS_NEW))
 })

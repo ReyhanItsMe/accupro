@@ -38,6 +38,19 @@ test('a sign-in that never returns fails with a timeout message instead of spinn
   await assert.rejects(connectGoogleDrive({ plugin, clientId: 'WEB-ID', timeoutMs: 20 }), /terlalu lama/)
 })
 
+test('a plugin whose initialize never returns fails with a restart hint instead of spinning', async () => {
+  const plugin = fakePlugin({ initialize: () => new Promise(() => {}) })
+  await assert.rejects(connectGoogleDrive({ plugin, clientId: 'WEB-ID', timeoutMs: 20 }), /tidak merespons/)
+  assert.deepEqual(plugin.calls.map(([name]) => name), ['initialize'])
+})
+
+test('the first status is set before the plugin is loaded, so a stall there is visible', () => {
+  const source = read('src/services/googleDrive.js')
+  const status = source.indexOf("onStatus?.('Menyiapkan login Google…')")
+  const load = source.indexOf('await withTimeout(loadAuth()')
+  assert.ok(status > 0 && load > status)
+})
+
 test('a cancelled picker shows a clear message', async () => {
   const plugin = fakePlugin({ signIn: () => Promise.reject(new Error('The user canceled the sign-in flow.')) })
   await assert.rejects(connectGoogleDrive({ plugin, clientId: 'WEB-ID', timeoutMs: 1000 }), /dibatalkan/)

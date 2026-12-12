@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { isTauri } from './services/tauriBridge.js'
+import { installDebugLog } from './services/debugLog.js'
 import './index.css'
 
 // Android memakai inset native dari MainActivity; jangan tambahkan env() untuk kedua kalinya.
@@ -13,6 +14,9 @@ if (isTauri() && /Android/i.test(navigator.userAgent)) {
 document.addEventListener('dragstart', event => {
   if (event.target instanceof Element && event.target.closest('img')) event.preventDefault()
 }, true)
+
+// Log debug ke Termux hanya aktif di APK debuggable. Di build lain fungsi ini tidak melakukan apa pun.
+void installDebugLog()
 
 // Build landing (vite --mode landing, dipakai Vercel) hanya memuat situs publik.
 // Import dinamis membuat kode aplikasi penuh tidak ikut dibundel di build itu.

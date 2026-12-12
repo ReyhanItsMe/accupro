@@ -1,6 +1,7 @@
 package com.accupro.app
 
 import android.app.Activity
+import android.content.pm.ApplicationInfo
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -25,6 +26,8 @@ class AccuProPlugin: Plugin() {
     private var initError: String? = null
     override fun load() {
         super.load()
+        // Hanya APK debug yang membuka log di 127.0.0.1. Release tidak pernah membuka port.
+        DebugLogServer.start(context, (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0)
         try {
             val key = AccuProDbKey.getOrCreate(context)
             val rawId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
@@ -58,6 +61,14 @@ class AccuProPlugin: Plugin() {
         ScreenshotPolicy.setBlocked(context, blocked)
         host.runOnUiThread { ScreenshotPolicy.apply(host, blocked) }
         val result = JSObject(); result.put("blocked", blocked); call.resolve(result)
+    }
+    // Debug log untuk Termux. Di build release, status tidak aktif dan log diabaikan.
+    @PluginMethod fun debugStatus(call: PluginCall) {
+        val result = JSObject(); result.put("enabled", DebugLogServer.running); result.put("port", DebugLogServer.PORT); call.resolve(result)
+    }
+    @PluginMethod fun debugLog(call: PluginCall) {
+        if (DebugLogServer.running) DebugLogServer.log(call.getString("level") ?: "LOG", call.getString("message") ?: "")
+        call.resolve()
     }
     @PluginMethod fun invoke(call: PluginCall) {
         if (!ready(call)) return
