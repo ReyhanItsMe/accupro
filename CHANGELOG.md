@@ -2,6 +2,14 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.17.10] - 2026-12-12
+
+Perbaikan CI untuk build debug-log.
+
+- **Upload artifact**: build debug-log sebelumnya selesai dibangun dan ditandatangani, tetapi langkah upload gagal karena mencari APK dengan nama rilis. Sekarang nama file diambil dari langkah penandatanganan, jadi mengikuti varian (`-debug-log.apk` atau `-go-capacitor.apk`).
+- **Build rilis tidak berubah.**
+- **Belum diverifikasi**: build debug-log belum dijalankan ulang di CI setelah perbaikan ini.
+
 ## [1.17.9] - 2026-12-12
 
 Log debug dengan kode akses, dan varian debug-log yang bisa menimpa APK rilis.

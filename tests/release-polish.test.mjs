@@ -47,13 +47,13 @@ test('cashier route presents a positive Coming Soon state, not an error or place
   assert.doesNotMatch(page, /placeholder|error/i)
 })
 
-test('package and Android metadata agree on the 1.17.9 release', () => {
+test('package and Android metadata agree on the 1.17.10 release', () => {
   const pkg = JSON.parse(read('package.json'))
   const lock = JSON.parse(read('package-lock.json'))
   const gradle = read('android/app/build.gradle')
-  assert.equal(pkg.version, '1.17.9')
-  assert.equal(lock.version, '1.17.9')
-  assert.equal(lock.packages[''].version, '1.17.9')
-  assert.match(gradle, /versionName "1\.17\.9"/)
-  assert.match(gradle, /versionCode 1017009/)
+  assert.equal(pkg.version, '1.17.10')
+  assert.equal(lock.version, '1.17.10')
+  assert.equal(lock.packages[''].version, '1.17.10')
+  assert.match(gradle, /versionName "1\.17\.10"/)
+  assert.match(gradle, /versionCode 1017010/)
 })

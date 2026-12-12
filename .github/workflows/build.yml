@@ -140,6 +140,7 @@ jobs:
             sleep "$delay"
           done
       - name: Sign Android APK
+        id: sign
         shell: bash
         env:
           APP_VERSION: ${{ steps.version.outputs.version }}
@@ -161,6 +162,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks release.keystore --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEY_PASSWORD --out "$APK_NAME" aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK_NAME"
           sha256sum "$APK_NAME"
+          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
           # Satu APK untuk semua perangkat: 32-bit ARM, 64-bit ARM, dan x86 untuk emulator.
           for abi in armeabi-v7a arm64-v8a x86 x86_64; do
             unzip -l "$APK_NAME" | grep -q "lib/$abi/" || { echo "APK tidak memuat ABI $abi"; exit 1; }
@@ -168,7 +170,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: AccuPro-${{ steps.version.outputs.version }}-android
-          path: AccuPro-${{ steps.version.outputs.version }}-go-capacitor.apk
+          # Nama file mengikuti varian (rilis atau debug-log), jadi diambil dari langkah penandatanganan.
+          path: ${{ steps.sign.outputs.apk_name }}
           if-no-files-found: error
 
   desktop-windows:

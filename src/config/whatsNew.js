@@ -1,5 +1,10 @@
 /** Ringkasan singkat per versi untuk "Apa yang baru". Ditampilkan sekali setelah versi berganti. */
 export const WHATS_NEW = Object.freeze({
+  '1.17.10': Object.freeze([
+    'Perbaikan CI untuk build debug-log: APK-nya sekarang diunggah sebagai artifact dengan nama yang benar.',
+    'Build rilis tidak berubah.',
+    'Pemasangan di HP tetap sama. APK debug-log tetap menimpa rilis tanpa uninstall.',
+  ]),
   '1.17.9': Object.freeze([
     'Log debug sekarang punya kode akses per sesi. Kodenya tampil di notifikasi AccuPro.',
     'Ada varian debug-log yang bisa menimpa APK rilis tanpa uninstall. Data tetap ada.',

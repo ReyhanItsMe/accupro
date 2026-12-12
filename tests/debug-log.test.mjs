@@ -48,6 +48,9 @@ test('CI builds the debug-log variant only on request, signs it with the release
   assert.match(workflow, /variant=debugLog; apk_suffix=debug-log/)
   assert.ok(workflow.includes('APK_NAME="AccuPro-${APP_VERSION}-${apk_suffix}.apk"'))
   assert.match(workflow, /apksigner" sign --ks release\.keystore/)
+  // Upload harus memakai nama dari langkah penandatanganan. Path tetap mengarah ke APK rilis akan gagal untuk debug-log.
+  assert.match(workflow, /id: sign[\s\S]*?path: \$\{\{ steps\.sign\.outputs\.apk_name \}\}/)
+  assert.match(workflow, /echo "apk_name=\$APK_NAME" >> "\$GITHUB_OUTPUT"/)
   assert.match(workflow, /draft-release:[\s\S]*inputs\.android_debug_log\)/)
 })
 
