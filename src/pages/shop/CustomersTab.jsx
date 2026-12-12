@@ -8,6 +8,7 @@ import Select from '../../components/atoms/Select.jsx'
 import { METHOD_LABEL, todayISO, toInt, newKey } from './shopUtils.js'
 import FormHelp from '../../components/molecules/FormHelp.jsx'
 import Workspace from '../../components/layout/Workspace.jsx'
+import { useRevealOnOpen } from '../../hooks/useRevealOnOpen.js'
 
 const PAY_METHODS = ['CASH', 'TRANSFER', 'QRIS', 'DEBIT']
 
@@ -23,6 +24,7 @@ export default function CustomersTab() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const formRef = useRevealOnOpen(Boolean(form.id), form.id)
 
   const load = useCallback(async () => {
     if (!ready) return
@@ -111,7 +113,7 @@ export default function CustomersTab() {
   {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
   {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
   <Workspace aside={<>
-   <form onSubmit={save} noValidate className="grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2">
+   <form ref={formRef} onSubmit={save} noValidate className="grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2">
    <h2 className="font-bold text-slate-900 sm:col-span-2">{form.id ? 'Ubah pelanggan' : 'Pelanggan baru'}</h2><FormHelp id="shop-customer" className="sm:col-span-2" />
    <Input id="customer-name" label="Nama" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} maxLength={120} />
    <Input id="customer-phone" label="Telepon (opsional)" inputMode="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} maxLength={30} />

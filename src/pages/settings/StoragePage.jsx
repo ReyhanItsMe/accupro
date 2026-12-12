@@ -345,7 +345,7 @@ export default function StoragePage() {
       </>}
     </section>
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center gap-2"><FiDownload className="text-blue-700" aria-hidden /><h2 className="font-semibold">Pulihkan cadangan data tambahan</h2><FormHelp id="storage-restore" /></div>
+      <div className="flex flex-wrap items-center gap-2"><FiDownload className="text-blue-700" aria-hidden /><h2 className="font-semibold">Pulihkan cadangan data tambahan</h2><FormHelp id="storage-restore" /></div>
       <p className="text-sm text-slate-600">Pilih file cadangan dari penyimpanan HP. Data tambahan saat ini akan diganti setelah kamu mengonfirmasi. Cadangan lama versi 0.8–0.9 juga bisa dibuka.</p>
       {onAndroid ? <Button variant="secondary" disabled={busy} onClick={pickAndroidJson}>Pilih file dari Berkas HP</Button> : <FilePicker label={busy ? 'Memeriksa…' : 'Pilih file cadangan'} accept=".json,.apjson,application/json" disabled={busy} onChange={selectFile} />}
     </section>

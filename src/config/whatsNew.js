@@ -1,5 +1,15 @@
 /** Ringkasan singkat per versi untuk "Apa yang baru". Ditampilkan sekali setelah versi berganti. */
 export const WHATS_NEW = Object.freeze({
+  '1.17.6': Object.freeze([
+    'Keamanan punya pengaturan "Blokir screenshot". Aktif secara default seperti sebelumnya.',
+    'Matikan pengaturan itu untuk mengambil screenshot laporan. Saat dimatikan, AccuPro menampilkan peringatan.',
+    'Pengaturan berlaku di Android. Di browser dan desktop bagian ini tidak ditampilkan.',
+  ]),
+  '1.17.5': Object.freeze([
+    'Pindah halaman sekarang selalu mulai dari atas layar.',
+    'Tombol Edit atau Ubah menggulir ke form jika form itu ada di bawah dan belum terlihat.',
+    'Panel "Apa isi dan cara mengisi form ini?" tampil di bawah judul, tidak lagi di samping.',
+  ]),
   '1.17.4': Object.freeze([
     'Situs publik untuk Vercel: beranda, Kebijakan Privasi, dan Ketentuan Layanan di satu repositori.',
     'Build landing (npm run build:landing) hanya memuat situs publik, sehingga aplikasi tidak ikut dibundel di Vercel.',

@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { isNative } from '../../services/capacitorBridge.js'
@@ -25,7 +25,7 @@ export default function AppShell() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   // Di layar lebar (>= 1024 px) sidebar tetap terlihat di kiri dan tidak lagi berupa drawer.
   const docked = useMediaQuery(DOCKED_SIDEBAR_QUERY)
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const navigate = useNavigate()
   const routeRef = useRef({ pathname, navigate })
   const toggleSidebar = useCallback(() => setIsSidebarOpen((open) => !open), [])
@@ -33,6 +33,18 @@ export default function AppShell() {
   const closeSidebar = useCallback(() => setIsSidebarOpen(false), [])
 
   useEffect(() => { routeRef.current = { pathname, navigate } }, [navigate, pathname])
+
+  // Pindah halaman mulai dari atas. Jika ada #hash (mis. dari Pusat Bantuan), langsung ke bagian itu.
+  useLayoutEffect(() => {
+    if (!hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      return undefined
+    }
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [pathname, hash])
 
   const handleBack = useCallback(() => {
     if (dispatchBackAction()) return true

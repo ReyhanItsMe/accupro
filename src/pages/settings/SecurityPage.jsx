@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Select from '../../components/atoms/Select.jsx'
 import { readIdleLockMinutes, writeIdleLockMinutes } from '../../services/idleLock.js'
 import { MdFingerprint } from 'react-icons/md'
-import { FiLock, FiShield } from 'react-icons/fi'
+import { FiCamera, FiLock, FiShield } from 'react-icons/fi'
 import SettingsHeader from '../../components/molecules/SettingsHeader.jsx'
 import ConfirmDialog from '../../components/atoms/ConfirmDialog.jsx'
+import Switch from '../../components/atoms/Switch.jsx'
 import { useSecurity, refreshSecurity, setBiometricSetting } from '../../hooks/useSecurity.js'
 import { callBackend, isTauri } from '../../services/tauriBridge.js'
 import FormHelp from '../../components/molecules/FormHelp.jsx'
+import { readScreenshotBlocked, screenshotControlAvailable, writeScreenshotBlocked } from '../../services/screenshotPolicy.js'
 
 const pinInput = 'mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-blue-500'
 
@@ -30,6 +32,22 @@ export default function SecurityPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const [screenshotAvailable] = useState(() => screenshotControlAvailable())
+  const [screenshotBlocked, setScreenshotBlocked] = useState(true)
+  const [screenshotBusy, setScreenshotBusy] = useState(false)
+  const [screenshotError, setScreenshotError] = useState('')
+  useEffect(() => {
+    if (!screenshotAvailable) return undefined
+    let cancelled = false
+    readScreenshotBlocked().then(value => { if (!cancelled) setScreenshotBlocked(value) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [screenshotAvailable])
+  async function changeScreenshotBlock(blocked) {
+    setScreenshotBusy(true); setScreenshotError('')
+    try { setScreenshotBlocked(await writeScreenshotBlocked(blocked)) }
+    catch { setScreenshotError('Pengaturan screenshot belum bisa diubah. Coba lagi.') }
+    finally { setScreenshotBusy(false) }
+  }
   const configured = status?.configured === true
 
   async function savePin(event) {
@@ -73,20 +91,29 @@ export default function SecurityPage() {
   return <div className="space-y-4">
     <SettingsHeader dataTour="security-page" title="Keamanan perangkat" subtitle="Opsional: aktifkan PIN dan biometrik hanya jika kamu menginginkannya." />
     <section className="rounded-2xl border border-blue-100 bg-white p-5 text-sm shadow-sm">
-      <h2 className="flex items-center gap-2 font-bold"><FiShield className="text-blue-600" aria-hidden /> Status aplikasi</h2>
+      <h2 className="flex flex-wrap items-center gap-2 font-bold"><FiShield className="text-blue-600" aria-hidden /> Status aplikasi</h2>
       <p className="mt-3">PIN: <strong>{configured ? 'Aktif' : 'Nonaktif (opsional)'}</strong> · Biometrik: <strong>{status?.biometric_enabled ? 'Aktif' : 'Nonaktif'}</strong></p>
       {!configured && <p className="mt-3 rounded-xl bg-blue-50 p-3 text-xs text-blue-800">Tanpa PIN, aplikasi langsung terbuka. Kamu dapat mengaktifkan keamanan kapan saja di halaman ini.</p>}
     </section>
     <form onSubmit={savePin} noValidate className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
-      <h2 className="flex items-center gap-2 font-bold"><FiLock className="text-blue-600" aria-hidden /> {configured ? 'Ganti PIN' : 'Aktifkan PIN (opsional)'}</h2><FormHelp id="security" />
+      <h2 className="flex flex-wrap items-center gap-2 font-bold"><FiLock className="text-blue-600" aria-hidden /> {configured ? 'Ganti PIN' : 'Aktifkan PIN (opsional)'}</h2><FormHelp id="security" />
       <p className="text-xs text-slate-600">{configured ? 'Gunakan PIN sekarang untuk menggantinya.' : 'Jika diaktifkan, PIN akan diminta saat aplikasi dibuka atau setelah dikunci. Kode pemulihan akan ditampilkan satu kali setelah PIN diaktifkan.'}</p>
       {configured && <label className="block text-sm">PIN saat ini<input required type="password" inputMode="numeric" autoComplete="off" value={oldPin} onChange={e => setOldPin(e.target.value)} className={pinInput} /></label>}
       <label className="block text-sm">PIN {configured ? 'baru' : 'pilihanmu'} (6–12 angka)<input required type="password" inputMode="numeric" pattern="[0-9]{6,12}" autoComplete="off" value={newPin} onChange={e => setNewPin(e.target.value)} className={pinInput} /></label>
       {!configured && <label className="block text-sm">Ulangi PIN<input required type="password" inputMode="numeric" pattern="[0-9]{6,12}" autoComplete="off" value={confirmPin} onChange={e => setConfirmPin(e.target.value)} className={pinInput} /></label>}
       <button disabled={busy} className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{configured ? 'Simpan PIN baru' : 'Aktifkan PIN'}</button>
     </form>
+    {screenshotAvailable && <section aria-labelledby="screenshot-title" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+      <h2 id="screenshot-title" className="flex flex-wrap items-center gap-2 font-bold"><FiCamera className="text-blue-600" aria-hidden /> Screenshot dan rekaman layar</h2>
+      <label className="flex cursor-pointer items-center justify-between gap-3">
+        <span className="text-sm"><strong className="block">Blokir screenshot</strong><span className="text-xs text-slate-600">Aktif: AccuPro tidak bisa di-screenshot, direkam, atau tampil di pratinjau aplikasi terbaru. Matikan untuk mengambil screenshot laporan.</span></span>
+        <Switch label="Blokir screenshot" checked={screenshotBlocked} disabled={screenshotBusy} onChange={event => void changeScreenshotBlock(event.target.checked)} />
+      </label>
+      {!screenshotBlocked && <p role="status" className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Screenshot diizinkan. Data di layar, termasuk saldo dan data pegawai, bisa terlihat orang lain atau tampil di pratinjau aplikasi terbaru. Aktifkan lagi setelah selesai.</p>}
+      {screenshotError && <p role="alert" className="text-xs text-red-700">{screenshotError}</p>}
+    </section>}
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
-      <h2 className="flex items-center gap-2 font-bold"><MdFingerprint className="text-blue-600" aria-hidden /> Biometrik</h2>
+      <h2 className="flex flex-wrap items-center gap-2 font-bold"><MdFingerprint className="text-blue-600" aria-hidden /> Biometrik</h2>
       <p className="text-xs text-slate-600">Jika diaktifkan, verifikasi sidik jari atau wajah akan muncul otomatis saat AccuPro dibuka kembali setelah terkunci. Pilih “Gunakan PIN” pada layar biometrik jika ingin masuk dengan PIN. Jika sidik jari atau wajah di HP berubah, masuk dengan PIN lalu aktifkan lagi. Biometrik hanya membantu membuka aplikasi; tidak dipakai untuk menyetujui transaksi.</p>
       {configured && <><label className="block text-sm">PIN saat ini<input type="password" inputMode="numeric" autoComplete="off" value={bioPin} onChange={e => setBioPin(e.target.value)} className={pinInput} /></label><button type="button" disabled={busy || !bioPin || !isTauri()} onClick={toggleBio} className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 disabled:opacity-50">{status?.biometric_enabled ? 'Nonaktifkan biometrik' : 'Aktifkan biometrik'}</button></>}
       {!configured && <p className="text-xs text-slate-500">Aktifkan PIN terlebih dahulu jika ingin menggunakan biometrik.</p>}

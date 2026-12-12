@@ -2,6 +2,25 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.17.6] - 2026-12-12
+
+Pengaturan screenshot untuk laporan.
+
+- **Blokir screenshot**: Keamanan punya pengaturan baru di Android. Aktif secara default, seperti sebelumnya: screenshot, rekaman layar, dan pratinjau aplikasi terbaru diblokir.
+- **Matikan untuk laporan**: saat dimatikan, screenshot dan rekaman layar diizinkan. Layar menampilkan peringatan bahwa data bisa terlihat orang lain.
+- **Tersimpan**: pilihan disimpan di perangkat dan dipakai lagi saat aplikasi dibuka.
+- **Belum tersedia**: di browser dan desktop bagian ini tidak ditampilkan.
+- **Belum diverifikasi**: APK belum dibuild dan diuji di perangkat. Cek di HP: matikan pengaturan, ambil screenshot, lalu nyalakan lagi dan pastikan screenshot diblokir.
+
+## [1.17.5] - 2026-12-12
+
+Perbaikan navigasi dan tata letak di seluruh aplikasi.
+
+- **Mulai dari atas**: setiap pindah halaman langsung ke bagian atas layar, termasuk saat kembali ke halaman yang sebelumnya digulir ke bawah. Link dengan `#bagian` (mis. dari Pusat Bantuan) tetap langsung ke bagian itu.
+- **Edit dan Ubah menggulir ke form**: di Bagan akun, Produk, dan Pelanggan, tombol Edit atau Ubah menggulir ke form jika form itu belum terlihat (misalnya di bawah daftar). Form yang sudah terlihat tidak digulir. Reduced motion dihormati.
+- **Panel bantuan form**: "Apa isi dan cara mengisi form ini?" tampil penuh di bawah judul. Sebelumnya bisa muncul di samping judul, misalnya di Cadangkan & Pulihkan dan Keamanan.
+- **Belum diverifikasi**: perilaku scroll belum dites di perangkat Android. Cek juga di browser dengan `npm run dev`.
+
 ## [1.17.4] - 2026-12-12
 
 Situs publik untuk Vercel dalam satu repositori. Aplikasi tidak berubah.

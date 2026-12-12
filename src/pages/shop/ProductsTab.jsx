@@ -10,6 +10,7 @@ import ProductExtras, { CategoryManager } from './ProductExtras.jsx'
 import { newKey, todayISO, toInt } from './shopUtils.js'
 import FormHelp from '../../components/molecules/FormHelp.jsx'
 import Workspace from '../../components/layout/Workspace.jsx'
+import { useRevealOnOpen } from '../../hooks/useRevealOnOpen.js'
 
 const EMPTY_FORM = { id: '', name: '', price: '', unit: 'pcs', barcode: '', sku: '', tracks: false, method: 'AVERAGE' }
 
@@ -25,6 +26,7 @@ export default function ProductsTab({ onChanged }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const formRef = useRevealOnOpen(Boolean(form.id), form.id)
 
   const load = useCallback(async () => {
     if (!ready) return
@@ -132,7 +134,7 @@ export default function ProductsTab({ onChanged }) {
 
   return <>
     <Workspace sideFirst aside={<section className="space-y-4">
-      <form onSubmit={e => { e.preventDefault(); void saveProduct() }} noValidate className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
+      <form ref={formRef} onSubmit={e => { e.preventDefault(); void saveProduct() }} noValidate className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="font-bold text-slate-900">{form.id ? 'Ubah produk' : 'Produk baru'}</h2><FormHelp id="shop-product" />
         <div className="grid gap-3 sm:grid-cols-2">
           <Input id="product-name" label="Nama produk" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} maxLength={120} />

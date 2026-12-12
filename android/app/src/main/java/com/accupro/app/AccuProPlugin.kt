@@ -48,6 +48,17 @@ class AccuProPlugin: Plugin() {
         try { AccuProBiometricKey.delete() }
         catch (e: Exception) { Log.w("AccuPro", "Biometric Keystore cleanup failed; backend flag is authoritative", e) }
     }
+    // Screenshot policy (FLAG_SECURE). Default blocked; the user may turn it off for reports.
+    @PluginMethod fun getScreenshotBlocked(call: PluginCall) {
+        val result = JSObject(); result.put("blocked", ScreenshotPolicy.isBlocked(context)); call.resolve(result)
+    }
+    @PluginMethod fun setScreenshotBlocked(call: PluginCall) {
+        val blocked = call.getBoolean("blocked") ?: return call.reject("blocked missing")
+        val host = activity ?: return call.reject("AccuPro belum siap. Coba lagi.")
+        ScreenshotPolicy.setBlocked(context, blocked)
+        host.runOnUiThread { ScreenshotPolicy.apply(host, blocked) }
+        val result = JSObject(); result.put("blocked", blocked); call.resolve(result)
+    }
     @PluginMethod fun invoke(call: PluginCall) {
         if (!ready(call)) return
         val cmd = call.getString("cmd") ?: return call.reject("cmd missing")

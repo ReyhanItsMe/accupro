@@ -1,4 +1,4 @@
-# AccuPro 1.17.4
+# AccuPro 1.17.6
 
 React/Vite + Capacitor Android + Go offline (`modernc.org/sqlite`, tanpa CGO). **Tidak ada lagi backend Rust maupun folder `src-tauri/` dalam source ini.** Android memakai applicationId `com.prixmastudio.accupro`, versionName `1.0.0`, dan versionCode `1000000`. Rilis ini mempertahankan Sampah pembukuan dengan pemulihan dan penghapusan berjangka, serta menambahkan pembatasan seleksi teks/gambar dan layar Toko/Kasir berstatus **Coming Soon**. Sistem lisensi sudah dihapus; semua fitur gratis.
 
@@ -32,7 +32,7 @@ Backup SQLite terenkripsi dan ekspor portabel `.apbak` mencakup tabel detail aku
 - PIN opsional 6–12 digit disimpan sebagai hash Argon2id dengan pembatasan percobaan; tanpa PIN, aplikasi terbuka langsung. Kode pemulihan PIN berbeda dari kode pemulihan ekspor `.apbak`; pemulihan PIN menerbitkan kode baru dan menonaktifkan setelan biometrik.
 - Di Android, file database Go dienkripsi AES-GCM; kunci data acak dibungkus Android Keystore. PIN maupun biometrik **bukan** kunci database, dan proses aplikasi tetap memegang kunci saat berjalan.
 - Biometrik Android memakai `BIOMETRIC_STRONG` melalui `BiometricPrompt` dengan operasi cipher per-pemakaian yang terikat kunci Android Keystore. Perubahan enrolment yang membatalkan kunci memerlukan fallback PIN. Biometrik hanya membuka gate aplikasi; belum ada konfirmasi biometrik untuk aksi sensitif, proteksi backup, atau kunci database.
-- `FLAG_SECURE` mencegah screenshot, screen recording, dan pratinjau recent-app saat activity Android terlihat. Pengujian Android/biometrik masih belum dilakukan pada perangkat.
+- `FLAG_SECURE` aktif secara default: mencegah screenshot, screen recording, dan pratinjau recent-app saat activity Android terlihat. Pengguna dapat mematikannya di Keamanan → Blokir screenshot (pilihan disimpan di SharedPreferences `accupro_security`), misalnya untuk mengambil screenshot laporan. Pengujian Android/biometrik masih belum dilakukan pada perangkat.
 
 ## Modul Toko/Kasir (dalam pengembangan)
 

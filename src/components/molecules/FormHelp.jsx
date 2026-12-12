@@ -25,7 +25,7 @@ export default function FormHelp({ id, className = '' }) {
   const panelId = useId()
   const entry = FORM_HELP_BY_ID[id]
   if (!entry) return null
-  return <div className={`mt-1 ${className}`}>
+  return <div className={`mt-1 basis-full w-full ${className}`}>
     <button
       type="button"
       aria-expanded={open}
