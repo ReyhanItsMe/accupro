@@ -60,10 +60,12 @@ function PpnCalculator() {
   const r = Math.max(0, valid(Number(rate))) / 100
   const base = inclusive ? n / (1 + r) : n
   const tax = base * r
-  return <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+  return <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:grid-cols-2 lg:items-start">
+    <div className="space-y-4">
     <Input id="ppn-amount" label="Nominal (Rp)" type="number" min="0" value={amount} onChange={e => setAmount(e.target.value)} />
     <Input id="ppn-rate" label="Tarif PPN (%)" type="number" min="0" step="0.1" value={rate} onChange={e => setRate(e.target.value)} hint="Tarif bisa diubah sesuai transaksi; periksa ketentuan pajak yang berlaku." />
     <Switch label="Nominal sudah termasuk PPN" checked={inclusive} onChange={setInclusive} />
+    </div>
     <ResultRows rows={[["Dasar Pengenaan Pajak",base],["PPN",tax],["Total termasuk PPN",base+tax]]} />
   </div>
 }
@@ -77,11 +79,15 @@ function DiscountCalculator() {
   const c = Math.max(0, valid(Number(cost)))
   const sell = p * (1 - d / 100)
   const profit = sell - c
-  return <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+  return <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:grid-cols-2 lg:items-start">
+    <div className="space-y-4">
     <Input id="calc-price" label="Harga awal (Rp)" type="number" min="0" value={price} onChange={e => setPrice(e.target.value)} />
     <Input id="calc-discount" label="Diskon (%)" type="number" min="0" max="100" value={discount} onChange={e => setDiscount(e.target.value)} />
     <Input id="calc-cost" label="Modal atau biaya barang (Rp)" type="number" min="0" value={cost} onChange={e => setCost(e.target.value)} />
+    </div>
+    <div className="space-y-4">
     <ResultRows rows={[["Potongan",p-sell],["Harga setelah diskon",sell],["Laba / rugi",profit]]} />
+    </div>
     <p className="text-sm text-slate-600">Margin: <strong>{sell ? (profit / sell * 100).toFixed(1) : '0.0'}%</strong> · Markup: <strong>{c ? (profit / c * 100).toFixed(1) : '0.0'}%</strong></p>
   </div>
 }

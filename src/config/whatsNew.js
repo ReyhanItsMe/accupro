@@ -1,0 +1,63 @@
+/** Ringkasan singkat per versi untuk "Apa yang baru". Ditampilkan sekali setelah versi berganti. */
+export const WHATS_NEW = Object.freeze({
+  '1.15.0': Object.freeze([
+    'Isi setiap halaman sekarang naik dan memudar berurutan, tidak muncul sekaligus.',
+    'Perpindahan antarhalaman lebih halus. Jawaban di Bantuan memudar saat dibuka.',
+    'Gerak dimatikan otomatis jika sistem meminta pengurangan animasi.',
+  ]),
+  '1.14.0': Object.freeze([
+    'Kasir: keranjang tetap di samping katalog pada layar lebar.',
+    'Pindai struk, unduh data, dan lapor bug: formulir utama dan panduan di samping.',
+    'Bantuan: cari dan panduan form di utama, status dan lapor bug di samping.',
+  ]),
+  '1.13.0': Object.freeze([
+    'Beranda: transaksi terbaru di samping ringkasan pada layar lebar.',
+    'Statistik: administrasi dan menu lanjutan di samping pada layar lebar.',
+    'Anggaran dan perubahan modal: form periode di samping, hasil di utama.',
+  ]),
+  '1.12.0': Object.freeze([
+    'Jurnal baru dan penyesuaian: pratinjau di samping form pada layar lebar.',
+    'Pajak, gaji, pembagian keuntungan, kurs, dan konversi satuan: form utama dan ringkasan di samping.',
+    'Kalkulator PPN dan diskon: input di kiri, hasil di kanan pada layar lebar.',
+  ]),
+  '1.11.0': Object.freeze([
+    'Buku besar, neraca saldo, dan piutang atau utang: ringkasan di samping, daftar di utama.',
+    'Pelanggan, produk, persediaan, aset, bank, dan notifikasi: form di samping pada layar lebar.',
+    'Layout menyesuaikan lebar layar, tanpa perubahan data.',
+  ]),
+  '1.10.0': Object.freeze([
+    'Kalender: ringkasan di atas, jurnal hari terpilih di samping.',
+    'Kategori akun: ringkasan dan komposisi di samping daftar.',
+    'Tampilan kalender dan kategori lebih rapi di layar lebar.',
+  ]),
+  '1.9.0': Object.freeze([
+    'Daftar jurnal: ringkasan di samping, pencarian di atas daftar.',
+    'Transfer: ringkasan Dari dan Ke di atas form.',
+    'Bagan akun: form tambah akun di samping daftar.',
+    'Arsip catatan lama: angka dan progres di samping.',
+  ]),
+  '1.8.0': Object.freeze([
+    'Daftar menu lebih mudah dibaca: garis tipis, bukan kartu seragam.',
+    'Ringkasan Laporan ditampilkan sebagai satu panel angka.',
+    'Tampilan Setelan dan Laporan lebih rapi di layar kecil.',
+  ]),
+  '1.7.0': Object.freeze([
+    'Menu Setelan tampil di samping pada layar lebar.',
+    'Halaman Laporan: tren dan daftar laporan dibagi dua kolom.',
+    'Ringkasan Neraca, Laba Rugi, dan Arus Kas ada di samping tabel.',
+  ]),
+  '1.6.0': Object.freeze([
+    'Cadangan otomatis dibuat sebelum pembaruan dipasang.',
+    'Cek pembaruan manual, dengan pilihan saluran stabil atau beta.',
+    'File pembaruan diperiksa sidiknya sebelum dipasang.',
+    'Kunci otomatis setelah beberapa menit tidak dipakai.',
+    'Pengingat cadangan setiap minggu (bisa diubah).',
+    'Pengingat stok menipis saat toko diaktifkan.',
+    'Jam 24 jam di sebelah ikon notifikasi.',
+    'Ringkasan Beranda lebih lengkap.',
+  ]),
+})
+
+export function whatsNewFor(version) {
+  return WHATS_NEW[version] ?? []
+}

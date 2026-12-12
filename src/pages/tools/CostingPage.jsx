@@ -1,3 +1,4 @@
+import Workspace from '../../components/layout/Workspace.jsx'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { isRealBackend } from '../../services/tauriBridge.js'
 import {
@@ -239,6 +240,7 @@ export default function CostingPage() {
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
 
+    <Workspace aside={<>
     <section className="space-y-3">
       <h2 className="font-bold">Bahan</h2>
       <form noValidate onSubmit={addIngredient} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
@@ -301,7 +303,7 @@ export default function CostingPage() {
         </div>
       })}
     </section>
-
+    </>}>
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-bold">Produk</h2>
@@ -323,7 +325,6 @@ export default function CostingPage() {
         </button>
       })}
     </section>
-
     {draft && <section className="space-y-4 rounded-2xl bg-white p-4 shadow-sm">
       <h2 className="font-bold">{draft.id ? 'Ubah produk' : 'Produk baru'}</h2><FormHelp id="costing-product" />
       <form noValidate onSubmit={event => { event.preventDefault(); void saveDraft() }} className="space-y-4">
@@ -405,6 +406,7 @@ export default function CostingPage() {
         </div>
       </form>
     </section>}
+    </Workspace>
     {confirmationDialog}
   </div>
 }

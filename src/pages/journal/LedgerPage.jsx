@@ -7,6 +7,7 @@ import Badge from '../../components/atoms/Badge.jsx'
 import Sparkline from '../../components/atoms/Sparkline.jsx'
 import EmptyState from '../../components/molecules/EmptyState.jsx'
 import PageHeader from '../../components/molecules/PageHeader.jsx'
+import Workspace from '../../components/layout/Workspace.jsx'
 import BackLink from '../../components/molecules/BackLink.jsx'
 import { useAsyncData } from '../../hooks/useAsyncData.js'
 import { journalService } from '../../services/journalService.js'
@@ -42,6 +43,7 @@ export default function LedgerPage() {
         </div>
       ) : (
         <>
+          <Workspace aside={<>
           <FormHelp id="ledger" /><Select label="Akun" value={code ?? ''} onChange={(event) => setSelectedCode(event.target.value)}>
             {accounts.map((item) => (
               <option key={item.code} value={item.code}>
@@ -59,7 +61,7 @@ export default function LedgerPage() {
               </strong>
             </div>
           )}
-
+          </>}>
           {rows.length > 1 && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-label="Tren saldo berjalan"><div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-semibold">Pergerakan saldo</h2><span className="text-xs text-slate-500">{rows.length} mutasi</span></div><Sparkline values={rows.map(row => row.balance)} label={`Tren saldo ${account?.name ?? 'akun'}`} /><div className="flex justify-between text-[11px] text-slate-500"><span>{rows[0]?.date}</span><span>{rows.at(-1)?.date}</span></div></section>}
           {rows.length === 0 ? (
             <EmptyState icon={FiBook} title="Belum ada mutasi" description="Akun ini belum memiliki transaksi." />
@@ -108,6 +110,7 @@ export default function LedgerPage() {
               </table>
             </div>
           )}
+          </Workspace>
         </>
       )}
     </div>

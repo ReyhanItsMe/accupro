@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Select from '../../components/atoms/Select.jsx'
+import { readIdleLockMinutes, writeIdleLockMinutes } from '../../services/idleLock.js'
 import { MdFingerprint } from 'react-icons/md'
 import { FiLock, FiShield } from 'react-icons/fi'
 import SettingsHeader from '../../components/molecules/SettingsHeader.jsx'
@@ -17,6 +19,7 @@ function friendlySecurityError(error) {
   return 'Perubahan belum berhasil. Periksa isian dan coba lagi.'
 }
 export default function SecurityPage() {
+  const [idleMinutes, setIdleMinutes] = useState(() => readIdleLockMinutes())
   const { status, setup, lock } = useSecurity()
   const [newPin, setNewPin] = useState('')
   const [confirmPin, setConfirmPin] = useState('')
@@ -89,6 +92,18 @@ export default function SecurityPage() {
       {!configured && <p className="text-xs text-slate-500">Aktifkan PIN terlebih dahulu jika ingin menggunakan biometrik.</p>}
       {!isTauri() && <p className="text-xs text-slate-500">Biometrik tidak tersedia di browser/Termux.</p>}
     </section>
+    {configured && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+      <h2 className="font-bold">Kunci otomatis</h2>
+      <p className="text-xs text-slate-600">Aplikasi terkunci sendiri jika tidak dipakai selama waktu ini. Sentuhan, ketikan, dan gulir dihitung sebagai pemakaian.</p>
+      <Select id="idle-lock-minutes" label="Kunci setelah tidak dipakai" value={String(idleMinutes)} onChange={event => setIdleMinutes(writeIdleLockMinutes(event.target.value))}>
+        <option value="0">Jangan kunci otomatis</option>
+        <option value="1">1 menit</option>
+        <option value="5">5 menit</option>
+        <option value="15">15 menit</option>
+        <option value="30">30 menit</option>
+      </Select>
+      <FormHelp id="idle-lock" />
+    </section>}
     {configured && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
       <h2 className="font-bold">Kontrol kunci</h2>
       <button type="button" onClick={() => void lock().catch(err => setError(err.message))} className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700">Kunci aplikasi sekarang</button>

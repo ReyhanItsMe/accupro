@@ -6,6 +6,7 @@ import { syncLocalNotifications } from '../../services/localNotifications.js'
 import { useTrashRecord } from '../../hooks/useTrashRecord.jsx'
 import { formatRupiah } from '../../utils/formatters.js'
 import PageHeader from '../../components/molecules/PageHeader.jsx'
+import Workspace from '../../components/layout/Workspace.jsx'
 import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import Button from '../../components/atoms/Button.jsx'
@@ -176,7 +177,8 @@ export default function OpenItemsPage({ kind, mode }) {
       <Link to="/bills" aria-current={mode === 'bill' ? 'page' : undefined} className={`rounded-xl border px-3 py-2.5 text-center text-xs font-semibold transition-colors ${mode === 'bill' ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-blue-50'}`}>Tagihan / Utang</Link>
     </nav>
 
-    {!ready ? <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Untuk mencatat transaksi baru, buka aplikasi AccuPro di Android.</p> : <>
+    {!ready ? <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Untuk mencatat transaksi baru, buka aplikasi AccuPro di Android.</p> : null}
+    <Workspace sideFirst aside={ready ? <>
       <div className="rounded-2xl bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-end gap-3">
           <Input id="aging-date" type="date" label="Hitung keterlambatan hingga tanggal" value={asOf} onChange={event => { setAsOf(event.target.value); setLoading(true); setError('') }} />
@@ -200,8 +202,7 @@ export default function OpenItemsPage({ kind, mode }) {
         <Button type="submit" disabled={loading || !account}>Simpan {page.item.toLowerCase()}</Button>
         <p className="text-xs text-slate-500">{postingDescription} Pembayaran berikutnya memakai akun kas/bank dan memperbarui saldo item yang sama.</p>
       </form>
-    </>}
-
+    </> : null}>
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {loading && <Skeleton className="h-40 rounded-2xl" />}
 
@@ -244,5 +245,6 @@ export default function OpenItemsPage({ kind, mode }) {
     {trashDialog}
     <p className="text-xs text-slate-500">Catatan dari versi lama tidak dimasukkan otomatis ke jurnal. <Link to={legacyRoute} className="font-semibold text-blue-700 underline">Lihat arsip lama</Link>; transaksi baru dicatat melalui formulir di atas.
     </p>
+    </Workspace>
   </div>
 }

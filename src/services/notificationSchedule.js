@@ -7,8 +7,12 @@ export const DEFAULT_REMINDER_SETTINGS = Object.freeze({
   dueOffsets: Object.freeze([1, 0]),
   reminderTime: '09:00',
   backupReminders: true,
-  backupIntervalDays: 30,
+  backupIntervalDays: 7,
+  stockReminders: true,
+  stockAlertThreshold: 5,
 })
+
+export const STOCK_ALERT_THRESHOLDS = Object.freeze([3, 5, 10, 20])
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const LOCKED_TITLE = 'Pengingat AccuPro'
@@ -36,6 +40,8 @@ export function normalizeReminderSettings(raw = {}) {
     reminderTime: validTime(settings.reminderTime),
     backupReminders: settings.backupReminders !== false,
     backupIntervalDays: Math.max(7, Math.min(365, Math.round(Number(settings.backupIntervalDays) || DEFAULT_REMINDER_SETTINGS.backupIntervalDays))),
+    stockReminders: settings.stockReminders !== false,
+    stockAlertThreshold: STOCK_ALERT_THRESHOLDS.includes(Number(settings.stockAlertThreshold)) ? Number(settings.stockAlertThreshold) : DEFAULT_REMINDER_SETTINGS.stockAlertThreshold,
   }
 }
 
@@ -139,9 +145,24 @@ function appendBackupReminder(notifications, settings, now, appLocked) {
   })
 }
 
+function appendStockReminder(notifications, stockItems, settings, now, appLocked) {
+  if (!settings.stockReminders || !Array.isArray(stockItems) || !stockItems.length) return
+  const at = reminderDate(now, 0, settings.reminderTime)
+  if (at <= now) at.setDate(at.getDate() + 1)
+  const count = stockItems.length
+  notifications.push({
+    id: notificationId(`stock:${dateLabel(at)}`),
+    title: appLocked ? LOCKED_TITLE : 'Stok menipis',
+    body: appLocked ? LOCKED_BODY : `${count} produk stoknya tinggal ${settings.stockAlertThreshold} atau kurang. Buka Produk & stok untuk mengisi ulang.`,
+    schedule: { at, allowWhileIdle: true },
+    extra: { category: 'stock', path: '/shop/produk' },
+  })
+}
+
 export function buildLocalNotificationSchedule({
   receivables = [],
   payables = [],
+  stockItems = [],
   settings = {},
   now = new Date(),
   appLocked = false,
@@ -155,5 +176,6 @@ export function buildLocalNotificationSchedule({
     appendDueReminders(notifications, payables, 'AP', config, current, appLocked)
   }
   appendBackupReminder(notifications, { ...settings, ...config }, current, appLocked)
+  appendStockReminder(notifications, stockItems, config, current, appLocked)
   return notifications.sort((a, b) => a.schedule.at - b.schedule.at || a.id - b.id)
 }

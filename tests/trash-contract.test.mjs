@@ -29,7 +29,8 @@ test('native back dismisses UI actions before navigating browser history', async
 
 test('trash UI routes, commands, and the journal UI retain the database ID', async () => {
   const app = await read('../src/App.jsx')
-  const settings = await read('../src/pages/settings/SettingsPage.jsx')
+  // Menu Setelan dipusatkan di config/settingsNav.js (dipakai indeks dan navigasi samping).
+  const settings = await read('../src/config/settingsNav.js')
   const page = await read('../src/pages/settings/TrashPage.jsx')
   const journal = await read('../src/services/journalService.js')
   const journalList = await read('../src/pages/journal/JournalListPage.jsx')

@@ -29,6 +29,7 @@ const TransferPage = lazy(() => import('./pages/tools/TransferPage.jsx'))
 const ScanPage = lazy(() => import('./pages/tools/ScanPage.jsx'))
 const ExportPage = lazy(() => import('./pages/tools/ExportPage.jsx'))
 const NotificationsPage = lazy(() => import('./pages/tools/NotificationsPage.jsx'))
+import SettingsFrame from './components/layout/SettingsFrame.jsx'
 const StoragePage = lazy(() => import('./pages/settings/StoragePage.jsx'))
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage.jsx'))
 const BusinessPage = lazy(() => import('./pages/settings/BusinessPage.jsx'))
@@ -36,6 +37,7 @@ const ShopPage = lazy(() => import('./pages/shop/ShopPage.jsx'))
 const FormatPage = lazy(() => import('./pages/settings/FormatPage.jsx'))
 const FiscalPage = lazy(() => import('./pages/settings/FiscalPage.jsx'))
 const SecurityPage = lazy(() => import('./pages/settings/SecurityPage.jsx'))
+const UpdatePage = lazy(() => import('./pages/settings/UpdatePage.jsx'))
 const DataPage = lazy(() => import('./pages/settings/DataPage.jsx'))
 const TrashPage = lazy(() => import('./pages/settings/TrashPage.jsx'))
 const CurrencyConverterPage = lazy(() => import('./pages/tools/CurrencyConverterPage.jsx'))
@@ -104,9 +106,9 @@ export default function App() {
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="export" element={<ExportPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
-          <Route path="storage" element={<StoragePage />} />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="settings/business" element={<BusinessPage />} />
+          <Route path="storage" element={<SettingsFrame><StoragePage /></SettingsFrame>} />
+          <Route path="settings" element={<SettingsFrame><SettingsPage /></SettingsFrame>} />
+          <Route path="settings/business" element={<SettingsFrame><BusinessPage /></SettingsFrame>} />
           <Route path="shop" element={<ShopPage section="kasir" />} />
           <Route path="shop/produk" element={<ShopPage section="produk" />} />
           <Route path="shop/riwayat" element={<ShopPage section="riwayat" />} />
@@ -114,11 +116,12 @@ export default function App() {
           <Route path="shop/pelanggan" element={<ShopPage section="pelanggan" />} />
           <Route path="shop/laporan" element={<ShopPage section="laporan" />} />
           <Route path="shop/pengaturan" element={<ShopPage section="pengaturan" />} />
-          <Route path="settings/format" element={<FormatPage />} />
-          <Route path="settings/fiscal" element={<FiscalPage />} />
-          <Route path="settings/security" element={<SecurityPage />} />
-          <Route path="settings/data" element={<DataPage />} />
-          <Route path="settings/trash" element={<TrashPage />} />
+          <Route path="settings/format" element={<SettingsFrame><FormatPage /></SettingsFrame>} />
+          <Route path="settings/fiscal" element={<SettingsFrame><FiscalPage /></SettingsFrame>} />
+          <Route path="settings/security" element={<SettingsFrame><SecurityPage /></SettingsFrame>} />
+          <Route path="settings/update" element={<SettingsFrame><UpdatePage /></SettingsFrame>} />
+          <Route path="settings/data" element={<SettingsFrame><DataPage /></SettingsFrame>} />
+          <Route path="settings/trash" element={<SettingsFrame><TrashPage /></SettingsFrame>} />
           <Route path="tools/currency" element={<CurrencyConverterPage />} />
           <Route path="tools/pembagian-keuntungan" element={<CostingPage />} />
           <Route path="tools/konversi-satuan" element={<UnitConverterPage />} />

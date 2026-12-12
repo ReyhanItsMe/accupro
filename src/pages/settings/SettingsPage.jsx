@@ -1,23 +1,12 @@
 /** Pusat pengaturan AccuPro. Status fitur native selalu ditulis jujur. */
 import { Link } from 'react-router'
-import { FiBriefcase, FiHardDrive, FiShield, FiCalendar, FiSliders, FiTrash2, FiChevronRight, FiInfo, FiBell, FiHelpCircle, FiMessageSquare } from 'react-icons/fi'
+import { FiInfo, FiBell, FiHelpCircle, FiMessageSquare } from 'react-icons/fi'
 import PageHeader from '../../components/molecules/PageHeader.jsx'
 import { useSettings } from '../../hooks/useSettings.js'
 import pkg from '../../../package.json'
+import { SETTINGS_GROUPS } from '../../config/settingsNav.js'
+import LinkList from '../../components/molecules/LinkList.jsx'
 
-const groups = [
-  { label: 'Usaha & pembukuan', links: [
-    { to: '/settings/business', icon: FiBriefcase, title: 'Profil Usaha & Toko Kasir', caption: 'Identitas bisnis, nama toko, dan informasi struk' },
-    { to: '/settings/format', icon: FiSliders, title: 'Format & Mata Uang', caption: 'Simbol Rupiah, desimal, dan pemisah angka' },
-    { to: '/settings/fiscal', icon: FiCalendar, title: 'Tahun Buku & Saldo Awal', caption: 'Awal tahun fiskal dan jurnal saldo awal per tahun' },
-  ] },
-  { label: 'Data & keamanan', links: [
-    { to: '/storage', icon: FiHardDrive, title: 'Cadangkan & Pulihkan', caption: 'Simpan dan pindahkan data pembukuan' },
-    { to: '/settings/security', icon: FiShield, title: 'Perangkat & keamanan', caption: 'PIN dan biometrik, opsional' },
-    { to: '/settings/trash', icon: FiTrash2, title: 'Sampah', caption: 'Pulihkan catatan atau hapus permanen sebelum masa simpan berakhir' },
-    { to: '/settings/data', icon: FiTrash2, title: 'Kelola & Hapus Data', caption: 'Reset atau hapus data lokal dengan konfirmasi' },
-  ] },
-]
 
 export default function SettingsPage() {
   const { business } = useSettings()
@@ -27,15 +16,7 @@ export default function SettingsPage() {
       <p className="text-xs font-medium text-blue-100">AccuPro gratis · semua fitur terbuka</p>
       <p className="mt-1 truncate text-lg font-bold">{business.name || 'Usaha Saya'}</p>
     </div>
-    {groups.map(group => <section key={group.label}>
-      <h2 className="mb-2 px-1 text-xs font-bold tracking-wider text-slate-500 uppercase">{group.label}</h2>
-      <div className="space-y-2">{group.links.map(({to,icon:Icon,title,caption,pending}) => <Link key={to} to={to} className="group flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><Icon className="h-5 w-5" aria-hidden /></span>
-        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{title}</span><span className="block truncate text-xs text-slate-500">{caption}</span></span>
-        {pending && <span className="shrink-0 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">{to === '/settings/security' ? 'Perlu setup' : 'Native nanti'}</span>}
-        <FiChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5" aria-hidden />
-      </Link>)}</div>
-    </section>)}
+    <LinkList groups={SETTINGS_GROUPS} pendingLabel={({ to }) => (to === '/settings/security' ? 'Perlu setup' : 'Native nanti')} />
     <div className="grid grid-cols-2 gap-2"><Link to="/help" className="flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs font-semibold text-blue-800 hover:bg-blue-100"><FiHelpCircle aria-hidden /> Bantuan & FAQ</Link><Link to="/help/bug" className="flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs font-semibold text-blue-800 hover:bg-blue-100"><FiMessageSquare aria-hidden /> Lapor Bug</Link></div>
     <div className="flex flex-wrap gap-3 px-1 text-xs"><Link className="text-blue-700 hover:underline" to="/notifications"><FiBell className="inline" aria-hidden /> Notifikasi</Link><Link className="text-blue-700 hover:underline" to="/export">Unduh Data</Link></div>
     <p className="flex items-center gap-2 px-1 text-xs text-slate-500"><FiInfo aria-hidden /> AccuPro v{pkg.version} · Gratis, tanpa langganan, berjalan offline di perangkat</p>

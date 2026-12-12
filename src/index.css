@@ -227,8 +227,52 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      transition-delay: 0ms !important;
     }
   }
+}
+
+/* Gerak mikro halaman: isi naik dan memudar berurutan saat halaman dibuka.
+   .reveal   = anak langsung wrapper (gerbang di luar AppShell).
+   .reveal-deep = wrapper halaman di AppShell; anak tingkat dua ikut bergerak.
+   Hanya enam item pertama yang diberi jeda, supaya daftar panjang tidak terasa lambat.
+   Kolom Workspace (data-workspace) bergerak sebagai dua bagian, utama lalu samping. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal > *,
+.reveal-deep > * > :not([data-workspace]) {
+  --reveal-delay: 0ms;
+  animation: rise 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--reveal-delay);
+}
+
+.reveal > :nth-child(2),
+.reveal-deep > * > :nth-child(2):not([data-workspace]) { --reveal-delay: 50ms; }
+.reveal > :nth-child(3),
+.reveal-deep > * > :nth-child(3):not([data-workspace]) { --reveal-delay: 100ms; }
+.reveal > :nth-child(4),
+.reveal-deep > * > :nth-child(4):not([data-workspace]) { --reveal-delay: 150ms; }
+.reveal > :nth-child(5),
+.reveal-deep > * > :nth-child(5):not([data-workspace]) { --reveal-delay: 200ms; }
+.reveal > :nth-child(n+6),
+.reveal-deep > * > :nth-child(n+6):not([data-workspace]) { --reveal-delay: 250ms; }
+
+.reveal-deep > * > [data-workspace] > * {
+  animation: rise 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: 120ms;
+}
+.reveal-deep > * > [data-workspace] > :nth-child(2) {
+  animation-delay: 200ms;
 }

@@ -51,6 +51,10 @@ export async function setBiometricSetting(pin, enabled) {
     biometricInProgress = false
   }
 }
+export function isSecurityBusy() {
+  return biometricInProgress || Date.now() < biometricFocusGraceUntil
+}
+
 export function useSecurity() {
   const { ready, status, error, recoveryCode } = useSyncExternalStore(subscribe, current, current)
   useEffect(() => {

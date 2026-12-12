@@ -10,6 +10,7 @@ import PageHeader from '../../components/molecules/PageHeader.jsx'
 import InsightCard from '../../components/molecules/InsightCard.jsx'
 import LedgerTable from '../../components/organisms/LedgerTable.jsx'
 import EmptyState from '../../components/molecules/EmptyState.jsx'
+import Workspace from '../../components/layout/Workspace.jsx'
 import { useAsyncData } from '../../hooks/useAsyncData.js'
 import { journalService } from '../../services/journalService.js'
 import { availableMonths } from '../../utils/reporting.js'
@@ -32,13 +33,15 @@ export default function JournalListPage() {
   const ready = isRealBackend()
   return <div className="space-y-5">
     <PageHeader dataTour="journal-page" art eyebrow="Pembukuan" title="Jurnal Transaksi" subtitle="Setiap catatan terhubung lewat debit dan kredit yang seimbang." action={<span data-tour="journal-create"><Button as={Link} size="sm" to="/journal/new"><FiPlus aria-hidden /> Baru</Button></span>} />
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <Workspace sideFirst aside={
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-1">
       {isLoading ? Array.from({length:3},(_,i)=><Skeleton key={i} className="h-28 rounded-2xl" />) : <>
         <InsightCard icon={FiFileText} label="Transaksi ditampilkan" value={filtered.length} detail={`${journals.length} total jurnal`} />
         <InsightCard icon={FiCheckCircle} label="Total debit" value={formatRupiah(totalDebit)} detail="Periode / hasil pencarian" tone="emerald" />
         <InsightCard icon={FiLayers} label="Periode aktif" value={month === 'all' ? 'Semua' : months.find(m=>m.key===month)?.label ?? month} detail="Bisa disaring per bulan" tone="violet" />
       </>}
     </div>
+    }>
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between"><h2 className="text-sm font-bold">Telusuri catatan</h2><Link to="/journal/ledger" className="text-xs font-semibold text-blue-700 hover:underline">Buku Besar →</Link></div>
       <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
@@ -47,6 +50,7 @@ export default function JournalListPage() {
       </div>
     </section>
     {error ? <EmptyState icon={FiAlertCircle} title="Gagal memuat jurnal" description={error.message} action={<Button onClick={refresh}>Coba lagi</Button>} /> : isLoading ? <TableSkeleton /> : filtered.length ? <LedgerTable journals={filtered} onTrash={ready ? journal => requestTrash('journal', journal.backendId, `${journal.referenceNo || journal.id.slice(0, 8)} · ${journal.description}`, 'Jika jurnal berasal dari invoice, gaji, stok, aset, pajak, atau kas kecil, seluruh catatan terkait dipindahkan sebagai satu kelompok.') : undefined} /> : <EmptyState icon={FiBookOpen} title={journals.length ? 'Belum ada hasil' : 'Belum ada jurnal'} description={journals.length ? 'Ubah pencarian atau pilih periode lain.' : 'Catat transaksi pertama Anda untuk memulai pembukuan.'} action={!journals.length ? <Button as={Link} to="/journal/new"><FiPlus aria-hidden /> Buat Jurnal</Button> : null} />}
+    </Workspace>
     {trashDialog}
   </div>
 }

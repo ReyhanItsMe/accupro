@@ -1,4 +1,5 @@
 /** Ekspor data jurnal & akun ke CSV (dengan BOM untuk Excel); berjalan di browser. */
+import Workspace from '../../components/layout/Workspace.jsx'
 import { FiDownload } from 'react-icons/fi'
 import Button from '../../components/atoms/Button.jsx'
 import Skeleton from '../../components/atoms/Skeleton.jsx'
@@ -23,10 +24,11 @@ export default function ExportPage() {
   function exportAccounts() { if (!accounts.length) { showToast('Belum ada daftar akun untuk diunduh.'); return } downloadCsv('accupro-akun.csv', [['Kode','Nama','Jenis','Saldo Normal'],...accounts.map(a => [a.code,a.name,a.type,a.normalBalance])]); showToast('File tabel akun berhasil diunduh.') }
   return <div className="space-y-4"><PageHeader dataTour="export-page" art eyebrow="Simpan data" title="Unduh Data" subtitle="Unduh jurnal atau daftar akun sebagai file tabel (.csv) untuk dibuka di Excel atau aplikasi sejenis." />
     {(jq.error || aq.error) && <p role="alert" className="text-sm text-red-600">{jq.error?.message || aq.error?.message}</p>}
-    {busy ? <Skeleton className="h-44 w-full rounded-2xl" /> : <div className="grid gap-3 sm:grid-cols-2">
+    {busy ? <Skeleton className="h-44 w-full rounded-2xl" /> : <Workspace aside={
+<div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h2 className="font-semibold">Daftar Akun</h2><p className="text-sm text-slate-500">{accounts.length} akun beserta kode dan jenisnya.</p><Button onClick={exportAccounts}><FiDownload aria-hidden /> Unduh file tabel</Button></div>
+    }>
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h2 className="font-semibold">Jurnal</h2><p className="text-sm text-slate-500">{journals.length} jurnal. Setiap akun dalam jurnal menjadi satu baris.</p><Button onClick={exportJournals}><FiDownload aria-hidden /> Unduh file tabel</Button></div>
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><h2 className="font-semibold">Daftar Akun</h2><p className="text-sm text-slate-500">{accounts.length} akun beserta kode dan jenisnya.</p><Button onClick={exportAccounts}><FiDownload aria-hidden /> Unduh file tabel</Button></div>
-    </div>}
+    </Workspace>}
     <p className="text-xs text-slate-500">File cadangan pembukuan juga menyimpan invoice, tagihan, piutang, utang, transaksi stok/aset, pajak, gaji, dan pengaturan. File tabel di halaman ini hanya berisi jurnal atau daftar akun. Catatan dari versi lama disimpan terpisah.</p>
   </div>
 }

@@ -349,7 +349,7 @@ export default function CashierTab({ onSaved }) {
       </section>}
     </section>
 
-    <aside aria-label="Keranjang" className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+    <aside aria-label="Keranjang" className="space-y-4 xl:sticky xl:top-4 xl:max-h-[calc(100vh_-_2rem)] xl:self-start xl:overflow-y-auto">
       <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="font-bold text-slate-900">Keranjang</h2>
         {cart.length === 0 && <p className="text-sm text-slate-500">Belum ada barang. Ketuk produk atau scan barcode.</p>}

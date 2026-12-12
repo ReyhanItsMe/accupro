@@ -1,3 +1,4 @@
+import Workspace from '../../components/layout/Workspace.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { callBackend, isRealBackend } from '../../services/tauriBridge.js'
@@ -174,18 +175,27 @@ export default function PayrollPage() {
   return <div className="space-y-5">
     <PageHeader dataTour="payroll-page" art eyebrow="Operasional" title="Gaji Karyawan" subtitle="Catat gaji dan hitung PPh 21 berdasarkan masa kerja karyawan." />
 
+    <Workspace aside={<>
     <details className="rounded-2xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-950" role="note">
       <summary className="cursor-pointer font-semibold text-blue-800">Panduan cakupan PPh 21 otomatis, pegawai masuk/keluar, dan pengembalian</summary>
       <p className="mt-2 leading-relaxed">Hitung otomatis hanya untuk pegawai tetap dengan status pajak yang berlaku sepanjang satu tahun kalender; masa kerja di usaha ini boleh lebih pendek. Atur PTKP (Penghasilan Tidak Kena Pajak), bulan mulai, dan bulan terakhir bekerja, lalu catat gaji secara berurutan. Tarif Efektif Rata-rata (TER) menurut PP 58/2023 dipakai sebelum bulan terakhir; pada bulan terakhir, pajak dihitung ulang sesuai Pasal 17 dan PMK 168/2023. Biaya jabatan paling banyak Rp500.000 per bulan kerja. Untuk PPh 21 biasa (bukan insentif pajak pemerintah/DTP), jika potongan berlebih, pemberi kerja wajib mengembalikan kelebihan dan memberikan bukti potong paling lambat akhir bulan berikutnya setelah masa pajak terakhir. AccuPro hanya mencatat jurnal; aplikasi tidak membayar, menerbitkan bukti potong, menyetor, atau melapor. Aturan DTP berbeda: PMK 105/2025 hanya berlaku bagi pemberi kerja, pegawai, dan bidang usaha yang memenuhi syarat. Pada aturan DTP, kelebihan DTP tidak dikembalikan kepada pegawai; kelebihan yang ditanggung pemberi kerja tidak dapat diminta kembali atau dipakai untuk mengurangi pajak. PMK 6/2026 adalah skema khusus peserta magang lulusan perguruan tinggi, bukan aturan umum PPh 21. Aplikasi belum menghitung atau melaporkan DTP. Penghasilan dari pemberi kerja lain tidak digabung. Jika status pajak hanya berlaku sebagian tahun, PTKP berubah di tahun berjalan, atau perlu koreksi setelah bulan terakhir, hitung secara manual dan minta ahli pajak memeriksanya. Siapkan akun utang PPh 21 dan potongan lain di <Link className="font-semibold underline" to="/journal/accounts">Bagan Akun</Link>.</p>
     </details>
-
-    {!ready ? <p className="text-sm text-slate-600">Untuk mengelola gaji, buka aplikasi AccuPro di Android.</p> : <>
+    {ready && (
       <form onSubmit={add} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="font-bold">Karyawan baru</h2><FormHelp id="payroll-employee" />
         <Input id="employee-name" label="Nama" value={newName} onChange={event => setNewName(event.target.value)} />
         <Button type="submit" disabled={!newName.trim()}>Tambah karyawan</Button>
       </form>
-
+    )}
+    {employees.length > 0 && <section className="space-y-2">
+      <h2 className="font-bold">Karyawan</h2>
+      {employees.map(row => <div key={row.id} className="flex items-center justify-between gap-3 rounded-xl bg-white p-3 text-sm shadow-sm">
+        <span className="min-w-0"><strong className="block truncate">{row.name}</strong><span className="text-xs text-slate-500">{row.is_active ? 'Aktif' : 'Nonaktif'}</span></span>
+        <button type="button" onClick={() => requestTrash('employee', row.id, row.name, 'Seluruh riwayat gaji, profil PPh 21, dan jurnal terkait karyawan ini ikut dipindahkan sebagai satu kelompok.')} className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none">Pindahkan ke Sampah</button>
+      </div>)}
+    </section>}
+    </>}>
+    {!ready ? <p className="text-sm text-slate-600">Untuk mengelola gaji, buka aplikasi AccuPro di Android.</p> : <>
       <form onSubmit={post} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h2 className="font-bold">Catat gaji</h2><FormHelp id="payroll-salary" />
         <Select id="payroll-employee" label="Karyawan" value={employee} onChange={event => setEmployee(event.target.value)}>
@@ -247,7 +257,6 @@ export default function PayrollPage() {
         <Button type="submit" disabled={busy || !employee || !expense || !cash || (Number(deduction) > 0 && !deductionAccount) || (auto && (!taxSubjectFullYear || !selectedProfile?.tax_subject_full_year || !profileMatches || profileLoading))}>Simpan gaji</Button>
       </form>
     </>}
-
     {preview && <section role="status" className="space-y-1 rounded-xl bg-blue-50 p-3 text-sm">
       <p>Pratinjau PPh 21: {preview.tax < 0 ? `pengembalian ${formatRupiah(-preview.tax)}` : `pemotongan ${formatRupiah(preview.tax)}`} · {preview.source}</p>
       {preview.final_period && <p>Rekonsiliasi masa terakhir · total pajak periode kerja {formatRupiah(preview.annual_tax)}.</p>}
@@ -255,15 +264,6 @@ export default function PayrollPage() {
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
     {busy && <Skeleton className="h-20 rounded-2xl" />}
-
-    {employees.length > 0 && <section className="space-y-2">
-      <h2 className="font-bold">Karyawan</h2>
-      {employees.map(row => <div key={row.id} className="flex items-center justify-between gap-3 rounded-xl bg-white p-3 text-sm shadow-sm">
-        <span className="min-w-0"><strong className="block truncate">{row.name}</strong><span className="text-xs text-slate-500">{row.is_active ? 'Aktif' : 'Nonaktif'}</span></span>
-        <button type="button" onClick={() => requestTrash('employee', row.id, row.name, 'Seluruh riwayat gaji, profil PPh 21, dan jurnal terkait karyawan ini ikut dipindahkan sebagai satu kelompok.')} className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none">Pindahkan ke Sampah</button>
-      </div>)}
-    </section>}
-
     {history && <section className="space-y-2">
       <h2 className="font-bold">Riwayat gaji</h2>
       {history.map(row => <div key={row.id} className="flex flex-col gap-2 rounded-xl bg-white p-3 text-sm shadow-sm sm:flex-row sm:items-start sm:justify-between">
@@ -273,6 +273,7 @@ export default function PayrollPage() {
         <button type="button" onClick={() => requestTrash('payroll_run', row.id, `${row.name} · ${row.month}`, 'Jurnal gaji dan detail pajak yang terhubung ikut dipindahkan.')} className="shrink-0 self-start rounded-lg px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none">Pindahkan ke Sampah</button>
       </div>)}
     </section>}
+    </Workspace>
     {trashDialog}
     {confirmationDialog}
   </div>

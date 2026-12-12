@@ -10,6 +10,7 @@ import { showToast } from '../../hooks/useToast.js'
 import { journalService } from '../../services/journalService.js'
 import { formatRupiah } from '../../utils/formatters.js'
 import FormHelp from '../../components/molecules/FormHelp.jsx'
+import Workspace from '../../components/layout/Workspace.jsx'
 
 export default function TransferPage() {
   const navigate = useNavigate()
@@ -35,7 +36,9 @@ export default function TransferPage() {
     } catch (err) { setError(err.message || 'Gagal menyimpan transfer') } finally { setBusy(false) }
   }
   return <div className="space-y-4"><PageHeader dataTour="transfer-page" art eyebrow="Kas & bank" title="Transfer" subtitle="Pindahkan saldo Kas ↔ Bank dengan jurnal seimbang." />
-    <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="grid min-w-0 flex-1 place-items-center rounded-xl bg-slate-50 p-3 text-center"><FiCreditCard className="mb-1 text-blue-600" aria-hidden /><span className="text-xs text-slate-500">Dari</span><strong className="text-sm">{from === '1-1000' ? 'Kas' : 'Bank'}</strong></div><FiArrowRight className="h-5 w-5 shrink-0 text-blue-600" aria-hidden /><div className="grid min-w-0 flex-1 place-items-center rounded-xl bg-blue-50 p-3 text-center"><FiCheckCircle className="mb-1 text-emerald-600" aria-hidden /><span className="text-xs text-slate-500">Ke</span><strong className="text-sm">{to === '1-1000' ? 'Kas' : 'Bank'}</strong></div></div>
+    <Workspace sideFirst aside={
+      <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="grid min-w-0 flex-1 place-items-center rounded-xl bg-slate-50 p-3 text-center"><FiCreditCard className="mb-1 text-blue-600" aria-hidden /><span className="text-xs text-slate-500">Dari</span><strong className="text-sm">{from === '1-1000' ? 'Kas' : 'Bank'}</strong></div><FiArrowRight className="h-5 w-5 shrink-0 text-blue-600" aria-hidden /><div className="grid min-w-0 flex-1 place-items-center rounded-xl bg-blue-50 p-3 text-center"><FiCheckCircle className="mb-1 text-emerald-600" aria-hidden /><span className="text-xs text-slate-500">Ke</span><strong className="text-sm">{to === '1-1000' ? 'Kas' : 'Bank'}</strong></div></div>
+    }>
     <form onSubmit={submit} noValidate className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><FormHelp id="transfer" />
       <div className="grid gap-3 sm:grid-cols-2"><Select label="Dari" id="transfer-from" value={from} onChange={e => {setFrom(e.target.value); if (to === e.target.value) setTo(e.target.value === '1-1000' ? '1-1100' : '1-1000')}}><option value="1-1000">Kas</option><option value="1-1100">Bank</option></Select><Select label="Ke" id="transfer-to" value={to} onChange={e => {setTo(e.target.value); if (from === e.target.value) setFrom(e.target.value === '1-1000' ? '1-1100' : '1-1000')}}><option value="1-1000">Kas</option><option value="1-1100">Bank</option></Select></div>
       <Input id="transfer-amount" label="Nominal (Rp)" type="number" min="1" step="1" value={amount} onChange={e => setAmount(e.target.value)} required />
@@ -45,5 +48,6 @@ export default function TransferPage() {
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <Button type="submit" disabled={busy}>{busy ? 'Menyimpan…' : 'Catat Transfer'}</Button>
     </form>
+    </Workspace>
   </div>
 }

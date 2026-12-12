@@ -6,10 +6,15 @@
  *   4. Ringkasan - chart batang 6 bulan + donat komposisi pengeluaran (tanpa kotak)
  *   5. Transaksi terbaru
  */
-import { lazy, Suspense } from 'react'
+import Workspace from '../../components/layout/Workspace.jsx'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { MotionConfig, motion } from 'motion/react'
-import { FiAlertCircle } from 'react-icons/fi'
+import { FiAlertCircle, FiArchive, FiFileText, FiPackage, FiTrendingDown, FiTrendingUp } from 'react-icons/fi'
+import InsightCard from '../../components/molecules/InsightCard.jsx'
+import { useSettings } from '../../hooks/useSettings.js'
+import { callBackend, isRealBackend } from '../../services/tauriBridge.js'
+import { lowStockProducts } from '../../services/stockAlerts.js'
 import heroImage from '../../assets/backgrounds/dashboard-hero.jpg'
 import SaldoKasCard from '../../components/molecules/SaldoKasCard.jsx'
 import JournalRowItem from '../../components/molecules/JournalRowItem.jsx'
@@ -20,7 +25,7 @@ import QuickActions from '../../components/organisms/QuickActions.jsx'
 import { useAsyncData } from '../../hooks/useAsyncData.js'
 import { showToast } from '../../hooks/useToast.js'
 import { journalService } from '../../services/journalService.js'
-import { formatDate } from '../../utils/formatters.js'
+import { formatDate, formatRupiah } from '../../utils/formatters.js'
 import {
   cashFlowInRange,
   cashSummary,
@@ -100,8 +105,43 @@ function SectionTitle({ title, subtitle }) {
   )
 }
 
+const BACKUP_META_KEY = 'accupro.backup-reminder-metadata.v1'
+
+function readLastBackupAt() {
+  try {
+    return Number(JSON.parse(localStorage.getItem(BACKUP_META_KEY) ?? '{}').lastBackupAt) || 0
+  } catch {
+    return 0
+  }
+}
+
+function backupAgeLabel(at, now = Date.now()) {
+  if (!at) return 'Belum pernah'
+  const days = Math.floor((now - at) / 86_400_000)
+  if (days <= 0) return 'Hari ini'
+  if (days === 1) return 'Kemarin'
+  return `${days} hari lalu`
+}
+
 export default function DashboardPage() {
   const { data, isLoading, error, refresh } = useAsyncData(() => journalService.listJournals())
+  const settings = useSettings()
+  const cashierMode = settings?.business?.cashierMode === true
+  const [lowStock, setLowStock] = useState(null)
+
+  useEffect(() => {
+    if (!cashierMode || !isRealBackend()) return undefined
+    let active = true
+    Promise.all([
+      callBackend('get_shop_products'),
+      import('../../services/localNotifications.js').then(module => module.getLocalNotificationSettings()),
+    ]).then(([products, prefs]) => {
+      if (active) setLowStock(lowStockProducts(products, prefs.stockAlertThreshold))
+    }).catch(() => {
+      if (active) setLowStock(null)
+    })
+    return () => { active = false }
+  }, [cashierMode])
 
   function showUnavailable(action) {
     showToast(`${action.label} segera hadir`)
@@ -117,6 +157,8 @@ export default function DashboardPage() {
   const expenses = expenseBreakdown(journals)
   const recent = journals.slice(0, RECENT_COUNT)
   const today = new Date()
+  const flow = bounds ? cashFlowInRange(journals, bounds.start, bounds.end) : { inflow: 0, outflow: 0, net: 0 }
+  const monthCount = bounds ? journals.filter(journal => journal.date >= bounds.start && journal.date <= bounds.end).length : 0
 
   return (
     <MotionConfig reducedMotion="user">
@@ -165,12 +207,43 @@ export default function DashboardPage() {
       </motion.div>
 
       {/* 4. Ringkasan - chart langsung di atas latar, tanpa kotak */}
-      <motion.div {...enter} transition={{ ...easeOut, delay: 0.16 }} className="mt-6 space-y-6">
+      <div className="mt-6">
+        <Workspace aside={
+      <motion.div {...enter} transition={{ ...easeOut, delay: 0.24 }}>
+        <div className="mb-2 flex items-center justify-between px-1">
+          <h2 className="text-sm font-semibold">Transaksi Terbaru</h2>
+          <Link to="/journal" className="text-xs font-medium text-blue-600 hover:underline">
+            Lihat semua
+          </Link>
+        </div>
+
+        {isLoading ? (
+          <RowsSkeleton count={RECENT_COUNT} />
+        ) : recent.length > 0 ? (
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            {recent.map((journal) => (
+              <JournalRowItem key={journal.id} journal={journal} />
+            ))}
+          </ul>
+        ) : (
+          <EmptyState title="Belum ada transaksi" description="Jurnal yang dicatat akan tampil di sini." />
+        )}
+      </motion.div>
+        }>
+      <motion.div {...enter} transition={{ ...easeOut, delay: 0.16 }} className="space-y-6">
         <div className="flex items-center justify-between px-1">
           <h2 className="text-sm font-semibold">Ringkasan</h2>
           <Link to="/reports" className="text-xs font-medium text-blue-600 hover:underline">
             Lihat laporan
           </Link>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          <InsightCard icon={FiTrendingUp} label={`Kas masuk ${periodLabel}`} value={formatRupiah(flow.inflow)} detail="Kas dan bank" tone="emerald" />
+          <InsightCard icon={FiTrendingDown} label={`Kas keluar ${periodLabel}`} value={formatRupiah(flow.outflow)} detail="Kas dan bank" tone="rose" />
+          <InsightCard icon={FiFileText} label={`Jurnal ${periodLabel}`} value={String(monthCount)} detail="Transaksi tercatat" tone="blue" />
+          <InsightCard icon={FiArchive} label="Cadangan terakhir" value={backupAgeLabel(readLastBackupAt())} detail="Buat cadangan dari Penyimpanan" tone="violet" />
+          {cashierMode && lowStock && <InsightCard icon={FiPackage} label="Stok menipis" value={String(lowStock.length)} detail="Produk perlu diisi ulang" tone="amber" />}
         </div>
 
         <section aria-label="Pemasukan vs pengeluaran per bulan">
@@ -195,28 +268,8 @@ export default function DashboardPage() {
           )}
         </section>
       </motion.div>
-
-      {/* 5. Transaksi terbaru */}
-      <motion.div {...enter} transition={{ ...easeOut, delay: 0.24 }} className="mt-6">
-        <div className="mb-2 flex items-center justify-between px-1">
-          <h2 className="text-sm font-semibold">Transaksi Terbaru</h2>
-          <Link to="/journal" className="text-xs font-medium text-blue-600 hover:underline">
-            Lihat semua
-          </Link>
-        </div>
-
-        {isLoading ? (
-          <RowsSkeleton count={RECENT_COUNT} />
-        ) : recent.length > 0 ? (
-          <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            {recent.map((journal) => (
-              <JournalRowItem key={journal.id} journal={journal} />
-            ))}
-          </ul>
-        ) : (
-          <EmptyState title="Belum ada transaksi" description="Jurnal yang dicatat akan tampil di sini." />
-        )}
-      </motion.div>
+        </Workspace>
+      </div>
     </MotionConfig>
   )
 }

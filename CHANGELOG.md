@@ -2,6 +2,129 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.15.0] - 2026-11-30
+
+Micro-animasi di semua halaman, supaya tidak terasa kaku. Tidak ada library baru: memakai `motion` yang sudah ada dan CSS.
+
+- **Isi halaman**: blok utama naik dan memudar berurutan (jeda 50 ms per blok, maksimal 250 ms). Daftar panjang tidak diperlambat karena jeda berhenti di item keenam.
+- **Workspace**: kolom utama lalu samping muncul berurutan di layar lebar.
+- **Perpindahan halaman**: halaman lama memudar keluar lebih jelas, lalu halaman baru tampil dengan urutan di atas.
+- **Gerbang**: 404, kunci, dan layar migrasi data ikut naik.
+- **Bantuan**: jawaban dan penjelasan form memudar saat dibuka.
+- **Reduced motion**: `MotionConfig reducedMotion="user"` dipasang di AppShell. Jeda dan durasi animasi juga dinolkan saat sistem meminta pengurangan animasi.
+- Sidebar tidak diberi stagger, sesuai tes `ui-polish`.
+
+## [1.14.0] - 2026-11-30
+
+Perombakan layout, batch 5 (sisa halaman). Dengan rilis ini, seluruh rencana perombakan layout dari batch 1 sampai 5 selesai di kode.
+
+- **Kasir**: katalog dan keranjang tetap dua kolom mulai dari xl. Keranjang sekarang lengket hanya di xl. Di lebar 1024 sampai 1279 px keranjang turun di bawah katalog, bukan lengket di atasnya.
+- **Pindai Struk**: foto dan pratinjau di utama, catatan dan tombol catat jurnal di samping.
+- **Unduh Data**: jurnal di utama, daftar akun di samping.
+- **Bantuan**: pencarian, pertanyaan umum, dan panduan per form di utama. Ringkasan status dan tautan lapor bug di samping.
+- **Lapor Bug**: formulir di utama, tautan kirim sendiri lewat GitHub di samping.
+- Tidak diubah: Toko (bagian isinya sudah dikerjakan di batch sebelumnya), Kunci (layar kunci satu kolom di tengah), dan halaman 404 (sudah satu fokus di tengah).
+- Tidak ada perubahan pada data, perhitungan, atau cara menyimpan.
+- Screenshot 1280 dan 390 px belum bisa diambil di sandbox karena backend tidak berjalan.
+
+## [1.13.0] - 2026-11-30
+
+Perombakan layout, batch 4 (laporan dan beranda). Indeks Laporan dan Detail Laporan sudah berbentuk dua kolom sejak sebelumnya, sehingga tidak diubah.
+
+- **Beranda**: ringkasan dan grafik di utama, transaksi terbaru di samping pada layar lebar. Hero dan kartu saldo tidak berubah.
+- **Statistik**: kartu, grafik, dan posisi neraca di utama, administrasi dan menu lanjutan di samping.
+- **Anggaran dan Rasio**: form bulan dan form target di samping, anggaran vs realisasi dan rasio di utama. Di layar kecil, form tetap di atas hasil.
+- **Perubahan Modal**: pilihan periode di samping, laporan di utama.
+- **Komponen `Workspace`**: tidak ada perubahan selain yang dicatat di 1.12.0.
+- Tidak ada perubahan pada data, perhitungan, atau cara menyimpan.
+- Screenshot 1280 dan 390 px belum bisa diambil di sandbox karena backend tidak berjalan.
+
+## [1.12.0] - 2026-11-30
+
+Perombakan layout, batch 3 (form). Hampir semua form sekarang punya isian utama di kiri dan ringkasan atau hasil di samping pada layar lebar.
+
+- **Jurnal Baru**: ringkasan keseimbangan debit dan kredit, pesan periksa, dan tombol simpan di samping.
+- **Jurnal Penyesuaian**: pratinjau di samping form. Sebelum pratinjau dibuat, samping menampilkan keterangan singkat.
+- **Pajak PPh Final UMKM**: form omzet bulanan dan riwayat di utama, pengaturan wajib pajak dan panduan di samping.
+- **Gaji Karyawan**: form catat gaji dan riwayat di utama, karyawan baru, daftar karyawan, dan panduan di samping.
+- **Pembagian Keuntungan**: produk dan editor produk di utama, bahan di samping.
+- **Konversi Satuan**: isian di utama, hasil di samping.
+- **Kurs USD dan IDR**: konversi di utama, sumber kurs di samping.
+- **Kalkulator PPN dan Diskon**: isian di kiri, hasil di kanan pada layar lebar.
+- **Komponen `Workspace`**: ringkasan di samping sekarang bisa digulir sendiri jika lebih tinggi dari layar, sehingga bagian bawahnya tetap bisa dibaca.
+- Sudah dikerjakan sebelumnya: Akun dan Transfer (1.9.0), Bank (1.11.0). Kalkulator biasa tidak diubah karena sudah satu fokus di tengah.
+- Tidak ada perubahan pada data, perhitungan, atau cara menyimpan.
+- Screenshot 1280 dan 390 px belum bisa diambil di sandbox karena backend tidak berjalan.
+
+## [1.11.0] - 2026-11-30
+
+Perombakan layout, batch 2 (sisa) dan satu halaman batch 3 (Bank). Halaman batch 2 sudah seluruhnya berubah.
+
+- **Buku Besar**: pilihan akun dan saldo akhir di samping, mutasi di utama.
+- **Neraca Saldo**: filter di samping tabel.
+- **Piutang dan Utang terbuka**: hitung ulang umur dan form tagihan baru di samping, daftar di utama.
+- **Pelanggan**: form di samping daftar pelanggan.
+- **Produk**: form produk dan stok masuk di samping, daftar dan kategori di utama.
+- **Persediaan** dan **Aset Tetap**: form di samping, daftar di utama.
+- **Bank**: form di samping daftar mutasi.
+- **Notifikasi**: daftar jatuh tempo di utama, pengaturan pengingat di samping pada layar lebar.
+- Tidak ada perubahan pada data, perhitungan, atau cara menyimpan.
+- Screenshot 1280 dan 390 px belum bisa diambil di sandbox karena backend tidak berjalan, jadi tampilan belum diverifikasi visual.
+
+## [1.10.0] - 2026-11-30
+
+Perombakan layout, batch 4 dan 5 (sebagian kecil). Sebagian besar halaman belum diubah.
+
+- **Kalender**: jurnal pada hari terpilih ada di samping kalender pada layar lebar.
+- **Kategori Akun**: ringkasan dan komposisi akun ada di samping daftar.
+- Tidak ada perubahan pada data, perhitungan, atau cara menyimpan.
+
+## [1.9.0] - 2026-11-30
+
+Perombakan layout, batch 2 dan 3 (sebagian). Sebagian besar halaman daftar dan form belum diubah dan menyusul.
+
+- **Komponen baru `Workspace`**: isi utama di kiri dan ringkasan atau form di kanan pada layar lebar (xl ke atas). Di layar kecil keduanya menumpuk, dan ringkasan bisa dipindah ke atas.
+- **Daftar Jurnal**: ringkasan angka di samping, pencarian dan daftar di utama.
+- **Transfer**: kartu Dari dan Ke di samping form.
+- **Bagan Akun**: form tambah akun di samping daftar akun.
+- **Arsip catatan lama** (Invoice, Tagihan, Piutang, Utang): angka dan progres di samping daftar.
+- Tidak ada perubahan pada data, perhitungan, atau cara menyimpan.
+
+## [1.8.0] - 2026-11-30
+
+Perombakan layout, batch 1: komponen bersama dan dua halaman indeks.
+
+- **Daftar tautan**: menu Setelan dan daftar Laporan memakai satu permukaan per kelompok dengan garis pemisah tipis, bukan grid kartu dengan ikon di atas judul.
+- **Ringkasan angka Laporan**: empat angka ditampilkan sebagai satu panel. Angka pertama (Neraca) lebih besar.
+- Komponen baru: `LinkList` dan `StatStrip` (dipakai ulang di batch berikutnya).
+- Warna, judul, dan isi halaman tidak berubah.
+
+## [1.7.0] - 2026-11-30
+
+Perombakan layout: tiap halaman disusun ulang sesuai fungsinya. Warna dan judul belum berubah.
+
+- **Setelan**: menu di sisi kiri pada layar lebar (xl ke atas) sehingga bisa pindah antarbagian tanpa kembali ke daftar. Di layar sedang, kartu menu tampil dua kolom.
+- **Laporan**: halaman indeks dibagi dua kolom (tren di kiri, daftar laporan di kanan). Halaman Neraca, Laba Rugi, dan Arus Kas menaruh ringkasan angka di samping tabel pada layar lebar.
+- Menu Setelan dipusatkan di satu berkas agar halaman indeks dan navigasi samping selalu sama.
+
+## [1.6.0] - 2026-12-11
+
+Fitur baru: pembaruan, keamanan, pengingat, dan Beranda.
+
+- **Pembaruan aplikasi**: cek versi baru secara manual (Pengaturan > Pembaruan aplikasi) dan otomatis sekali sehari saat aplikasi dibuka. Pilihan saluran Stabil atau Beta.
+- **Cadangan sebelum pembaruan**: aplikasi membuat cadangan data dulu sebelum file pembaruan diunduh dan dipasang. Cadangan otomatis hanya tersedia di aplikasi desktop dan Android.
+- **Verifikasi file**: file pembaruan dicocokkan dengan sidik SHA-256 dari GitHub sebelum disimpan. Jika tidak cocok, file tidak dipasang.
+- **Tingkat pembaruan**: patch tanpa notifikasi; minor muncul sebagai notifikasi; major muncul sebagai popup yang tidak bisa ditutup (hanya di desktop dan Android).
+- **Apa yang baru**: ringkasan perubahan muncul sekali setelah versi berganti.
+- **Peringatan versi lama**: jika aplikasi dibuka dengan versi yang lebih lama dari yang pernah dipakai di perangkat itu, peringatan ditampilkan. Perlindungan data di sisi backend belum ada pada versi ini.
+- **Kunci otomatis**: aplikasi terkunci setelah 1, 5, 15, atau 30 menit tidak dipakai (default 5). Berlaku jika PIN aktif. Biometrik tetap dicoba lebih dulu, dan PIN dipakai jika biometrik dibatalkan.
+- **Pengingat cadangan mingguan**: default pengingat cadangan sekarang setiap 7 hari.
+- **Pengingat stok menipis**: aktif saat toko (mode kasir) dipakai. Batas stok bisa dipilih 3, 5, 10, atau 20.
+- **Beranda**: kartu kas masuk, kas keluar, jumlah jurnal bulan ini, cadangan terakhir, dan stok menipis (jika toko aktif).
+- **Jam**: jam 24 jam di sebelah ikon notifikasi.
+
+Lihat `docs/RELEASE_STATUS_KASIR.md` (keputusan 53).
+
 ## [1.5.2] - 2026-12-11
 
 Perbaikan alur rilis. Tidak ada perubahan aplikasi dibanding 1.5.1.

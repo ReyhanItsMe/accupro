@@ -32,7 +32,7 @@ export default function LegacyMigrationGate({ onComplete }) {
     } catch (err) { setError(err.message || 'Data belum berhasil dipulihkan. File lama tetap aman dan tidak diubah.') }
     finally { setBusy(false) }
   }
-  return <main className="grid min-h-dvh place-items-center bg-[#f8faff] px-4 py-10 text-slate-900">
+  return <main className="reveal grid min-h-dvh place-items-center bg-[#f8faff] px-4 py-10 text-slate-900">
     <section className="w-full max-w-lg space-y-4 rounded-2xl border border-amber-200 bg-white p-6 shadow-sm">
       <h1 className="text-xl font-bold">Pemulihan data lama diperlukan</h1>
       <p className="text-sm leading-relaxed">AccuPro menemukan pembukuan dari versi aplikasi sebelumnya. Untuk menjaga data tetap aman, akun dan jurnal belum bisa dibuka sampai kamu memulihkan file cadangan AccuPro versi 0.20. Data lama tidak dihapus atau ditimpa.</p>

@@ -1,4 +1,5 @@
 /** Pusat bantuan offline: pertanyaan umum berbahasa sehari-hari dan panduan per form yang bisa dicari. */
+import Workspace from '../../components/layout/Workspace.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { MotionConfig } from 'motion/react'
@@ -47,12 +48,15 @@ export default function HelpPage() {
   }, [location.hash])
   return <MotionConfig reducedMotion="user"><div className="space-y-5">
     <PageHeader dataTour="help-page" art eyebrow="Pusat bantuan" title="Ada yang bisa dibantu?" subtitle="Temukan jawaban untuk pertanyaan umum dan penjelasan setiap form di AccuPro, ditulis dengan bahasa sehari-hari." />
-    <button type="button" onClick={startTour} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-800 shadow-sm transition-colors hover:bg-blue-50"><FiBookOpen aria-hidden /> Mulai panduan fitur ({stepCount} langkah)</button>
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <Workspace aside={<>
+    <div className="space-y-3">
       <InsightCard icon={FiBookOpen} label="Panduan" value={`${FAQ.length} pertanyaan`} detail={`${FORM_HELP.length} form dijelaskan`} tone="blue" />
       <InsightCard icon={FiCloud} label="Penyimpanan" value={isNative() ? 'Di HP' : isRealBackend() ? 'Mode uji' : 'Pratinjau'} detail={isNative() ? 'Cadangan pembukuan tersedia' : 'Data untuk percobaan'} tone="violet" />
       <InsightCard icon={FiShield} label="Status" value={isNative() ? 'Siap di HP' : isRealBackend() ? 'Mode uji' : 'Pratinjau'} detail={isNative() ? 'Bisa digunakan tanpa internet' : isRealBackend() ? 'Untuk pengujian' : 'Belum terhubung ke pembukuan'} tone="amber" />
     </div>
+    <Link to="/help/bug" className="group flex items-center justify-between gap-3 rounded-2xl bg-slate-900 p-4 text-white shadow-lg transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.99]"><span className="flex items-center gap-3"><FiMessageSquare className="h-6 w-6 text-blue-300" aria-hidden /><span><strong className="block text-sm">Masih perlu bantuan?</strong><span className="text-xs text-slate-300">Susun laporan bug atau saran perbaikan.</span></span></span><FiArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link>
+    </>}>
+    <button type="button" onClick={startTour} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-800 shadow-sm transition-colors hover:bg-blue-50"><FiBookOpen aria-hidden /> Mulai panduan fitur ({stepCount} langkah)</button>
     <Input id="faq-search" label="Cari bantuan" value={query} onChange={event => setQuery(event.target.value)} placeholder="Mis. cadangan, jurnal, gaji, kasir…" />
     <section className="space-y-3">
       <div><h2 className="text-base font-bold">Pertanyaan umum</h2><p className="text-xs text-slate-500">Klik pertanyaan untuk melihat penjelasan.</p></div>
@@ -64,7 +68,7 @@ export default function HelpPage() {
           <span className="min-w-0">{item.question}</span>
           <FiChevronDown aria-hidden className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open === item.id ? 'rotate-180' : ''}`} />
         </button>
-        {open === item.id && <div id={`faq-${item.id}`} role="region" className="border-t border-slate-100 px-4 py-3 text-sm leading-relaxed text-slate-600">{item.answer}</div>}
+        {open === item.id && <div id={`faq-${item.id}`} role="region" className="animate-fade-in border-t border-slate-100 px-4 py-3 text-sm leading-relaxed text-slate-600">{item.answer}</div>}
       </div>)}
       {filteredFaq.length === 0 && <p className="text-sm text-slate-500">Tidak ada pertanyaan umum yang cocok dengan pencarian ini.</p>}
       </div>
@@ -81,12 +85,12 @@ export default function HelpPage() {
               <span className="min-w-0">{item.title}</span>
               <FiChevronDown aria-hidden className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${openForm === item.id ? 'rotate-180' : ''}`} />
             </button>
-            {openForm === item.id && <div id={`form-panel-${item.id}`} role="region" aria-label={`Penjelasan ${item.title}`} className="border-t border-slate-100 px-4 py-3"><FormHelpPanel entry={item} /></div>}
+            {openForm === item.id && <div id={`form-panel-${item.id}`} role="region" aria-label={`Penjelasan ${item.title}`} className="animate-fade-in border-t border-slate-100 px-4 py-3"><FormHelpPanel entry={item} /></div>}
           </div>)}
         </div>
       })}
       {filteredForms.length === 0 && <p className="text-sm text-slate-500">Tidak ada panduan form yang cocok dengan pencarian ini.</p>}
     </section>
-    <Link to="/help/bug" className="group flex items-center justify-between gap-3 rounded-2xl bg-slate-900 p-4 text-white shadow-lg transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.99]"><span className="flex items-center gap-3"><FiMessageSquare className="h-6 w-6 text-blue-300" aria-hidden /><span><strong className="block text-sm">Masih perlu bantuan?</strong><span className="text-xs text-slate-300">Susun laporan bug atau saran perbaikan.</span></span></span><FiArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link>
+    </Workspace>
   </div></MotionConfig>
 }

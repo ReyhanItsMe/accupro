@@ -1,5 +1,6 @@
 /** Konversi satuan berat, volume, dan hitungan, serta harga per satuan. Hanya hitung di perangkat, tanpa backend. */
 import { useState } from 'react'
+import Workspace from '../../components/layout/Workspace.jsx'
 import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import PageHeader from '../../components/molecules/PageHeader.jsx'
@@ -107,6 +108,7 @@ export default function UnitConverterPage() {
     <PageHeader eyebrow="Kalkulator" title="Konversi Satuan"
       subtitle="Ubah berat, volume, dan jumlah hitungan. Hitung juga harga per gram, ons, kilogram, atau liter." />
 
+    <Workspace aside={mode === 'convert' ? <ConvertResult amount={amount} from={from} to={to} density={density} /> : <PriceResult price={price} qty={priceQty} from={priceFrom} to={priceTo} density={density} />}>
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <FormHelp id="unit-converter" /><Select id="unit-mode" label="Mode" value={mode} onChange={event => setMode(event.target.value)}>
         {Object.entries(MODES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -124,7 +126,6 @@ export default function UnitConverterPage() {
           </Select>
         </div>
         {densityField}
-        <ConvertResult amount={amount} from={from} to={to} density={density} />
       </> : <>
         <div className="grid gap-3 sm:grid-cols-2">
           <Input id="unit-price" label="Harga total (Rp)" type="number" min="0" step="any" value={price} placeholder="Contoh: 85000"
@@ -139,8 +140,8 @@ export default function UnitConverterPage() {
           </Select>
         </div>
         {densityField}
-        <PriceResult price={price} qty={priceQty} from={priceFrom} to={priceTo} density={density} />
       </>}
     </section>
+    </Workspace>
   </div>
 }

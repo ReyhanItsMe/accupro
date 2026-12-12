@@ -242,6 +242,24 @@ export const FORM_HELP = [
     cara: ['Isi jumlahnya, misalnya 500.', 'Pilih satuan asal, misalnya gram.', 'Pilih satuan tujuan, misalnya kilogram.', 'Untuk mencari harga per satuan, pilih mode harga, isi harga total, lalu pilih satuan di Harga dihitung per.', 'Berat jenis hanya perlu bila mengubah berat ke volume. Contoh: 1 mililiter susu sekitar 1,03 gram.'],
     fungsi: 'Mengubah satuan berat dan volume, misalnya gram ke kilogram atau liter ke mililiter, serta menghitung harga per satuan.',
   },
+  {
+    id: 'idle-lock', area: 'Data & pengaturan', title: 'Kunci otomatis',
+    isi: 'Satu pilihan lama diam sebelum AccuPro terkunci sendiri: jangan kunci otomatis, 1 menit, 5 menit, 15 menit, atau 30 menit.',
+    cara: ['Pilih berapa lama aplikasi boleh tidak dipakai.', 'Jika ingin aplikasi tidak pernah terkunci sendiri, pilih "Jangan kunci otomatis".', 'Sentuhan layar, ketikan, dan gulir dihitung sebagai pemakaian.'],
+    fungsi: 'Melindungi data pembukuan saat HP atau komputer ditinggal dalam keadaan AccuPro terbuka. Kunci otomatis hanya berlaku jika PIN sudah diaktifkan.',
+  },
+  {
+    id: 'update-channel', area: 'Data & pengaturan', title: 'Saluran pembaruan',
+    isi: 'Pilihan Stabil atau Beta, dan tombol untuk memeriksa apakah ada versi baru. Beta berisi fitur yang lebih awal dan belum selama versi stabil dipakai.',
+    cara: ['Pilih Stabil jika ingin versi yang sudah teruji (disarankan).', 'Pilih Beta jika ingin mencoba fitur baru lebih awal dan siap menemui kendala.', 'Tekan "Cek pembaruan sekarang" untuk melihat versi terbaru.', 'Jika ada pembaruan, tekan "Cadangkan data lalu unduh" agar data aman sebelum memasang.'],
+    fungsi: 'Menentukan versi mana yang dianggap pembaruan untuk perangkat ini. Pilihan ini tidak mengubah data pembukuan.',
+  },
+  {
+    id: 'stock-alert', area: 'Data & pengaturan', title: 'Pengingat stok menipis',
+    isi: 'Pilihan untuk mengingatkan produk yang stoknya tinggal sedikit, beserta batas jumlah stok yang dianggap menipis.',
+    cara: ['Nyalakan "Pengingat stok menipis" jika ingin diingatkan.', 'Pilih batasnya. Misalnya 5 berarti produk dengan stok 5 atau kurang masuk pengingat.', 'Pengingat dijadwalkan pada jam pengingat setiap kali aplikasi dibuka.', 'Saat AccuPro terkunci, pengingat stok tidak dijadwalkan, sehingga nama produk tidak tampil di notifikasi.'],
+    fungsi: 'Membantu pemilik toko mengisi ulang barang sebelum kehabisan. Pengaturan ini tidak mengubah jumlah stok.',
+  },
 ]
 
 export const FORM_HELP_BY_ID = Object.fromEntries(FORM_HELP.map(item => [item.id, item]))

@@ -9,6 +9,7 @@ import Select from '../../components/atoms/Select.jsx'
 import ProductExtras, { CategoryManager } from './ProductExtras.jsx'
 import { newKey, todayISO, toInt } from './shopUtils.js'
 import FormHelp from '../../components/molecules/FormHelp.jsx'
+import Workspace from '../../components/layout/Workspace.jsx'
 
 const EMPTY_FORM = { id: '', name: '', price: '', unit: 'pcs', barcode: '', sku: '', tracks: false, method: 'AVERAGE' }
 
@@ -129,8 +130,8 @@ export default function ProductsTab({ onChanged }) {
 
   const trackable = products.filter(p => p.tracks_stock && p.is_active && !p.stock_in_trash)
 
-  return <div className="grid gap-5 lg:grid-cols-2">
-    <section className="space-y-4">
+  return <>
+    <Workspace sideFirst aside={<section className="space-y-4">
       <form onSubmit={e => { e.preventDefault(); void saveProduct() }} noValidate className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="font-bold text-slate-900">{form.id ? 'Ubah produk' : 'Produk baru'}</h2><FormHelp id="shop-product" />
         <div className="grid gap-3 sm:grid-cols-2">
@@ -174,9 +175,8 @@ export default function ProductsTab({ onChanged }) {
         </div>
         <Button type="submit" disabled={busy || !stock.productId}>Simpan stok masuk</Button>
       </form>
-    </section>
-
-    <CategoryManager categories={categories} onChanged={load} />
+    </section>}>
+      <CategoryManager categories={categories} onChanged={load} />
     <section aria-label="Daftar produk" className="space-y-2">
       <h2 className="font-bold text-slate-900">Daftar produk</h2>
       {products.length === 0 && <p className="rounded-xl bg-white p-4 text-sm text-slate-500 shadow-sm">Belum ada produk.</p>}
@@ -197,6 +197,7 @@ export default function ProductsTab({ onChanged }) {
       {detailId === p.id && <ProductExtras product={p} categories={categories} onChanged={load} />}
       </div>)}
     </section>
+    </Workspace>
     {confirmationDialog}
-  </div>
+  </>
 }

@@ -8,6 +8,7 @@ import Input from '../../components/atoms/Input.jsx'
 import Select from '../../components/atoms/Select.jsx'
 import Skeleton from '../../components/atoms/Skeleton.jsx'
 import PageHeader from '../../components/molecules/PageHeader.jsx'
+import Workspace from '../../components/layout/Workspace.jsx'
 import InsightCard from '../../components/molecules/InsightCard.jsx'
 import { useAsyncData } from '../../hooks/useAsyncData.js'
 import { callBackend, isRealBackend, isTauri } from '../../services/tauriBridge.js'
@@ -209,47 +210,51 @@ export default function NotificationsPage() {
   return <div className="space-y-4">
     <PageHeader dataTour="notifications-page" art eyebrow="Pengingat pembayaran" title="Jatuh tempo" subtitle="Lihat tagihan yang akan jatuh tempo atau sudah lewat, lalu atur pengingat lokal di HP." />
 
-    <section aria-labelledby="local-reminders-title" className="space-y-4 rounded-2xl border border-blue-100 bg-blue-50/60 p-4 shadow-sm">
-      <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-blue-700"><FiBell aria-hidden /></span>
-        <div className="min-w-0 flex-1"><h2 id="local-reminders-title" className="font-bold text-slate-900">Pengingat lokal perangkat</h2><FormHelp id="notifications" /><p className="mt-1 text-xs leading-relaxed text-slate-600">Jadwal disimpan di HP dan dapat berbunyi tanpa internet. H-1 dan hari jatuh tempo pukul 09.00 aktif sebagai pilihan awal; kamu dapat mengubah hari serta jamnya.</p></div>
-      </div>
-      {!native && <p className="rounded-xl bg-white p-3 text-xs leading-relaxed text-slate-600">Pengingat otomatis hanya tersedia saat AccuPro dijalankan sebagai aplikasi Android. Setelan ini dapat dilihat di pratinjau, tetapi notifikasi tidak dijadwalkan dari browser.</p>}
-      {native && <>
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3">
-          <div><p className="text-xs font-semibold text-slate-600">Izin notifikasi</p><p className="mt-0.5 text-sm font-bold text-slate-900">{permissionLabels[diagnostics?.permission] ?? (settingsLoading ? 'Memeriksa…' : 'Belum diperiksa')}</p></div>
-          {diagnostics?.permission !== 'granted' && <Button size="sm" disabled={savingSettings || settingsLoading} onClick={requestPermission}>Izinkan notifikasi</Button>}
-          {diagnostics?.permission === 'granted' && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700"><FiCheckCircle className="mr-1 inline" aria-hidden />Aktif</span>}
+    <Workspace aside={
+      <section aria-labelledby="local-reminders-title" className="space-y-4 rounded-2xl border border-blue-100 bg-blue-50/60 p-4 shadow-sm">
+        <div className="flex items-start gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-blue-700"><FiBell aria-hidden /></span>
+          <div className="min-w-0 flex-1"><h2 id="local-reminders-title" className="font-bold text-slate-900">Pengingat lokal perangkat</h2><FormHelp id="notifications" /><p className="mt-1 text-xs leading-relaxed text-slate-600">Jadwal disimpan di HP dan dapat berbunyi tanpa internet. H-1 dan hari jatuh tempo pukul 09.00 aktif sebagai pilihan awal; kamu dapat mengubah hari serta jamnya.</p></div>
         </div>
-        {diagnostics?.permission === 'denied' && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">Izin pernah ditolak. Aktifkan secara manual di Setelan HP → Aplikasi → AccuPro → Notifikasi.</p>}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3">
-          <div className="flex min-w-0 items-start gap-2"><FiClock className="mt-0.5 shrink-0 text-blue-700" aria-hidden /><div><p className="text-xs font-semibold text-slate-600">Alarm tepat Android</p><p className="mt-0.5 text-xs leading-relaxed text-slate-500">{diagnostics?.exactAlarm === 'granted' ? 'Diizinkan; jadwal lebih dekat ke jam pilihan.' : 'Jika tidak diizinkan, Android dapat menunda pengingat.'}</p></div></div>
-          {diagnostics?.exactAlarm !== 'granted' && <Button variant="secondary" size="sm" disabled={savingSettings || settingsLoading} onClick={requestExactAlarm}>Atur alarm tepat</Button>}
-        </div>
-        <SettingsToggle checked={settings.enabled} disabled={settingsLoading || savingSettings} label="Aktifkan pengingat lokal" detail="Matikan untuk membatalkan seluruh pengingat AccuPro yang belum tampil." onChange={event => { void saveSettings({ enabled: event.target.checked }).catch(() => {}) }} />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <SettingsToggle checked={settings.dueReminders} disabled={settingsLoading || savingSettings || !settings.enabled} label="Jatuh tempo invoice & tagihan" detail="Mengikuti sisa piutang pelanggan dan utang pemasok yang belum lunas." onChange={event => { void saveSettings({ dueReminders: event.target.checked }).catch(() => {}) }} />
-        </div>
-        {settings.dueReminders && <div className="space-y-3 rounded-xl bg-white p-3">
-          <h3 className="text-sm font-semibold text-slate-800">Jadwal jatuh tempo</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <SettingsToggle checked={settings.receivableReminders} disabled={settingsLoading || savingSettings || !settings.enabled} label="Invoice / piutang" onChange={event => { void saveSettings({ receivableReminders: event.target.checked }).catch(() => {}) }} />
-            <SettingsToggle checked={settings.payableReminders} disabled={settingsLoading || savingSettings || !settings.enabled} label="Tagihan / utang" onChange={event => { void saveSettings({ payableReminders: event.target.checked }).catch(() => {}) }} />
+        {!native && <p className="rounded-xl bg-white p-3 text-xs leading-relaxed text-slate-600">Pengingat otomatis hanya tersedia saat AccuPro dijalankan sebagai aplikasi Android. Setelan ini dapat dilihat di pratinjau, tetapi notifikasi tidak dijadwalkan dari browser.</p>}
+        {native && <>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3">
+            <div><p className="text-xs font-semibold text-slate-600">Izin notifikasi</p><p className="mt-0.5 text-sm font-bold text-slate-900">{permissionLabels[diagnostics?.permission] ?? (settingsLoading ? 'Memeriksa…' : 'Belum diperiksa')}</p></div>
+            {diagnostics?.permission !== 'granted' && <Button size="sm" disabled={savingSettings || settingsLoading} onClick={requestPermission}>Izinkan notifikasi</Button>}
+            {diagnostics?.permission === 'granted' && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700"><FiCheckCircle className="mr-1 inline" aria-hidden />Aktif</span>}
           </div>
-          <OffsetChoices choices={DUE_REMINDER_OFFSETS} selected={settings.dueOffsets} disabled={settingsLoading || savingSettings || !settings.enabled} ariaLabel="Jadwal jatuh tempo" onToggle={offset => toggleOffset('dueOffsets', offset)} />
-        </div>}
-        <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
-          <Input id="local-reminder-time" type="time" label="Jam pengingat (waktu HP)" value={settings.reminderTime} disabled={settingsLoading || savingSettings || !settings.enabled} onChange={event => { void saveSettings({ reminderTime: event.target.value }).catch(() => {}) }} />
-          <SettingsToggle checked={settings.backupReminders} disabled={settingsLoading || savingSettings || !settings.enabled} label="Pengingat cadangan pembukuan" detail="Cadangan tetap dibuat manual dari menu Penyimpanan." onChange={event => { void saveSettings({ backupReminders: event.target.checked }).catch(() => {}) }} />
-        </div>
-        {settings.backupReminders && <Select id="backup-reminder-interval" label="Ingatkan membuat cadangan setiap" value={String(settings.backupIntervalDays)} disabled={settingsLoading || savingSettings || !settings.enabled} onChange={event => { void saveSettings({ backupIntervalDays: Number(event.target.value) }).catch(() => {}) }}><option value="7">7 hari</option><option value="14">14 hari</option><option value="30">30 hari</option><option value="60">60 hari</option><option value="90">90 hari</option><option value="180">180 hari</option><option value="365">1 tahun</option></Select>}
-        <div className="flex items-start gap-2 rounded-xl border border-blue-100 bg-white p-3 text-xs leading-relaxed text-slate-600"><FiShield className="mt-0.5 shrink-0 text-blue-700" aria-hidden /><p>Saat AccuPro terkunci, isi notifikasi hanya berbunyi “Pengingat AccuPro”. Setelah aplikasi terbuka, ringkasan menampilkan jenis, tanggal, dan total tanpa nama pelanggan/pemasok. Ketuk notifikasi untuk membuka halaman terkait; PIN/biometrik tetap diminta.</p></div>
-        {diagnostics?.permission === 'granted' && <p className="text-xs text-slate-500">{diagnostics.scheduledCount} pengingat terjadwal berikutnya. Pengingat disegarkan saat aplikasi dibuka kembali dan setelah invoice/tagihan berubah.</p>}
-      </>}
-      {settingsError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-700"><FiAlertCircle className="mr-1 inline" aria-hidden />{settingsError}</p>}
-      {settingsNotice && <p role="status" className="rounded-xl bg-white p-3 text-xs text-slate-600">{settingsNotice}</p>}
-    </section>
-
+          {diagnostics?.permission === 'denied' && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">Izin pernah ditolak. Aktifkan secara manual di Setelan HP → Aplikasi → AccuPro → Notifikasi.</p>}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3">
+            <div className="flex min-w-0 items-start gap-2"><FiClock className="mt-0.5 shrink-0 text-blue-700" aria-hidden /><div><p className="text-xs font-semibold text-slate-600">Alarm tepat Android</p><p className="mt-0.5 text-xs leading-relaxed text-slate-500">{diagnostics?.exactAlarm === 'granted' ? 'Diizinkan; jadwal lebih dekat ke jam pilihan.' : 'Jika tidak diizinkan, Android dapat menunda pengingat.'}</p></div></div>
+            {diagnostics?.exactAlarm !== 'granted' && <Button variant="secondary" size="sm" disabled={savingSettings || settingsLoading} onClick={requestExactAlarm}>Atur alarm tepat</Button>}
+          </div>
+          <SettingsToggle checked={settings.enabled} disabled={settingsLoading || savingSettings} label="Aktifkan pengingat lokal" detail="Matikan untuk membatalkan seluruh pengingat AccuPro yang belum tampil." onChange={event => { void saveSettings({ enabled: event.target.checked }).catch(() => {}) }} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <SettingsToggle checked={settings.dueReminders} disabled={settingsLoading || savingSettings || !settings.enabled} label="Jatuh tempo invoice & tagihan" detail="Mengikuti sisa piutang pelanggan dan utang pemasok yang belum lunas." onChange={event => { void saveSettings({ dueReminders: event.target.checked }).catch(() => {}) }} />
+          </div>
+          {settings.dueReminders && <div className="space-y-3 rounded-xl bg-white p-3">
+            <h3 className="text-sm font-semibold text-slate-800">Jadwal jatuh tempo</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <SettingsToggle checked={settings.receivableReminders} disabled={settingsLoading || savingSettings || !settings.enabled} label="Invoice / piutang" onChange={event => { void saveSettings({ receivableReminders: event.target.checked }).catch(() => {}) }} />
+              <SettingsToggle checked={settings.payableReminders} disabled={settingsLoading || savingSettings || !settings.enabled} label="Tagihan / utang" onChange={event => { void saveSettings({ payableReminders: event.target.checked }).catch(() => {}) }} />
+            </div>
+            <OffsetChoices choices={DUE_REMINDER_OFFSETS} selected={settings.dueOffsets} disabled={settingsLoading || savingSettings || !settings.enabled} ariaLabel="Jadwal jatuh tempo" onToggle={offset => toggleOffset('dueOffsets', offset)} />
+          </div>}
+          <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+            <Input id="local-reminder-time" type="time" label="Jam pengingat (waktu HP)" value={settings.reminderTime} disabled={settingsLoading || savingSettings || !settings.enabled} onChange={event => { void saveSettings({ reminderTime: event.target.value }).catch(() => {}) }} />
+            <SettingsToggle checked={settings.backupReminders} disabled={settingsLoading || savingSettings || !settings.enabled} label="Pengingat cadangan pembukuan" detail="Cadangan tetap dibuat manual dari menu Penyimpanan." onChange={event => { void saveSettings({ backupReminders: event.target.checked }).catch(() => {}) }} />
+          </div>
+          {settings.backupReminders && <Select id="backup-reminder-interval" label="Ingatkan membuat cadangan setiap" value={String(settings.backupIntervalDays)} disabled={settingsLoading || savingSettings || !settings.enabled} onChange={event => { void saveSettings({ backupIntervalDays: Number(event.target.value) }).catch(() => {}) }}><option value="7">7 hari</option><option value="14">14 hari</option><option value="30">30 hari</option><option value="60">60 hari</option><option value="90">90 hari</option><option value="180">180 hari</option><option value="365">1 tahun</option></Select>}
+          <SettingsToggle checked={settings.stockReminders} disabled={settingsLoading || savingSettings || !settings.enabled} label="Pengingat stok menipis" detail="Hanya aktif saat toko (mode kasir) dipakai." onChange={event => { void saveSettings({ stockReminders: event.target.checked }).catch(() => {}) }} />
+          {settings.stockReminders && <Select id="stock-alert-threshold" label="Ingatkan jika stok tinggal" value={String(settings.stockAlertThreshold)} disabled={settingsLoading || savingSettings || !settings.enabled} onChange={event => { void saveSettings({ stockAlertThreshold: Number(event.target.value) }).catch(() => {}) }}><option value="3">3 atau kurang</option><option value="5">5 atau kurang</option><option value="10">10 atau kurang</option><option value="20">20 atau kurang</option></Select>}
+          {settings.stockReminders && <FormHelp id="stock-alert" />}
+          <div className="flex items-start gap-2 rounded-xl border border-blue-100 bg-white p-3 text-xs leading-relaxed text-slate-600"><FiShield className="mt-0.5 shrink-0 text-blue-700" aria-hidden /><p>Saat AccuPro terkunci, isi notifikasi hanya berbunyi “Pengingat AccuPro”. Setelah aplikasi terbuka, ringkasan menampilkan jenis, tanggal, dan total tanpa nama pelanggan/pemasok. Ketuk notifikasi untuk membuka halaman terkait; PIN/biometrik tetap diminta.</p></div>
+          {diagnostics?.permission === 'granted' && <p className="text-xs text-slate-500">{diagnostics.scheduledCount} pengingat terjadwal berikutnya. Pengingat disegarkan saat aplikasi dibuka kembali dan setelah invoice/tagihan berubah.</p>}
+        </>}
+        {settingsError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-700"><FiAlertCircle className="mr-1 inline" aria-hidden />{settingsError}</p>}
+        {settingsNotice && <p role="status" className="rounded-xl bg-white p-3 text-xs text-slate-600">{settingsNotice}</p>}
+      </section>
+    }>
     {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-red-50 p-3 text-sm text-red-700"><span><FiAlertCircle className="mr-1 inline" aria-hidden />Pengingat belum bisa dimuat. Coba lagi.</span><Button size="sm" variant="secondary" onClick={refresh}>Coba lagi</Button></div>}
     {isLoading ? <div aria-busy="true" className="grid grid-cols-2 gap-3"><Skeleton className="h-28 rounded-2xl" /><Skeleton className="h-28 rounded-2xl" /></div> : <>
       <div className="grid grid-cols-2 gap-3">
@@ -264,5 +269,6 @@ export default function NotificationsPage() {
       </li>)}</ul> : <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500"><FiCheckCircle className="mx-auto mb-2 h-7 w-7 text-emerald-500" aria-hidden />Belum ada catatan yang jatuh tempo.</div>}
       <Link to="/storage" className="inline-flex items-center gap-2 text-xs font-semibold text-blue-700 hover:underline">Atur cadangan pembukuan <FiClock aria-hidden /></Link>
     </>}
+    </Workspace>
   </div>
 }

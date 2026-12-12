@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { isNative } from '../../services/capacitorBridge.js'
 import { dispatchBackAction } from '../../context/backActionStack.js'
@@ -10,6 +10,8 @@ import Toast from '../molecules/Toast.jsx'
 import Skeleton from '../atoms/Skeleton.jsx'
 import { useMediaQuery, DOCKED_SIDEBAR_QUERY } from '../../hooks/useMediaQuery.js'
 import OnboardingTourProvider from '../onboarding/OnboardingTourProvider.jsx'
+import UpdateGate from '../organisms/UpdateGate.jsx'
+import { useIdleLock } from '../../hooks/useIdleLock.js'
 
 /**
  * Kerangka halaman utama: TopHeader (logo · 🔔 · ☰) + konten (<Outlet />) + FloatingBar + Sidebar.
@@ -24,6 +26,7 @@ export default function AppShell() {
   const navigate = useNavigate()
   const routeRef = useRef({ pathname, navigate })
   const toggleSidebar = useCallback(() => setIsSidebarOpen((open) => !open), [])
+  useIdleLock()
   const closeSidebar = useCallback(() => setIsSidebarOpen(false), [])
 
   useEffect(() => { routeRef.current = { pathname, navigate } }, [navigate, pathname])
@@ -75,22 +78,25 @@ export default function AppShell() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-24 h-[32rem] bg-[radial-gradient(ellipse_at_12%_12%,rgba(191,219,254,.32),transparent_53%),radial-gradient(ellipse_at_92%_60%,rgba(199,210,254,.25),transparent_48%)]" />
         <TopHeader isSidebarOpen={isSidebarOpen} onToggleSidebar={toggleSidebar} docked={docked} />
         <main className="relative mx-auto w-full max-w-3xl flex-1 px-4 pt-5 pb-[calc(8rem+var(--app-safe-bottom))] md:max-w-4xl xl:max-w-6xl">
+          <MotionConfig reducedMotion="user">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={pathname}
-              initial={{ opacity: 0, y: 5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -2, pointerEvents: 'none' }}
-              transition={{ duration: 0.16, ease: 'easeOut' }}
+              className="reveal-deep"
+              initial={false}
+              exit={{ opacity: 0, y: -4, pointerEvents: 'none' }}
+              transition={{ duration: 0.14, ease: 'easeOut' }}
             >
               <Suspense fallback={<div aria-busy="true" className="space-y-4"><Skeleton className="h-8 w-48" /><Skeleton className="h-32 w-full rounded-2xl" /><Skeleton className="h-44 w-full rounded-2xl" /></div>}><Outlet /></Suspense>
             </motion.div>
           </AnimatePresence>
+          </MotionConfig>
         </main>
         <FloatingBar docked={docked} />
         <Sidebar open={isSidebarOpen} onClose={closeSidebar} docked={docked} />
         {/* Toast global (showToast dari hooks/useToast.js) */}
         <Toast />
+        <UpdateGate />
       </div>
     </OnboardingTourProvider>
   )

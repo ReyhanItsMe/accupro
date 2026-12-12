@@ -5,6 +5,7 @@
  * - Indikator seimbang real-time & validasi dari utils/accountingValidator.
  * - `onSubmit({ date, description, lines })` dipanggil hanya bila valid.
  */
+import Workspace from '../layout/Workspace.jsx'
 import { useState } from 'react'
 import { FiPlus, FiTrash2, FiCheckCircle, FiAlertCircle } from 'react-icons/fi'
 import Button from '../atoms/Button.jsx'
@@ -82,6 +83,55 @@ export default function JournalForm({ accounts = [], onSubmit, onCancel, submitt
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4"><FormHelp id="journal-new" />
+      <Workspace aside={<>
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        {/* Ringkasan keseimbangan */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm">
+          <div className="flex gap-5 tabular-nums">
+            <span className="text-slate-500">
+              Debit <strong className="text-slate-900">{formatRupiah(totalDebit)}</strong>
+            </span>
+            <span className="text-slate-500">
+              Kredit <strong className="text-slate-900">{formatRupiah(totalCredit)}</strong>
+            </span>
+          </div>
+          {balanced ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+              <FiCheckCircle aria-hidden /> Seimbang
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
+              <FiAlertCircle aria-hidden />
+              {totalDebit === 0 && totalCredit === 0
+                ? 'Isi nominal'
+                : `Selisih ${formatRupiah(Math.abs(totalDebit - totalCredit))}`}
+            </span>
+          )}
+        </div>
+        </section>
+
+      {errors.length > 0 && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <p className="font-semibold">Periksa kembali:</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            {errors.map((message) => (
+              <li key={message}>{message}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="flex justify-end gap-2">
+        {onCancel && (
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={submitting}>
+            Batal
+          </Button>
+        )}
+        <Button type="submit" disabled={submitting}>
+          {submitting ? 'Menyimpan…' : 'Simpan Jurnal'}
+        </Button>
+      </div>
+      </>}>
       {/* Detail jurnal */}
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-[170px_1fr]">
@@ -159,52 +209,9 @@ export default function JournalForm({ accounts = [], onSubmit, onCancel, submitt
           ))}
         </ul>
 
-        {/* Ringkasan keseimbangan */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm">
-          <div className="flex gap-5 tabular-nums">
-            <span className="text-slate-500">
-              Debit <strong className="text-slate-900">{formatRupiah(totalDebit)}</strong>
-            </span>
-            <span className="text-slate-500">
-              Kredit <strong className="text-slate-900">{formatRupiah(totalCredit)}</strong>
-            </span>
-          </div>
-          {balanced ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-              <FiCheckCircle aria-hidden /> Seimbang
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
-              <FiAlertCircle aria-hidden />
-              {totalDebit === 0 && totalCredit === 0
-                ? 'Isi nominal'
-                : `Selisih ${formatRupiah(Math.abs(totalDebit - totalCredit))}`}
-            </span>
-          )}
-        </div>
       </section>
 
-      {errors.length > 0 && (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          <p className="font-semibold">Periksa kembali:</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5">
-            {errors.map((message) => (
-              <li key={message}>{message}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="flex justify-end gap-2">
-        {onCancel && (
-          <Button type="button" variant="secondary" onClick={onCancel} disabled={submitting}>
-            Batal
-          </Button>
-        )}
-        <Button type="submit" disabled={submitting}>
-          {submitting ? 'Menyimpan…' : 'Simpan Jurnal'}
-        </Button>
-      </div>
+      </Workspace>
     </form>
   )
 }

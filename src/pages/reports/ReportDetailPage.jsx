@@ -38,8 +38,8 @@ export default function ReportDetailPage({ kind }) {
           {months.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
         </Select>}
       {error ? <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700"><FiAlertCircle className="inline" aria-hidden /> {error.message} <button onClick={refresh} className="underline">Coba lagi</button></div> :
-        isLoading ? <div aria-busy="true" className="space-y-3"><Skeleton className="h-40 w-full rounded-2xl" /><Skeleton className="h-40 w-full rounded-2xl" /></div> : <>
-          <div className="grid grid-cols-2 gap-3">{kind === 'balance' ? <>
+        isLoading ? <div aria-busy="true" className="space-y-3"><Skeleton className="h-40 w-full rounded-2xl" /><Skeleton className="h-40 w-full rounded-2xl" /></div> : <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+          <aside className="order-1 grid grid-cols-2 gap-3 lg:sticky lg:top-24 lg:order-2 lg:grid-cols-1">{kind === 'balance' ? <>
             <InsightCard icon={FiPieChart} label="Total aset" value={formatRupiah(balanceSheet(journals).totalAset)} tone="blue" />
             <InsightCard icon={FiActivity} label="Total kewajiban" value={formatRupiah(balanceSheet(journals).totalKewajiban)} tone="violet" />
           </> : kind === 'income' ? <>
@@ -48,9 +48,11 @@ export default function ReportDetailPage({ kind }) {
           </> : <>
             <InsightCard icon={FiTrendingUp} label="Kas masuk" value={formatRupiah(cashFlowStatement(periodJournals).totalMasuk)} tone="emerald" />
             <InsightCard icon={FiActivity} label="Kas keluar" value={formatRupiah(cashFlowStatement(periodJournals).totalKeluar)} tone="rose" />
-          </>}</div>
-          {kind === 'balance' ? <BalanceContent journals={journals} /> : kind === 'income' ? <IncomeContent journals={periodJournals} /> : <CashContent journals={periodJournals} />}
-        </>}
+          </>}</aside>
+          <div className="order-2 min-w-0 space-y-4 lg:order-1">
+            {kind === 'balance' ? <BalanceContent journals={journals} /> : kind === 'income' ? <IncomeContent journals={periodJournals} /> : <CashContent journals={periodJournals} />}
+          </div>
+        </div>}
     </div>
   )
 }

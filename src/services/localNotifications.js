@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { callBackend } from './tauriBridge.js'
+import { callBackend, isRealBackend } from './tauriBridge.js'
+import { lowStockProducts } from './stockAlerts.js'
 import {
   DEFAULT_REMINDER_SETTINGS,
   buildLocalNotificationSchedule,
@@ -11,6 +12,7 @@ const PREFERENCES_KEY = 'accupro.local-notification-preferences.v1'
 const BACKUP_METADATA_KEY = 'accupro.backup-reminder-metadata.v1'
 const SOURCE_CACHE_KEY = 'accupro.notification-source-cache.v1'
 const LAST_SYNC_KEY = 'accupro.local-notifications-last-sync.v1'
+const SETTINGS_KEY = 'accupro.settings.v1'
 const CHANNEL_ID = 'accupro-reminders'
 const MAX_SCHEDULED = 60
 const OWNED_ID_MIN = 1_500_000_000
@@ -134,6 +136,18 @@ async function loadOpenItems(kind) {
   return (result?.items ?? []).filter(item => Number(item.outstanding) > 0)
 }
 
+/** Stok menipis hanya dibaca saat toko (mode kasir) aktif dan backend tersedia. */
+async function loadLowStock(settings) {
+  const cashierMode = readJson(SETTINGS_KEY, null)?.business?.cashierMode === true
+  if (!cashierMode || !isRealBackend() || !settings.stockReminders) return []
+  try {
+    const products = await callBackend('get_shop_products')
+    return lowStockProducts(products, settings.stockAlertThreshold)
+  } catch {
+    return []
+  }
+}
+
 async function loadSources() {
   const cached = readSourceCache()
   const [arResult, apResult] = await Promise.all([
@@ -253,7 +267,9 @@ async function syncNow() {
     cached = readSourceCache()
     sources = cached.sources
   }
-  let notifications = buildLocalNotificationSchedule({ ...sources, settings: latestSettings, now: new Date(), appLocked })
+  // Stok hanya dibaca saat aplikasi terbuka. Cache kunci tidak menyimpan data produk.
+  const stockItems = appLocked ? [] : await loadLowStock(latestSettings)
+  let notifications = buildLocalNotificationSchedule({ ...sources, stockItems, settings: latestSettings, now: new Date(), appLocked })
   const pending = await cancelOwnedPending()
   // A lock can arrive while the unlocked source query is in flight. Rebuild
   // from the small, name-free cache immediately before persisting schedules.
