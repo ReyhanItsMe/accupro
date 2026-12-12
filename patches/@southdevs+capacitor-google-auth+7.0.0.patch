@@ -1,0 +1,30 @@
+diff --git a/node_modules/@southdevs/capacitor-google-auth/android/build.gradle b/node_modules/@southdevs/capacitor-google-auth/android/build.gradle
+index 8442742..0410f20 100644
+--- a/node_modules/@southdevs/capacitor-google-auth/android/build.gradle
++++ b/node_modules/@southdevs/capacitor-google-auth/android/build.gradle
+@@ -6,17 +6,6 @@ ext {
+     gmsPlayServicesAuthVersion = project.hasProperty('gmsPlayServicesAuthVersion') ? rootProject.ext.gmsPlayServicesAuthVersion : '21.2.0'
+ }
+ 
+-buildscript {
+-    repositories {
+-        jcenter()
+-        google()
+-    }
+-    dependencies {
+-        classpath 'com.android.tools.build:gradle:8.2.1'
+-        classpath 'com.google.gms:google-services:4.4.0'
+-    }
+-}
+-
+ apply plugin: 'com.android.library'
+ 
+ android {
+@@ -46,7 +35,6 @@ android {
+ 
+ repositories {
+     google()
+-    jcenter()
+     mavenCentral()
+ }
+ 

@@ -1,5 +1,10 @@
 /** Ringkasan singkat per versi untuk "Apa yang baru". Ditampilkan sekali setelah versi berganti. */
 export const WHATS_NEW = Object.freeze({
+  '1.17.1': Object.freeze([
+    'Google Drive di APK rilis sekarang membaca konfigurasi dari pengaturan build. Sebelumnya bagian Drive selalu menampilkan "belum dikonfigurasi".',
+    'Build Android lebih tahan saat server Maven membatasi permintaan (429).',
+    'Admin WhatsApp di APK rilis ikut dari pengaturan build yang sama.',
+  ]),
   '1.17.0': Object.freeze([
     'Cadangan otomatis di HP ini: pilih jadwal 1, 7, 14, atau 30 hari. AccuPro menyimpan 5 cadangan terbaru.',
     'Google Drive (opsional): cadangan terenkripsi bisa disimpan ke folder tersembunyi AccuPro, hanya jika Anda menghubungkannya.',

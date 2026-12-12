@@ -2,6 +2,15 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.17.1] - 2026-12-12
+
+Perbaikan build CI agar Google Drive dan admin WhatsApp ikut masuk ke APK rilis.
+
+- **Google Drive di APK rilis**: langkah build di CI sekarang meneruskan `VITE_GOOGLE_WEB_CLIENT_ID` dari secret repositori. Sebelumnya nilai itu tidak pernah sampai ke `npm run build`, sehingga bagian Drive selalu menampilkan "belum dikonfigurasi".
+- **Admin WhatsApp**: `VITE_ADMIN_WHATSAPP` juga diteruskan ke build yang sama. Nama secret harus sama dengan di `.env.example`.
+- **Plugin Google Auth**: patch lokal di `patches/` menghapus repositori jcenter dan classpath AGP lama dari `build.gradle` plugin, karena plugin tidak memakainya. Ini mengurangi unduhan Gradle dan kegagalan 429 dari Maven. Patch dipasang otomatis lewat `postinstall`.
+- **Belum diverifikasi**: build Gradle dan APK rilis di CI setelah perubahan ini, serta alur Drive di perangkat Android.
+
 ## [1.17.0] - 2026-12-12
 
 Cadangan jadi lebih mudah: cadangan otomatis di HP, dan Google Drive sebagai pilihan tambahan.

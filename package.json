@@ -1,7 +1,7 @@
 {
   "name": "accupro-frontend",
   "private": true,
-  "version": "1.17.0",
+  "version": "1.17.1",
   "type": "module",
   "description": "AccuPro offline accounting application built with Go and Capacitor",
   "author": {
@@ -22,7 +22,8 @@
     "desktop:backend": "node scripts/build-desktop-backend.mjs",
     "desktop:web": "vite build --mode desktop",
     "desktop:start": "npm run desktop:web && electron .",
-    "desktop:dist": "npm run desktop:backend && npm run desktop:web && electron-builder --win --linux"
+    "desktop:dist": "npm run desktop:backend && npm run desktop:web && electron-builder --win --linux",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
@@ -52,6 +53,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
+    "patch-package": "8.0.1",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.0"
   },
