@@ -4,6 +4,7 @@ import {
   APP_VERSION, classifyUpdate, compareVersions, detectPlatform, isDowngrade, parseSha256Digest,
   pickAsset, pickLatestRelease, readUpdatePrefs, shouldAutoCheck, verifyDownload, writeUpdatePrefs,
   rememberVersion, readHighestVersion, checkForUpdate, prepareUpdateInstall,
+  downloadNativeUpdate, isTrustedUpdateUrl,
 } from '../src/services/appUpdate.js'
 import { WHATS_NEW, whatsNewFor } from '../src/config/whatsNew.js'
 import { readIdleLockMinutes, writeIdleLockMinutes, isIdle, normalizeIdleMinutes } from '../src/services/idleLock.js'
@@ -14,12 +15,12 @@ function memoryStorage() {
   return { getItem: k => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)) }
 }
 
-test('app version is 1.17.12, matches package.json, and what-is-new covers it', async () => {
+test('app version is 1.18.4, matches package.json, and what-is-new covers it', async () => {
   const { readFileSync } = await import('node:fs')
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  assert.equal(APP_VERSION, '1.17.12')
+  assert.equal(APP_VERSION, '1.18.4')
   assert.equal(pkg.version, APP_VERSION)
-  assert.ok(whatsNewFor('1.17.12').length >= 3)
+  assert.ok(whatsNewFor('1.18.4').length >= 3)
   assert.deepEqual(whatsNewFor('9.9.9'), [])
   assert.ok(Object.isFrozen(WHATS_NEW))
 })
@@ -101,6 +102,25 @@ test('prepareUpdateInstall refuses to download when there is no automatic backup
     fetchImpl: async () => { fetched = true; return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) } },
   }), /Cadangan otomatis/)
   assert.equal(fetched, false)
+})
+
+test('Android update download goes through the native plugin and only trusts GitHub URLs', async () => {
+  const calls = []
+  const plugin = { downloadUpdate: async args => { calls.push(args); return { name: args.name } } }
+  const asset = {
+    name: 'AccuPro-1.17.13-go-capacitor.apk',
+    url: 'https://github.com/ReyhanItsMe/accupro/releases/download/v1.17.13/AccuPro-1.17.13-go-capacitor.apk',
+    digest: `sha256:${'a'.repeat(64)}`,
+  }
+  assert.equal(await downloadNativeUpdate(asset, plugin), asset.name)
+  assert.deepEqual(calls, [{ url: asset.url, name: asset.name, sha256: 'a'.repeat(64) }])
+
+  await assert.rejects(downloadNativeUpdate({ ...asset, url: 'https://evil.example/a.apk' }, plugin), /tidak dikenali/)
+  await assert.rejects(downloadNativeUpdate({ ...asset, digest: null }, plugin), /Sidik file/)
+  assert.equal(calls.length, 1)
+  assert.equal(isTrustedUpdateUrl('http://github.com/a.apk'), false)
+  assert.equal(isTrustedUpdateUrl('https://objects.githubusercontent.com/x'), true)
+  assert.equal(isTrustedUpdateUrl('not a url'), false)
 })
 
 test('update preferences default safely and persist the channel', () => {

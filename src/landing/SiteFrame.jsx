@@ -1,6 +1,6 @@
 import { Link, NavLink } from 'react-router'
 import { FiGithub } from 'react-icons/fi'
-import { ISSUES_URL, LAST_UPDATED, REPO_URL, SITE_NAME, SITE_OWNER } from './siteContent.js'
+import { ISSUES_URL, LAST_UPDATED, LATEST_RELEASE_URL, REPO_URL, SITE_NAME, SITE_OWNER } from './siteContent.js'
 
 const navClass = ({ isActive }) => `text-sm font-medium transition-colors ${isActive ? 'text-blue-700' : 'text-slate-600 hover:text-blue-700'}`
 
@@ -14,9 +14,10 @@ export default function SiteFrame({ children }) {
             <img src="/favicon.png" alt="" className="h-7 w-7 rounded-md" />
             {SITE_NAME}
           </Link>
-          <nav aria-label="Navigasi utama" className="flex items-center gap-5">
-            <NavLink to="/privacy" className={navClass}>Privasi</NavLink>
-            <NavLink to="/terms" className={navClass}>Ketentuan</NavLink>
+          <nav aria-label="Navigasi utama" className="flex items-center gap-3 sm:gap-5">
+            <NavLink to="/privacy" className={props => `${navClass(props)} hidden sm:inline`}>Privasi</NavLink>
+            <NavLink to="/terms" className={props => `${navClass(props)} hidden sm:inline`}>Ketentuan</NavLink>
+            <a href={LATEST_RELEASE_URL} target="_blank" rel="noreferrer" className="whitespace-nowrap rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-700">Unduh APK</a>
             <a href={REPO_URL} target="_blank" rel="noreferrer" className="text-slate-600 hover:text-blue-700" aria-label="Repositori GitHub AccuPro">
               <FiGithub aria-hidden />
             </a>

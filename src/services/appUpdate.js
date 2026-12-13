@@ -6,6 +6,7 @@
  */
 import { APP_VERSION as CURRENT_VERSION } from '../config/appVersion.js'
 import { callBackend, isRealBackend } from './tauriBridge.js'
+import { isNative, nativePlugin } from './capacitorBridge.js'
 
 export const APP_VERSION = CURRENT_VERSION
 export const UPDATE_REPO = 'ReyhanItsMe/accupro'
@@ -182,6 +183,30 @@ export async function backupBeforeUpdate() {
   return true
 }
 
+const TRUSTED_UPDATE_HOSTS = new Set(['github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com'])
+
+/** Unduhan hanya boleh dari GitHub. Berlaku untuk jalur native dan browser. */
+export function isTrustedUpdateUrl(url) {
+  try {
+    const parsed = new URL(url)
+    return parsed.protocol === 'https:' && TRUSTED_UPDATE_HOSTS.has(parsed.hostname)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Android: unduhan dan verifikasi sidik dilakukan di sisi native.
+ * WebView memblokir fetch ke CDN GitHub karena CORS, sehingga jalur fetch tidak bisa dipakai di HP.
+ */
+export async function downloadNativeUpdate(asset, plugin = nativePlugin) {
+  const sha256 = parseSha256Digest(asset.digest)
+  if (!sha256) throw new Error('Sidik file tidak tersedia di rilis ini, jadi file tidak bisa diverifikasi. Unduh manual dari halaman rilis.')
+  if (!isTrustedUpdateUrl(asset.url)) throw new Error('Sumber pembaruan tidak dikenali.')
+  const result = await plugin.downloadUpdate({ url: asset.url, name: asset.name, sha256 })
+  return result?.name ?? asset.name
+}
+
 export async function downloadVerifiedAsset(asset, fetchImpl = fetch) {
   const response = await fetchImpl(asset.url)
   if (!response.ok) throw new Error('File pembaruan tidak bisa diunduh dari aplikasi ini. Unduh manual dari halaman rilis.')
@@ -202,10 +227,11 @@ export function saveDownloadedFile({ buffer, name }) {
 }
 
 /** Urutan wajib: cadangan dulu, lalu unduh, verifikasi sidik, baru simpan file. */
-export async function prepareUpdateInstall(result, { platform = detectPlatform(), fetchImpl = fetch } = {}) {
+export async function prepareUpdateInstall(result, { platform = detectPlatform(), fetchImpl = fetch, native = isNative(), plugin = nativePlugin } = {}) {
   await backupBeforeUpdate()
   const asset = pickAsset(result?.release?.assets, platform)
   if (!asset) throw new Error('Belum ada file pembaruan untuk perangkat ini. Platform ini mungkin belum didukung.')
+  if (native) return downloadNativeUpdate(asset, plugin)
   const file = await downloadVerifiedAsset(asset, fetchImpl)
   saveDownloadedFile(file)
   return file.name

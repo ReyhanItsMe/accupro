@@ -8,6 +8,7 @@ import android.util.Base64
 import android.util.Log
 import androidx.activity.result.ActivityResult
 import androidx.biometric.BiometricManager
+import androidx.core.content.FileProvider
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import com.getcapacitor.JSObject
@@ -18,7 +19,12 @@ import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.accupro.gobackend.mobile.Mobile
 import java.security.MessageDigest
+import java.security.DigestInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 @CapacitorPlugin(name = "AccuProNative")
 class AccuProPlugin: Plugin() {
@@ -213,6 +219,68 @@ class AccuProPlugin: Plugin() {
             require(data.size<=22_000_000){"File exceeds size limit"}
             ok(call,Base64.encodeToString(data,Base64.NO_WRAP))
         }catch(e:Exception){call.reject(e.message ?: "Read failed")}
+    }
+    // Unduhan pembaruan dilakukan di sisi native. WebView memblokir fetch ke CDN GitHub (CORS), jadi JS tidak bisa membaca file-nya.
+    // File hanya dibuka untuk dipasang bila sidik SHA-256 cocok dengan sidik resmi rilis.
+    @PluginMethod fun downloadUpdate(call: PluginCall) {
+        val url = call.getString("url") ?: return call.reject("URL pembaruan kosong.")
+        val name = call.getString("name") ?: return call.reject("Nama file pembaruan kosong.")
+        val expected = call.getString("sha256")?.lowercase() ?: return call.reject("Sidik file tidak tersedia, jadi file tidak bisa diverifikasi.")
+        val host = activity ?: return call.reject("AccuPro belum siap. Coba lagi.")
+        if (!url.startsWith("https://github.com/ReyhanItsMe/accupro/releases/download/")) return call.reject("Sumber pembaruan tidak dikenali.")
+        if (!Regex("[A-Za-z0-9._-]+\\.apk").matches(name)) return call.reject("Nama file pembaruan tidak valid.")
+        if (!Regex("[a-f0-9]{64}").matches(expected)) return call.reject("Sidik file tidak valid.")
+        Thread {
+            try {
+                val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+                dir.listFiles()?.forEach { it.delete() }
+                val file = File(dir, name)
+                val connection = URL(url).openConnection() as HttpURLConnection
+                try {
+                    connection.connectTimeout = 20_000
+                    connection.readTimeout = 60_000
+                    connection.instanceFollowRedirects = true
+                    if (connection.responseCode !in 200..299) error("Unduhan pembaruan gagal (kode ${connection.responseCode}). Coba lagi nanti.")
+                    val finalUrl = connection.url
+                    if (finalUrl.protocol != "https" || finalUrl.host !in setOf("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com")) {
+                        error("Sumber unduhan tidak dikenali.")
+                    }
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    DigestInputStream(connection.inputStream, digest).use { input ->
+                        FileOutputStream(file).use { output -> input.copyTo(output) }
+                    }
+                    val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+                    if (actual != expected) {
+                        file.delete()
+                        error("Sidik file tidak cocok. File mungkin rusak atau berubah, jadi tidak akan dipasang.")
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+                host.runOnUiThread {
+                    try {
+                        if (!context.packageManager.canRequestPackageInstalls()) {
+                            host.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
+                            call.reject("Izinkan AccuPro memasang aplikasi dari sumber ini, lalu tekan tombol unduh lagi.")
+                            return@runOnUiThread
+                        }
+                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                        host.startActivity(
+                            Intent(Intent.ACTION_VIEW)
+                                .setDataAndType(uri, "application/vnd.android.package-archive")
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                        val result = JSObject(); result.put("name", name); call.resolve(result)
+                    } catch (e: Exception) {
+                        Log.e("AccuPro", "Could not open update installer", e)
+                        call.reject("Pemasang pembaruan tidak bisa dibuka. Coba lagi.")
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w("AccuPro", "Update download failed", e)
+                call.reject(e.message ?: "Unduhan pembaruan gagal. Coba lagi.")
+            }
+        }.start()
     }
     @PluginMethod fun getFileByteLength(call:PluginCall) {
         try { context.contentResolver.openAssetFileDescriptor(uri(call),"r")?.use { ok(call,it.length) } ?: error("Cannot stat file") }

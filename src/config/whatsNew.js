@@ -1,5 +1,40 @@
 /** Ringkasan singkat per versi untuk "Apa yang baru". Ditampilkan sekali setelah versi berganti. */
 export const WHATS_NEW = Object.freeze({
+  '1.18.4': Object.freeze([
+    'Halaman utama GitHub (README) ditulis ulang dengan bahasa yang lebih sederhana.',
+    'Bagian status dan batasan dibuat jelas: mana yang sudah diuji dan mana yang belum.',
+    'Tidak ada perubahan fitur di aplikasi pada versi ini.',
+  ]),
+  '1.18.3': Object.freeze([
+    'Teks situs publik dibuat lebih sederhana dan mudah dipahami orang awam.',
+    'Istilah teknis seperti sidik SHA-256 dan lint diganti dengan kalimat biasa.',
+    'Tidak ada perubahan fitur di aplikasi pada versi ini.',
+  ]),
+  '1.18.2': Object.freeze([
+    'Situs publik dirapikan: tipografi lebih tegas dan bagian Tampilan kini gelap dengan judul dua kolom.',
+    'Tag "Tetap jalan tanpa internet" di bagian atas situs dihapus.',
+    'Tidak ada perubahan fitur di aplikasi pada versi ini.',
+  ]),
+  '1.18.1': Object.freeze([
+    'Galeri layar: di HP tetap geser samping, dan di desktop tampil dalam grid yang turun ke bawah.',
+    'Foto utama situs memakai tiga layar baru dengan sudut membulat, dan bingkai ponsel di galeri dibuat lebih kecil.',
+    'Tidak ada perubahan fitur di aplikasi pada versi ini.',
+  ]),
+  '1.18.0': Object.freeze([
+    'Situs AccuPro kini menegaskan: gratis 100% dan tanpa iklan.',
+    'Tampilan utama situs memakai foto tiga layar yang baru, dan galeri layar lebih lega di HP.',
+    'Tidak ada perubahan fitur di aplikasi pada versi ini.',
+  ]),
+  '1.17.14': Object.freeze([
+    'Situs publik AccuPro dirombak: fitur lengkap, tampilan layar, dan tombol unduh APK terbaru.',
+    'Tombol unduh APK selalu mengarah ke rilis terbaru di GitHub.',
+    'Pratinjau situs bisa dicek dengan npm run dev:web di port 8000.',
+  ]),
+  '1.17.13': Object.freeze([
+    'Pembaruan di Android bisa diunduh dan dipasang langsung dari aplikasi.',
+    'Pembaruan hanya dipasang jika file cocok dengan sidik resmi dari GitHub.',
+    'Perbaikan: tombol "Cadangkan data lalu unduh" tidak lagi gagal dengan "Failed to fetch".',
+  ]),
   '1.17.12': Object.freeze([
     'Build rilis tidak berubah. Varian debug-log dihapus dari kode dan dari CI.',
     'Pembersihan: tes dan kode Google Drive yang masih tertinggal dihapus.',

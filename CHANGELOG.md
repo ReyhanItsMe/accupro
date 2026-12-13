@@ -2,6 +2,70 @@
 
 All notable changes to AccuPro are documented here.
 
+## [1.18.4] - 2026-12-12
+
+Perubahan dokumentasi. Aplikasi tidak berubah.
+
+- **README**: ditulis ulang untuk halaman utama GitHub. Isinya mencakup cara unduh, fitur, privasi, cadangan, keamanan, status pengujian, dan cara membangun dari source.
+- **Batasan**: bagian status menyebut hal yang belum diuji di HP fisik dan di Windows serta Linux.
+
+## [1.18.3] - 2026-12-12
+
+Perubahan teks situs publik. Aplikasi tidak berubah.
+
+- **Bahasa**: kalimat di beranda dibuat lebih sederhana dan langsung. Istilah teknis seperti lint, sidik SHA-256, dan biometrik diganti kata yang lebih umum.
+- **Isi**: semua klaim tetap sama. Halaman Kebijakan Privasi dan Ketentuan Layanan tidak diubah.
+
+## [1.18.2] - 2026-12-12
+
+Perbaikan tampilan situs publik. Aplikasi tidak berubah.
+
+- **Tipografi**: skala judul, paragraf, dan jarak dibuat konsisten di seluruh halaman. Teks isi minimal 16 px, dan judul memakai penyeimbang baris.
+- **Bagian Tampilan**: latar gelap dengan cahaya lembut, judul dua kolom, dan nomor urut pada setiap layar.
+- **Beranda**: tag "Tetap jalan tanpa internet" di bagian atas dihapus.
+
+## [1.18.1] - 2026-12-12
+
+Perbaikan tampilan situs publik. Aplikasi tidak berubah.
+
+- **Galeri layar**: di HP tetap geser samping dalam satu baris. Di desktop tampil dalam grid tiga kolom (empat kolom di layar lebar) yang turun ke bawah.
+- **Foto utama**: tiga layar dari screenshot baru, tanpa latar hitam, dengan sudut yang sedikit membulat.
+- **Bingkai ponsel**: sudut di galeri dibuat lebih kecil, tetap tidak kotak.
+- **Bagian ajakan**: gambar latar tidak lagi tampak seperti kotak.
+
+## [1.18.0] - 2026-12-12
+
+Situs publik AccuPro diperbarui. Aplikasi tidak berubah.
+
+- **Gratis 100%, tanpa iklan**: beranda, kelebihan, dan halaman unduh sekarang menyebut AccuPro gratis 100% dan tidak menampilkan iklan.
+- **Tampilan utama**: tiga layar aplikasi ditampilkan dalam satu foto yang sudah dipotong, dengan efek miring dan melayang.
+- **Galeri layar**: jarak dari tepi layar di HP diperbesar, dan bingkai ponsel dibuat lebih tipis.
+
+## [1.17.14] - 2026-12-12
+
+Situs publik (beranda, Kebijakan Privasi, Ketentuan Layanan) dirombak. Aplikasi tidak berubah.
+
+- **Beranda**: fitur lengkap per area, kelebihan, perangkat yang didukung, dan galeri layar dari aplikasi. Tombol unduh mengarah ke rilis terbaru di GitHub.
+- **Tampilan**: foto layar dipotong dan dibingkai ponsel. Animasi halus saat digulir dan efek 3D pada tampilan utama. Animasi berhenti jika pengurangan gerak diaktifkan.
+- **Pratinjau**: `npm run dev:web` menjalankan situs di port 8000.
+- **Pencarian dan berbagi**: metadata Open Graph dan Twitter, plus gambar pratinjau 1200×630.
+- **Koreksi**: teks "Toko/Kasir masih dalam pengembangan" dihapus karena menu Toko sudah ada di aplikasi.
+
+## [1.17.13] - 2026-12-12
+
+Perbaikan unduhan pembaruan di Android.
+
+### Perbaikan bug
+- **"Failed to fetch" saat unduh pembaruan**: WebView memblokir unduhan dari CDN GitHub (CORS), jadi tombol "Cadangkan data lalu unduh" gagal setelah cadangan dibuat. Unduhan sekarang dilakukan di sisi native.
+
+### Perubahan
+- **Android**: APK diunduh ke cache aplikasi, sidik SHA-256 diverifikasi, lalu pemasang dibuka. Izin "Pasang aplikasi tidak dikenal" diminta bila belum aktif.
+- **Keamanan**: sumber unduhan hanya GitHub (`github.com`, `release-assets.githubusercontent.com`, `objects.githubusercontent.com`).
+- **Desktop dan browser**: alur tidak berubah.
+
+### Belum diverifikasi
+- Build APK dan pemasangan di perangkat Android belum diuji.
+
 ## [1.17.12] - 2026-12-12
 
 Pembersihan setelah 1.17.11. Varian debug-log dihapus.

@@ -1,65 +1,227 @@
 import { Link } from 'react-router'
-import { FiDownload } from 'react-icons/fi'
+import { MotionConfig } from 'motion/react'
+import { FiArrowRight, FiCheck, FiCheckCircle, FiDownload, FiGlobe, FiRefreshCw, FiShield, FiSmartphone, FiWifiOff } from 'react-icons/fi'
 import SiteFrame from './SiteFrame.jsx'
-import { ISSUES_URL, LAST_UPDATED, RELEASES_URL, SITE_NAME, SITE_OWNER } from './siteContent.js'
+import { Reveal, ScreenGallery, TiltImage } from './LandingVisuals.jsx'
+import { DEVICE_FACTS, FEATURE_GROUPS, ISSUES_URL, LAST_UPDATED, LATEST_RELEASE_URL, RELEASES_URL, SITE_NAME, SITE_OWNER, STRENGTHS } from './siteContent.js'
 
-const FEATURES = [
-  ['Jurnal dan laporan', 'Catat jurnal, buku besar, neraca saldo, laba rugi, dan neraca. Laporan membaca data yang sama, jadi tidak ada angka ganda.'],
-  ['Piutang, utang, dan invoice', 'Invoice, tagihan, dan pembayaran sebagian langsung tercatat ke jurnal dan kas atau bank.'],
-  ['Gaji, pajak, dan aset', 'Payroll PPh 21 pegawai tetap, alat bantu PPh final UMKM, dan penyusutan aset. Ini alat bantu, bukan layanan resmi DJP.'],
-  ['Stok, kas, dan bank', 'Stok dan HPP, kas kecil, rekonsiliasi bank, dan transfer antar akun.'],
-  ['Cadangan terenkripsi', 'Ekspor .apbak terenkripsi dengan kode pemulihan dan cadangan otomatis di perangkat.'],
-  ['Aman di perangkat', 'PIN dan biometrik opsional. Di Android, data dienkripsi dan kunci disimpan di Android Keystore.'],
+const BTN = 'inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition duration-200 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600'
+
+const HERO_IMAGE = { src: '/landing/hero-tiga-layar.webp', alt: 'Tiga layar AccuPro: beranda dengan menu cepat, saldo kas, dan buku besar' }
+
+const GALLERY = [
+  { src: '/landing/phone-kasir.webp', alt: 'Layar Kasir AccuPro dengan keranjang dan pembayaran', title: 'Kasir', text: 'Keranjang, diskon, dan pembayaran dalam satu layar.' },
+  { src: '/landing/phone-statistik.webp', alt: 'Statistik keuangan AccuPro', title: 'Statistik', text: 'Ringkasan keuangan, kasir, stok, dan piutang dalam satu halaman.' },
+  { src: '/landing/phone-kalender.webp', alt: 'Kalender AccuPro dengan jurnal harian', title: 'Kalender', text: 'Lihat jurnal per tanggal di setiap bulan.' },
+  { src: '/landing/phone-fiskal.webp', alt: 'Pengaturan tahun buku dan saldo awal', title: 'Tahun buku', text: 'Atur awal tahun buku dan saldo awal per akun.' },
+  { src: '/landing/phone-pengaturan.webp', alt: 'Menu pengaturan AccuPro', title: 'Pengaturan', text: 'Profil usaha, format rupiah, keamanan, dan pembaruan.' },
 ]
+
+const STRENGTH_ICONS = [FiWifiOff, FiShield, FiCheck, FiRefreshCw, FiGlobe, FiCheckCircle]
+const DEVICE_ICONS = [FiSmartphone, FiCheck, FiGlobe, FiRefreshCw]
+
+const EYEBROW = 'text-[0.8125rem] font-semibold uppercase tracking-[0.12em] text-blue-700'
+const H2 = 'text-balance text-[2rem] font-bold leading-[1.15] tracking-[-0.025em] text-slate-950 sm:text-[2.5rem]'
+const LEAD = 'text-[1.0625rem] leading-[1.65] text-slate-600 sm:text-lg'
+const H3 = 'text-[1.0625rem] font-semibold leading-snug tracking-[-0.01em] text-slate-950'
+const BODY = 'text-base leading-[1.65] text-slate-600'
 
 function Hero() {
   return (
-    <section className="border-b border-slate-200 bg-gradient-to-b from-blue-50 to-white">
-      <div className="mx-auto max-w-5xl px-5 py-16 sm:py-24">
-        <p className="text-sm font-semibold text-blue-700">Aplikasi akuntansi yang bekerja offline</p>
-        <h1 className="mt-3 max-w-2xl text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-          Pembukuan lengkap, tetap jalan tanpa internet.
-        </h1>
-        <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">
-          {SITE_NAME} mencatat jurnal, piutang, utang, gaji, dan pajak langsung di perangkat Anda. Gratis, tanpa langganan. Tidak ada server {SITE_NAME} yang menyimpan data pembukuan Anda.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <a href={RELEASES_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
-            <FiDownload aria-hidden /> Unduh APK terbaru
-          </a>
-          <Link to="/privacy" className="inline-flex items-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition hover:border-blue-300 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
-            Baca kebijakan privasi
-          </Link>
-        </div>
-        <p className="mt-4 text-sm text-slate-500">Saat ini tersedia untuk Android sebagai APK dari halaman rilis.</p>
+    <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-blue-50/80 via-white to-white">
+      <img src="/landing/bg-kalender.webp" alt="" aria-hidden="true" className="pointer-events-none absolute -right-20 top-6 hidden w-[34rem] opacity-25 [mask-image:radial-gradient(closest-side,black,transparent)] lg:block" />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 sm:py-20 lg:grid-cols-[1.05fr_1fr] lg:py-28">
+        <Reveal>
+          <h1 className="text-balance text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-slate-950 sm:text-[3.5rem] lg:text-[4.25rem]">
+            Pembukuan lengkap, di genggaman Anda.
+          </h1>
+          <p className={`mt-6 max-w-[32rem] ${LEAD}`}>
+            {SITE_NAME} membantu mencatat keuangan usaha Anda, seperti piutang, utang, gaji, pajak, dan kasir. Semua tersimpan di perangkat Anda. Gratis 100%, tanpa iklan, dan tanpa langganan. Data Anda tidak kami kirim ke server.
+          </p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <a href={LATEST_RELEASE_URL} target="_blank" rel="noreferrer" className={`${BTN} bg-blue-600 text-white shadow-lg shadow-blue-600/30 hover:bg-blue-700`}>
+              <FiDownload aria-hidden /> Unduh APK terbaru
+            </a>
+            <a href="#fitur" className={`${BTN} border border-slate-300 bg-white text-slate-800 hover:border-blue-300 hover:text-blue-700`}>
+              Lihat fitur <FiArrowRight aria-hidden />
+            </a>
+          </div>
+          <p className="mt-5 text-sm leading-relaxed text-slate-500">
+            Android 6.0 ke atas. Versi Windows dan Linux ada di <a className="font-medium text-blue-700 underline underline-offset-4 hover:text-blue-800" href={RELEASES_URL} target="_blank" rel="noreferrer">halaman rilis</a>.
+          </p>
+        </Reveal>
+        <TiltImage src={HERO_IMAGE.src} alt={HERO_IMAGE.alt} />
       </div>
+    </section>
+  )
+}
+
+function Facts() {
+  const facts = [
+    ['Gratis 100%', 'Tanpa iklan dan tanpa langganan'],
+    ['Satu file', 'Untuk HP lama dan baru'],
+    ['Tanpa internet', 'Pembukuan dan kasir tetap jalan'],
+    ['Android 6.0+', 'Versi Android minimum'],
+  ]
+  return (
+    <section aria-label="Ringkasan" className="border-b border-slate-200 bg-white">
+      <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-x-8 gap-y-8 px-5 py-12 md:grid-cols-4">
+        {facts.map(([value, label], i) => (
+          <Reveal key={value} delay={i * 0.06}>
+            <dt className="text-xl font-bold tracking-[-0.02em] text-slate-950">{value}</dt>
+            <dd className="mt-1.5 text-sm leading-relaxed text-slate-600">{label}</dd>
+          </Reveal>
+        ))}
+      </dl>
     </section>
   )
 }
 
 function Features() {
   return (
-    <section id="fitur" className="mx-auto max-w-5xl px-5 py-16">
-      <h2 className="text-2xl font-bold tracking-tight">Yang ada di dalamnya</h2>
-      <ul className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
-        {FEATURES.map(([title, text]) => (
-          <li key={title} className="grid gap-2 py-6 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-8">
-            <h3 className="font-semibold text-slate-900">{title}</h3>
-            <p className="leading-relaxed text-slate-600">{text}</p>
-          </li>
+    <section id="fitur" className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
+      <Reveal className="max-w-2xl">
+        <p className={EYEBROW}>Fitur</p>
+        <h2 className={`mt-3 ${H2}`}>Dari catatan harian sampai kasir, dalam satu aplikasi.</h2>
+      </Reveal>
+      <div className="mt-14 grid gap-x-12 gap-y-14 md:grid-cols-2">
+        {FEATURE_GROUPS.map((group, i) => (
+          <Reveal key={group.id} delay={(i % 2) * 0.08}>
+            <article className="border-t-2 border-blue-600 pt-6">
+              <h3 className="text-xl font-semibold tracking-[-0.015em] text-slate-950">{group.title}</h3>
+              <p className={`mt-2 ${BODY}`}>{group.text}</p>
+              <ul className="mt-5 space-y-2.5">
+                {group.items.map(item => (
+                  <li key={item} className="flex items-start gap-3 text-base leading-snug text-slate-800">
+                    <FiCheck className="mt-1 shrink-0 text-blue-600" aria-hidden />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          </Reveal>
         ))}
+      </div>
+      <p className="mt-12 text-sm leading-relaxed text-slate-500">Menu Toko (Kasir) bisa dinyalakan di Pengaturan Usaha. Fitur pajak dan gaji hanya alat bantu, bukan layanan resmi Direktorat Jenderal Pajak.</p>
+    </section>
+  )
+}
+
+function Screens() {
+  return (
+    <section id="layar" className="relative overflow-hidden bg-slate-950 py-20 text-white sm:py-28">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_45%_at_50%_0%,rgba(59,130,246,0.25),transparent_70%)]" />
+      <div className="relative mx-auto max-w-6xl px-8 sm:px-10">
+        <Reveal className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div className="max-w-2xl">
+            <p className="text-[0.8125rem] font-semibold uppercase tracking-[0.12em] text-sky-300">Tampilan</p>
+            <h2 className="mt-3 text-balance text-[2rem] font-bold leading-[1.15] tracking-[-0.025em] sm:text-[2.5rem]">Tampilannya rapi dan mudah dipakai.</h2>
+          </div>
+          <p className="max-w-sm text-[1.0625rem] leading-[1.65] text-slate-300">Ini tangkapan layar asli dari aplikasinya, bukan gambar rekaan.</p>
+        </Reveal>
+      </div>
+      <div className="relative mx-auto mt-14 max-w-6xl">
+        <ScreenGallery items={GALLERY} />
+      </div>
+    </section>
+  )
+}
+
+function Strengths() {
+  return (
+    <section className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
+      <Reveal className="max-w-2xl">
+        <p className={EYEBROW}>Kelebihan</p>
+        <h2 className={`mt-3 ${H2}`}>Data Anda tetap milik Anda.</h2>
+      </Reveal>
+      <ul className="mt-14 grid gap-x-12 gap-y-10 md:grid-cols-2">
+        {STRENGTHS.map(([title, text], i) => {
+          const Icon = STRENGTH_ICONS[i]
+          return (
+            <li key={title}>
+              <Reveal delay={(i % 2) * 0.06} className="flex gap-5">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700">
+                  <Icon aria-hidden />
+                </span>
+                <div>
+                  <h3 className={H3}>{title}</h3>
+                  <p className={`mt-1.5 ${BODY}`}>{text}</p>
+                </div>
+              </Reveal>
+            </li>
+          )
+        })}
       </ul>
-      <p className="mt-6 text-sm text-slate-500">Toko/Kasir masih dalam pengembangan dan belum termasuk dalam rilis ini.</p>
+    </section>
+  )
+}
+
+function Devices() {
+  return (
+    <section id="perangkat" className="border-y border-slate-200 bg-slate-50">
+      <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:py-28 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+        <Reveal>
+          <p className={EYEBROW}>Perangkat dan kestabilan</p>
+          <h2 className={`mt-3 ${H2}`}>Bisa dipakai di banyak jenis HP dan komputer.</h2>
+          <p className={`mt-5 max-w-lg ${LEAD}`}>
+            Setiap file aplikasi diperiksa dan diuji otomatis sebelum dibagikan. Saat mengecek pembaruan, file yang diunduh dibandingkan dengan file resmi. Kalau tidak cocok, file itu tidak akan dipasang.
+          </p>
+        </Reveal>
+        <Reveal delay={0.1}>
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {DEVICE_FACTS.map(([title, text], i) => {
+              const Icon = DEVICE_ICONS[i]
+              return (
+                <li key={title} className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-6">
+                  <Icon className="mt-1 shrink-0 text-blue-600" aria-hidden />
+                  <div>
+                    <p className={H3}>{title}</p>
+                    <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-slate-600">{text}</p>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </Reveal>
+      </div>
+    </section>
+  )
+}
+
+function Download() {
+  return (
+    <section className="relative overflow-hidden bg-gradient-to-br from-blue-700 to-indigo-800 text-white">
+      <img src="/landing/bg-kalender.webp" alt="" aria-hidden="true" className="pointer-events-none absolute -left-16 bottom-0 w-80 opacity-20 [mask-image:radial-gradient(closest-side,black,transparent)]" />
+      <div className="relative mx-auto flex max-w-6xl flex-col gap-10 px-5 py-20 md:flex-row md:items-center md:justify-between">
+        <Reveal className="max-w-2xl">
+          <h2 className="text-balance text-[2rem] font-bold leading-[1.15] tracking-[-0.025em] sm:text-[2.5rem]">Pasang AccuPro sekarang. Gratis 100%, tanpa iklan.</h2>
+          <p className="mt-5 text-base leading-[1.65] text-blue-100">
+            Saat memasang, Android mungkin meminta izin "Pasang aplikasi tidak dikenal". Izin ini diminta oleh browser atau aplikasi file yang Anda pakai untuk membuka file APK. Ini wajar, karena AccuPro dibagikan lewat GitHub, bukan Play Store.
+          </p>
+        </Reveal>
+        <Reveal delay={0.1}>
+          <a href={LATEST_RELEASE_URL} target="_blank" rel="noreferrer" className={`${BTN} bg-white text-blue-800 shadow-xl shadow-blue-950/30 hover:bg-blue-50`}>
+            <FiDownload aria-hidden /> Unduh APK terbaru
+          </a>
+        </Reveal>
+      </div>
     </section>
   )
 }
 
 export function LandingPage() {
   return (
-    <SiteFrame>
-      <Hero />
-      <Features />
-    </SiteFrame>
+    <MotionConfig reducedMotion="user">
+      <SiteFrame>
+        <Hero />
+        <Facts />
+        <Features />
+        <Screens />
+        <Strengths />
+        <Devices />
+        <Download />
+      </SiteFrame>
+    </MotionConfig>
   )
 }
 
@@ -67,9 +229,9 @@ function LegalDocument({ title, children }) {
   return (
     <SiteFrame>
       <article className="mx-auto max-w-3xl break-words px-5 py-14">
-        <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
-        <p className="mt-2 text-sm text-slate-500">Terakhir diperbarui: {LAST_UPDATED}</p>
-        <div className="mt-8 space-y-8 leading-relaxed text-slate-700 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-slate-900 [&_li]:ml-5 [&_li]:list-disc [&_li]:pl-1 [&_ul]:mt-3 [&_ul]:space-y-2">
+        <h1 className="text-balance text-[2rem] font-bold leading-[1.15] tracking-[-0.025em] text-slate-950 sm:text-[2.5rem]">{title}</h1>
+        <p className="mt-3 text-sm text-slate-500">Terakhir diperbarui: {LAST_UPDATED}</p>
+        <div className="mt-10 space-y-9 text-base leading-[1.7] text-slate-700 [&_h2]:mb-3 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:text-slate-950 [&_li]:ml-5 [&_li]:list-disc [&_li]:pl-1 [&_ul]:mt-3 [&_ul]:space-y-2">
           {children}
         </div>
       </article>
